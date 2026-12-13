@@ -24,32 +24,80 @@ let toastT;
 function toast(t, ms = 3500) { let el = $(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); } el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), ms); }
 
 const SOZIALFORMEN = ["Plenum", "Einzelarbeit", "Partnerarbeit", "Gruppenarbeit", "Halbklasse", "Stationen", "Mannschaften"];
-const METHODEN_START = `Ampelmethode – Selbsteinschätzung mit Farbkarten (grün, gelb, rot)
+const METHODEN_START = `Einstieg / Aktivierung
+ABC-Liste – zu jedem Buchstaben einen Begriff zum Thema notieren
+Advance Organizer – Überblick über Lektion oder Thema als Strukturbild zu Beginn
 Blitzlicht – reihum ein Satz zu einer Frage, ohne Diskussion
 Brainstorming – Ideen sammeln ohne Bewertung, danach ordnen
-Brainwriting / 6-3-5 – Ideen schriftlich weiterentwickeln
-Concept Map – Begriffe mit beschrifteten Pfeilen verbinden
-Expertenbefragung – Fachperson wird von der Klasse befragt
-Fishbowl – Innenkreis diskutiert, Aussenkreis beobachtet, Plätze wechseln
-Fünf-Finger-Feedback – Rückmeldung entlang von fünf Fingern
-Galeriegang – Gruppenprodukte aufhängen, Rundgang mit Rückmeldung
-Graffiti – Gruppen schreiben rotierend auf Plakate zu Teilfragen
-Gruppenpuzzle – Stammgruppe, Expertengruppe, zurück in die Stammgruppe
+Concept Cartoon – Figuren mit verschiedenen Vorstellungen, Lernende begründen, wer recht hat
 Kartenabfrage – Antworten auf Karten, an der Wand clustern
-Kugellager – Innen- und Aussenkreis, Gesprächspartner wechseln
-Lernplakat – Gruppe hält Ergebnisse auf einem Plakat fest
-Lerntempoduett – wer fertig ist, sucht sich einen fertigen Partner
 Mindmap – Thema in der Mitte, Äste mit Unterbegriffen
+Stummer Impuls – Bild, Gegenstand oder Zitat ohne Kommentar zeigen
+Vier-Ecken-Methode – Lernende stellen sich zu einer von vier Antworten in eine Raumecke
+Meinungslinie – Aufstellen auf einer Linie zwischen zwei Positionen
 Murmelgruppe / Bienenkorb – kurzer Austausch mit dem Nachbarn
+Erarbeitung
+Lehrervortrag / Input – kurze, strukturierte Darbietung durch die Lehrperson
+Lehrgespräch – fragend-entwickelnd im Plenum
+Demonstration – Vorgang vorzeigen, Lernende beobachten mit Auftrag
+Experiment – Vermutung, Durchführung, Beobachtung, Auswertung
+Fallstudie – an einem konkreten Fall analysieren und entscheiden
+Fünf-Schritt-Lesemethode – überfliegen, Fragen stellen, gründlich lesen, zusammenfassen, wiederholen
+Reziprokes Lesen – Text in Rollen (Fragen, Klären, Zusammenfassen, Vorhersagen) erschliessen
+Gruppenpuzzle – Stammgruppe, Expertengruppe, zurück in die Stammgruppe
+Lernen durch Lehren – Lernende erarbeiten einen Teil und erklären ihn der Klasse
+Lerntempoduett – wer fertig ist, sucht sich einen fertigen Partner
+Mystery – Leitfrage mit Informationskärtchen lösen und Zusammenhänge legen
 Partnerinterview – sich gegenseitig befragen und vorstellen
-Placemat – Einzeln in Feldern notieren, Gruppe einigt sich in der Mitte
+Placemat – einzeln in Feldern notieren, Gruppe einigt sich in der Mitte
+Stationenlernen – Aufgaben an Posten in eigener Reihenfolge
+Werkstattunterricht – Pflicht- und Wahlaufgaben im eigenen Tempo
+Wochenplan – Aufgaben über mehrere Lektionen selbst einteilen
+Think-Pair-Share – allein denken, zu zweit austauschen, im Plenum teilen
+Expertenbefragung – Fachperson wird von der Klasse befragt
+Projektarbeit – Lernende planen und erstellen selbstständig ein Produkt
+Webquest – Rechercheauftrag mit vorgegebenen Quellen
+Diskussion / Austausch
+Fishbowl – Innenkreis diskutiert, Aussenkreis beobachtet, Plätze wechseln
+Kugellager – Innen- und Aussenkreis, Gesprächspartner wechseln
 Pro-Contra-Debatte – Positionen vorbereiten und strukturiert debattieren
 Rollenspiel – Situation in Rollen durchspielen und auswerten
+Planspiel – komplexe Situation über längere Zeit in Rollen simulieren
 Schreibgespräch – stumme Diskussion auf einem Plakat
-Stationenlernen – Aufgaben an Posten in eigener Reihenfolge
+Talkshow – Rollen mit Positionen, moderierte Gesprächsrunde
+World Café – Tischgruppen wechseln, Gastgeber fasst zusammen
+Kopfstandmethode – Frage umkehren («Wie erreichen wir das Gegenteil?»), dann zurückübersetzen
+Brainwriting / 6-3-5 – Ideen schriftlich reihum weiterentwickeln
+Sicherung / Übung
+Concept Map – Begriffe mit beschrifteten Pfeilen verbinden
 Strukturlegetechnik – Begriffskarten legen und Beziehungen erklären
-Think-Pair-Share – allein denken, zu zweit austauschen, im Plenum teilen
-Zielscheibe – Selbsteinschätzung oder Feedback mit Punkten auf einer Scheibe`;
+Lernplakat – Gruppe hält Ergebnisse auf einem Plakat fest
+Galeriegang – Gruppenprodukte aufhängen, Rundgang mit Rückmeldung
+Graffiti – Gruppen schreiben rotierend auf Plakate zu Teilfragen
+Steckbrief – Informationen in festen Rubriken zusammenfassen
+Lernkartei – Begriffe mit Frage und Antwort auf Karten üben
+Partnercheck / Tandembogen – Partner fragen sich gegenseitig, Lösung auf dem Blatt
+Quiz – kurze Fragerunde analog oder digital (z. B. Kahoot, Lern-App)
+Lernrallye – Fragen an Posten im Schulhaus lösen
+Rätselparcours / Escape Room – Rätsel lösen, um weiterzukommen
+Lernlandkarte – Lernweg und Zusammenhänge als Karte darstellen
+Reflexion / Feedback
+Ampelmethode – Selbsteinschätzung mit Farbkarten (grün, gelb, rot)
+Daumenprobe – Daumen hoch, seitlich oder runter als schnelle Abfrage
+Exit-Ticket – kurze schriftliche Frage am Lektionsende
+Fünf-Finger-Feedback – Rückmeldung entlang von fünf Fingern
+Lerntagebuch – Lernende halten Erkenntnisse und Fragen fest
+Peer-Feedback – Rückmeldung zu einem Produkt nach Kriterien
+Zielscheibe – Selbsteinschätzung oder Feedback mit Punkten auf einer Scheibe
+Sport
+Bewegungsaufgabe – offene Aufgabe, Lernende finden eigene Lösungen
+Methodische Übungsreihe – vom Leichten zum Schweren zur Zielbewegung
+Spiel-Übung-Spiel – Spielsituation, gezielte Übung, Spiel mit neuem Können
+Stationentraining / Circuit – Posten mit fester Belastungs- und Pausenzeit
+Partnerkorrektur mit Beobachtungsbogen – ein Merkmal beobachten und rückmelden
+Videofeedback – Bewegung filmen, mit Musterbild vergleichen
+Kleine Spiele – Fang-, Lauf- und Reaktionsspiele zum Aufwärmen oder Abschluss
+Wettkampfform – Übung als Staffel, Turnier oder Punktejagd`;
 const PHASEN = ["Einstieg", "Erarbeitung", "Übung", "Sicherung", "Ausstieg", "Einlaufen", "Hauptteil", "Spiel", "Ausklang"];
 const MATERIALARTEN = { arbeitsblatt: "Arbeitsblatt", dossier: "Dossier", loesung: "Lösung", merkblatt: "Merkblatt", postenblatt: "Posten-/Auftragskarten", praesentation: "Präsentation" };
 const BEREICHE = ["Sozialformen", "Methoden", "Material", "Zeitplanung", "Klassen"];
@@ -85,7 +133,7 @@ async function loeschen(koll, id) { delete S[koll][id]; if (db) await db.doc(kol
 const anz = (n, e, m) => `${n} ${n === 1 ? e : m}`;
 const liste = (koll, filter = () => true) => Object.entries(S[koll]).map(([id, v]) => ({ id, ...v })).filter(filter);
 const einst = () => S.einstellungen.allgemein || {};
-const methodenKatalog = () => (einst().methoden ?? METHODEN_START).split("\n").map(z => z.trim()).filter(Boolean).map(z => { const [name, ...rest] = z.split(/\s+[–-]\s+/); return { name: name.trim(), text: rest.join(" – ").trim() }; });
+const methodenKatalog = () => (einst().methoden ?? METHODEN_START).split("\n").map(z => z.trim()).filter(z => z && /\s[–-]\s/.test(z)).map(z => { const [name, ...rest] = z.split(/\s+[–-]\s+/); return { name: name.trim(), text: rest.join(" – ").trim() }; });
 
 // ---------- Rendern ----------
 let renderAusstehend = false;
@@ -557,8 +605,11 @@ function ansichtEinstellungen() {
     <button data-a="od-test" ${ui.busy.odtest ? "disabled" : ""}>${ui.busy.odtest ? '<span class="lade"></span> prüft …' : "Verbindung prüfen"}</button>
     <p class="mut klein-t">Es gilt das Microsoft-Konto, das in claude.ai unter Einstellungen → Connectors mit «Microsoft 365» verbunden ist.</p>
   </section>
-  <section class="karte"><h2>Methodenkatalog</h2>
-    <p class="klein-t">Eine Methode pro Zeile: <code>Name – Kurzbeschreibung</code>. Claude schlägt nur Methoden aus dieser Liste vor und bevorzugt sie beim Planen. Die Startliste enthält bekannte Methoden, z. B. aus der Methodenkartei der Uni Oldenburg. Sie ist nicht mit der Kartei abgeglichen: Ergänze oder kürze sie nach deiner Quelle.</p>
+  <section class="karte" style="grid-column:1/-1"><h2>Methodenkatalog</h2>
+    <div class="zwei"><div class="feld"><label for="m-neu-name">Neue Methode</label><input id="m-neu-name" placeholder="z. B. Kugellager mit Bildkarten"></div>
+    <div class="feld"><label for="m-neu-text">Kurzbeschreibung</label><input id="m-neu-text" placeholder="Wie läuft sie ab?"></div></div>
+    <div class="reihe" style="margin-bottom:12px"><button class="pri" data-a="meth-neu">Methode ergänzen</button><button data-a="meth-std">Fehlende Standardmethoden ergänzen</button></div>
+    <p class="klein-t">Eine Methode pro Zeile: <code>Name – Kurzbeschreibung</code>. Zeilen ohne «–» sind Überschriften. Claude schlägt nur Methoden aus dieser Liste vor und bevorzugt sie beim Planen. Die Startliste enthält verbreitete Methoden (allgemein, NuT, Sport). Sie ist nicht Zeile für Zeile mit der Methodenkartei Oldenburg abgeglichen.</p>
     <div class="feld"><label for="e-meth">Methoden</label><textarea id="e-meth" rows="12" data-b="einstellungen|allgemein|methoden">${esc(e.methoden ?? METHODEN_START)}</textarea></div>
     <p class="mut klein-t">${methodenKatalog().length} Methoden · <a href="https://www.methodenkartei.uni-oldenburg.de/methoden/">Methodenkartei Oldenburg</a></p>
   </section>
@@ -713,6 +764,24 @@ aktionen["pruefung-fertig"] = (el) => {
 
 // Phasen
 function lektionAendern(fn) { const id = route().id; const l = structuredClone(S.lektionen[id]); fn(l); speichern("lektionen", id, l); render(); }
+function methodenText() { return einst().methoden ?? METHODEN_START; }
+aktionen["meth-neu"] = async () => {
+  const name = $("#m-neu-name").value.trim().replace(/\s+[–-]\s+/g, " "), text = $("#m-neu-text").value.trim();
+  if (!name) return toast("Bitte einen Namen eingeben.");
+  if (methodenKatalog().some(m => m.name.toLowerCase() === name.toLowerCase())) return toast(`«${name}» ist schon im Katalog.`);
+  const zeilen = methodenText().replace(/\s+$/, "").split("\n");
+  const i = zeilen.findIndex(z => z.trim() === "Eigene Methoden");
+  if (i < 0) zeilen.push("Eigene Methoden", `${name} – ${text || "eigene Methode"}`); else zeilen.splice(i + 1, 0, `${name} – ${text || "eigene Methode"}`);
+  await speichern("einstellungen", "allgemein", { ...einst(), methoden: zeilen.join("\n") });
+  toast(`«${name}» ergänzt.`); render();
+};
+aktionen["meth-std"] = async () => {
+  const da = new Set(methodenKatalog().map(m => m.name.toLowerCase()));
+  const fehlt = METHODEN_START.split("\n").filter(z => /\s[–-]\s/.test(z) && !da.has(z.split(/\s+[–-]\s+/)[0].trim().toLowerCase()));
+  if (!fehlt.length) return toast("Alle Standardmethoden sind schon drin.");
+  await speichern("einstellungen", "allgemein", { ...einst(), methoden: methodenText().replace(/\s+$/, "") + "\nErgänzte Standardmethoden\n" + fehlt.join("\n") });
+  toast(`${fehlt.length} Methoden ergänzt.`); render();
+};
 aktionen["meth-ok"] = (el) => { const i = +el.dataset.v, wahl = $("#meth-ph-" + i)?.value; lektionAendern(l => {
   const v = (l.methodenVorschlaege || [])[i]; if (!v) return; l.phasen ||= [];
   if (wahl === "neu" || wahl == null) l.phasen.push({ phase: v.phase || "", minuten: +v.minuten || 10, inhalt: v.ablauf || "", sozialform: v.sozialform || "", methode: v.methode, material: "" });
