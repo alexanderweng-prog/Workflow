@@ -1,7 +1,8 @@
 {
   "onedrive": {
     "hauptordner": "Workflow Unterricht",
-    "unterordner": "{fach}/{datum} {thema}",
+    "unterordner": "{fach} {klasse}/{thema}",
+    "dateiname": "{datum} {thema} {art}.{ext}",
     "hinweis": "Der Microsoft-365-Connector ist zurzeit mit einem privaten Microsoft-Konto verbunden. Für das Schulkonto muss er neu verbunden werden (Schul-IT)."
   },
   "apps": {

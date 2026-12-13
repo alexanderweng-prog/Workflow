@@ -1,9 +1,12 @@
 #!/usr/bin/env node
-// Workflow: Lektions-Paket prüfen und in die thema.js einer Lern-App einfügen.
+// Workflow: App-Paket einer Lektion prüfen und in die thema.js einer Lern-App einfügen.
 //
-//   node werkzeuge/lektion.mjs pruefen   <lektion.json> --app <pfad-zur-app>
-//   node werkzeuge/lektion.mjs vorschau  <lektion.json> --app <pfad-zur-app>
-//   node werkzeuge/lektion.mjs einfuegen <lektion.json> --app <pfad-zur-app>
+//   node werkzeuge/lektion.mjs kapitel     --app <pfad>                    bestehende Kapitel mit Bereich
+//   node werkzeuge/lektion.mjs pruefen     <paket.json> --app <pfad>
+//   node werkzeuge/lektion.mjs vorschau    <paket.json> --app <pfad>
+//   node werkzeuge/lektion.mjs einfuegen   <paket.json> --app <pfad>
+//   node werkzeuge/lektion.mjs app-pruefen --app <pfad>                    ganze thema.js mit den Regeln der App prüfen
+//   node werkzeuge/lektion.mjs archivieren --kapitel id1,id2 --app <pfad>  nach der Prüfung: Kapitel in die Repetition
 //
 // Geprüft wird mit pruefeMaterial() aus gemeinsam.js der jeweiligen App,
 // also mit denselben Regeln wie im Editor der App.
@@ -11,11 +14,14 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 
-const [befehl, lektionDatei, ...rest] = process.argv.slice(2);
-const appIdx = rest.indexOf("--app");
-const appPfad = appIdx >= 0 ? rest[appIdx + 1] : null;
-if (!["pruefen", "vorschau", "einfuegen"].includes(befehl) || !lektionDatei || !appPfad) {
-  console.error("Aufruf: node werkzeuge/lektion.mjs <pruefen|vorschau|einfuegen> <lektion.json> --app <pfad-zur-app>");
+const argv = process.argv.slice(2);
+const opt = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : null; };
+const befehl = argv[0];
+const appPfad = opt("--app");
+const lektionDatei = argv[1] && !argv[1].startsWith("--") ? argv[1] : null;
+const MIT_PAKET = ["pruefen", "vorschau", "einfuegen"];
+if (!appPfad || !(MIT_PAKET.includes(befehl) ? lektionDatei : ["kapitel", "archivieren", "app-pruefen"].includes(befehl))) {
+  console.error("Aufruf siehe Kopf von werkzeuge/lektion.mjs");
   process.exit(2);
 }
 
@@ -52,6 +58,10 @@ function pruefeLektion(l) {
   if (l.datum && !/^\d{4}-\d{2}-\d{2}$/.test(l.datum)) f.push("«datum» muss JJJJ-MM-TT sein.");
   if (!l.kapitel || !l.kapitel.id) f.push("«kapitel.id» fehlt.");
   if (l.kapitel && !/^[a-z0-9-]+$/.test(l.kapitel.id || "")) f.push("«kapitel.id» nur Kleinbuchstaben, Ziffern und Bindestriche.");
+  // Kapitel sind thematisch, nicht nach Terminen
+  const datumsartig = /(^|-)(\d{4}|\d{1,2}-\d{1,2}|lektion|woche|kw\d*|datum|januar|februar|maerz|april|mai|juni|juli|august|september|oktober|november|dezember)(-|$)/;
+  if (l.kapitel && datumsartig.test(l.kapitel.id || "")) f.push(`«kapitel.id» «${l.kapitel.id}» sieht nach einem Termin aus. Kapitel nach Thema benennen.`);
+  if (l.kapitel && l.kapitel.titel && /\d{1,2}\.\s?\d{1,2}\.|Lektion\s*\d|KW\s*\d/i.test(l.kapitel.titel)) f.push(`Kapiteltitel «${l.kapitel.titel}» enthält einen Termin. Nach Thema benennen.`);
   if (!Array.isArray(l.uebungen) || !l.uebungen.length) f.push("Es braucht mindestens eine Übung.");
   for (const [i, u] of (l.uebungen || []).entries()) {
     if (u.typ === "auswahl" && Array.isArray(u.optionen) && new Set(u.optionen.map(norm)).size !== u.optionen.length)
@@ -66,12 +76,18 @@ function zusammenfuehren(material, l) {
   const bericht = { kapitelNeu: false, karten: 0, uebungen: 0, sortieren: 0, uebersprungen: [] };
   m.kapitel = m.kapitel || []; m.uebungen = m.uebungen || [];
   let kap = m.kapitel.find((k) => k.id === l.kapitel.id);
+  if (kap && kap.bereich === "repetition") {
+    // Thema kommt wieder dran: zurück in den aktuellen Bereich
+    delete kap.bereich;
+    bericht.zurueckgeholt = true;
+  }
   if (!kap) {
     kap = { id: l.kapitel.id, titel: l.kapitel.titel, icon: l.kapitel.icon || "📘", karten: [] };
     if (l.kapitel.links) kap.links = l.kapitel.links;
     m.kapitel.push(kap);
     bericht.kapitelNeu = true;
   }
+  bericht.icon = kap.icon; bericht.titel = kap.titel;
   const kartenTitel = new Set(kap.karten.map((k) => norm(k.titel)));
   for (const k of l.kapitel.karten || []) {
     if (kartenTitel.has(norm(k.titel))) { bericht.uebersprungen.push(`Karte «${k.titel}» gibt es schon.`); continue; }
@@ -88,7 +104,7 @@ function zusammenfuehren(material, l) {
     const titel = new Set(m.sortieren.map((s) => norm(s.titel)));
     for (const s of l.sortieren) {
       if (titel.has(norm(s.titel))) { bericht.uebersprungen.push(`Sortieraufgabe «${s.titel}» gibt es schon.`); continue; }
-      m.sortieren.push(s); titel.add(norm(s.titel)); bericht.sortieren++;
+      m.sortieren.push({ kapitel: l.kapitel.id, ...s }); titel.add(norm(s.titel)); bericht.sortieren++;
     }
   }
   return { material: m, bericht };
@@ -98,7 +114,7 @@ function zusammenfuehren(material, l) {
 function vorschau(l, bericht) {
   const z = [];
   z.push(`# Freigabe: ${l.fach} – ${l.thema} (${l.datum}${l.klasse ? ", " + l.klasse : ""})`, "");
-  z.push(`Kapitel: ${l.kapitel.icon || "📘"} ${l.kapitel.titel || l.kapitel.id} (${bericht.kapitelNeu ? "neu" : "wird ergänzt"})`, "");
+  z.push(`Kapitel: ${bericht.icon || "📘"} ${bericht.titel || l.kapitel.id} (${bericht.kapitelNeu ? "neu" : bericht.zurueckgeholt ? "aus der Repetition zurück zu aktuell, wird ergänzt" : "wird ergänzt"})`, "");
   if ((l.kapitel.karten || []).length) {
     z.push("## Lernkarten");
     for (const k of l.kapitel.karten) z.push(`- **${k.titel}**: ${k.text}${k.merksatz ? ` _Merksatz: ${k.merksatz}_` : ""}`);
@@ -124,7 +140,36 @@ function vorschau(l, bericht) {
 }
 
 // ---------- Ablauf ----------
+function kapitelListe(app) {
+  const { material: m } = ladeThema(app);
+  for (const k of m.kapitel) {
+    const n = (m.uebungen || []).filter((u) => u.kapitel === k.id).length;
+    console.log(`${k.bereich === "repetition" ? "repetition" : "aktuell   "}  ${k.id.padEnd(22)} ${k.icon || ""} ${k.titel}  (${k.karten.length} Karten, ${n} Übungen)`);
+  }
+}
+function archivieren(app, ids) {
+  const pruefe = ladePruefer(app);
+  const t = ladeThema(app);
+  const fehlt = ids.filter((id) => !t.material.kapitel.some((k) => k.id === id));
+  if (fehlt.length) throw new Error("Kapitel nicht gefunden: " + fehlt.join(", "));
+  for (const k of t.material.kapitel) if (ids.includes(k.id)) k.bereich = "repetition";
+  // Kapitel-Reihenfolge: aktuelle zuerst, Repetition danach
+  t.material.kapitel.sort((a, b) => (a.bereich === "repetition") - (b.bereich === "repetition"));
+  const f = Array.from(pruefe(t.material));
+  if (f.length) throw new Error(f.join(" "));
+  schreibeThema(t);
+  console.log(`In die Repetition verschoben: ${ids.join(", ")}`);
+}
+
 try {
+  if (befehl === "kapitel") { kapitelListe(appPfad); process.exit(0); }
+  if (befehl === "app-pruefen") {
+    const f = Array.from(ladePruefer(appPfad)(ladeThema(appPfad).material));
+    if (f.length) throw new Error("\n- " + f.join("\n- "));
+    console.log("OK: thema.js ist gültig."); process.exit(0);
+  }
+  if (befehl === "archivieren" && !opt("--kapitel")) throw new Error("--kapitel fehlt.");
+  if (befehl === "archivieren") { archivieren(appPfad, String(opt("--kapitel") || "").split(",").map((s) => s.trim()).filter(Boolean)); process.exit(0); }
   const lektion = JSON.parse(fs.readFileSync(lektionDatei, "utf8"));
   const pruefe = ladePruefer(appPfad);
   const thema = ladeThema(appPfad);

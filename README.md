@@ -1,57 +1,72 @@
 # Workflow
 
-Nach jeder Lektion sagst du kurz, was drankam. Daraus entstehen:
-1. Arbeitsblatt, Lösung und Folien im OneDrive-Ordner (Link kommt in die OneNote-Seite der Lektion)
-2. neue Lernkarten, Übungen und Sortieraufgaben für die Lern-App des Fachs
+Unterricht vorbereiten, halten, nachbesprechen, veröffentlichen – mit Claude.
 
-Neue App-Inhalte gehen erst nach deiner Freigabe live.
+```
+Jahresplanung ──► Lektion planen + Material ──► Lektion halten ──► Nachbesprechung
+      ▲                                                               │
+      └──────── Anpassung (Stand, Erfahrungen) ◄──────────────────────┤
+                                                                      ├─► OneDrive (Schülerunterlagen) + Textblock für OneNote
+                                                                      └─► Lern-App: Thema-Kapitel ergänzen
+Prüfung ──► Themen der Prüfung wandern in der Lern-App in die «Repetition» (Schüler/innen wählen an oder ab)
+```
 
 ## Benutzen
 
 In einer Claude-Code-Sitzung mit diesem Repo:
 
+| Was | Sagen | Skill |
+|---|---|---|
+| Jahresplanung | «Jahresplanung MuI 7a für 2026/27» | `/workflow-jahresplanung` |
+| Lektion vorbereiten | «Plane die nächste MuI-Lektion, Gruppenarbeit wäre gut» | `/workflow-lektion` |
+| Nach der Lektion | «MuI-Lektion von heute ist vorbei» | `/workflow-feedback` |
+| Nach der Prüfung | «MuI-Prüfung 1 ist geschrieben» | `/workflow-pruefung` |
+| Unklar / Stand | «Was steht an?» | `/workflow` |
+
+Veröffentlicht wird nur nach deinem Ja.
+
+## Ablage
+
 ```
-/workflow MuI, 7. Klasse, 15.12.: Phishing. Echte und gefälschte Mails verglichen, Merkmale gesammelt.
+faecher/<fach>-<klasse>/
+  jahresplanung.md            Themen (= App-Kapitel), Prüfungen, Wochenplan mit Status, Änderungsprotokoll
+  lektionen/<datum>-<thema>.md  Ziele, Ablauf (Phase, Zeit, Sozialform, Methode, Material), Nachbesprechung
+  material/<thema>/           Arbeitsblätter, Dossiers, Folien, Lösungen (docx, pptx, pdf)
+  app-pakete/<datum>-<thema>.json  was in die Lern-App kam
+  probetests/                 gesicherte Probetests früherer Prüfungen
+erfahrungen.md                was gut geklappt hat (Sozialformen, Methoden, Material, Zeit, Klassen)
+vorlagen/                     Muster für Jahresplanung, Lektion, App-Paket
+config/apps.json              Fach → App-Repo, OneDrive-Ordner
+werkzeuge/lektion.mjs         prüft App-Pakete, fügt sie ein, verschiebt Kapitel in die Repetition
 ```
 
-Claude erstellt das Lektions-Paket, prüft es gegen die App, erstellt die Unterlagen und zeigt dir alles.
-Erst nach deinem Ja wird hochgeladen und veröffentlicht.
+## Lern-App: Themen statt Termine
 
-## Aufbau
+- Jedes Kapitel ist ein Thema. Eine Lektion ergänzt das Kapitel ihres Themas (neue Karten, Übungen, Sortieraufgaben). Das Werkzeug lehnt Kapitelnamen ab, die nach Termin aussehen.
+- Bis zur Prüfung: Kapitel im Bereich **aktuell** (Kacheln auf der Startseite, Teil von «Gemischt üben», «Lernen & Spielen» und Probetest).
+- Nach der Prüfung: Kapitel bekommen `"bereich": "repetition"` und erscheinen im aufklappbaren Bereich «🔁 Repetition». Alle Inhalte bleiben. Die Schüler/innen wählen pro Kapitel, ob es in «Gemischt üben» und «Lernen & Spielen» mitkommt.
+- Kommt ein Thema später wieder, holt das Werkzeug das Kapitel automatisch zurück zu «aktuell».
 
-| Pfad | Inhalt |
-|---|---|
-| `.claude/skills/workflow/SKILL.md` | der Ablauf Schritt für Schritt |
-| `config/apps.json` | Fach → App-Repo, OneDrive-Ordner |
-| `werkzeuge/lektion.mjs` | prüft ein Lektions-Paket und fügt es in `inhalt/thema.js` ein |
-| `vorlagen/lektion-beispiel.json` | Muster für ein Lektions-Paket |
-| `lektionen/` | alle bisherigen Lektions-Pakete (Protokoll) |
+Diese Funktion steckt in den Apps selbst (Branch `claude/repetition-bereich` in Klasse-Wartmann, `claude/nifty-meitner-gh4jmx` in sporttheorie) und muss einmal auf `main` übernommen werden.
 
 ## Werkzeug
 
 ```
-node werkzeuge/lektion.mjs pruefen   lektionen/x.json --app ../Klasse-Wartmann
-node werkzeuge/lektion.mjs vorschau  lektionen/x.json --app ../Klasse-Wartmann
-node werkzeuge/lektion.mjs einfuegen lektionen/x.json --app ../Klasse-Wartmann
+node werkzeuge/lektion.mjs kapitel     --app ../klasse-wartmann
+node werkzeuge/lektion.mjs pruefen     <paket.json> --app ../klasse-wartmann
+node werkzeuge/lektion.mjs vorschau    <paket.json> --app ../klasse-wartmann
+node werkzeuge/lektion.mjs einfuegen   <paket.json> --app ../klasse-wartmann
+node werkzeuge/lektion.mjs archivieren --kapitel internet,ki --app ../klasse-wartmann
+node werkzeuge/lektion.mjs app-pruefen --app ../klasse-wartmann
 ```
 
-- Geprüft wird mit `pruefeMaterial()` aus `gemeinsam.js` der App, also mit denselben Regeln wie im App-Editor.
-- Die Lektion **erweitert** das Thema: Gibt es die Kapitel-id schon, werden Karten angehängt, sonst entsteht ein neues Kapitel.
-  Doppelte Karten (gleicher Titel), Fragen (gleicher Fragetext) und Sortieraufgaben werden übersprungen.
-- Probetest, Maskottchen, Spiele und Passwort bleiben unverändert.
-- Braucht nur Node.js, keine Pakete.
+Geprüft wird mit `pruefeMaterial()` aus `gemeinsam.js` der App, also mit denselben Regeln wie im App-Editor. Braucht nur Node.js.
 
-## Entscheide
+## Grenzen und offene Punkte
 
-- OneNote ist über die Microsoft-365-Anbindung nicht beschreibbar. Dateien kommen in OneDrive, OneNote bekommt pro Lektion einen Link auf den Ordner.
-- Pro Lektion wird `thema.js` erweitert, nicht ersetzt (offener Punkt 4 aus dem Projektplan).
-- Veröffentlichung: Push auf `main`, Vercel baut automatisch (laut README beider Apps).
-
-## Offen
-
-1. **Schreibrecht auf die App-Repos** in der Claude-Sitzung (beim Anhängen `push` verlangen). Ohne das gibt Claude dir die fertige `thema.js` zum Hochladen.
-2. **Konto:** Der Microsoft-365-Connector ist zurzeit mit einem *privaten* Microsoft-Konto verbunden. Soll der Ordner im Schulkonto liegen, muss der Connector dort verbunden werden (Schul-IT fragen, auch ob Link-Freigabe an Schüler erlaubt ist).
-3. **Klassen-Freigabe** des Ordners (Link, nur Ansehen) machst du einmal selbst in OneDrive. Der Connector kann keine Freigaben setzen.
-4. **NuT-App:** in `config/apps.json` eintragen, sobald das Repo feststeht.
-5. **Dauerhafter Rechner** (Mac Mini / altes MacBook): nicht nötig für diesen Ablauf, da er in der Cloud-Sitzung läuft.
-6. Die erste Lektion schreibt `thema.js` der MuI-App einmalig neu formatiert (Listen auf mehreren Zeilen). Inhalt bleibt gleich, der Diff ist beim ersten Mal gross.
+1. **OneNote** ist über die Microsoft-365-Anbindung nicht beschreibbar. Claude legt die Dateien in OneDrive ab und gibt dir pro Lektion einen Textblock mit Links zum Einfügen in OneNote.
+2. **Konto:** Die Microsoft-365-Anbindung ist zurzeit mit einem *privaten* Microsoft-Konto verbunden. Für das Schulkonto neu verbinden (Schul-IT: erlaubt? Link-Freigabe an Schüler/innen erlaubt?).
+3. **Freigabe an die Klasse** (Link, nur Ansehen) setzt du selbst in OneDrive; die Anbindung kann keine Freigaben setzen. Am einfachsten einmal pro Fach-Ordner.
+4. **NuT-App** in `config/apps.json` eintragen, sobald das Repo feststeht.
+5. **Gedächtnis** steckt in diesem Repo (Jahresplanung, Lektionsdateien, `erfahrungen.md`). Eine neue Claude-Sitzung weiss nur, was hier gespeichert ist. Darum wird nach jeder Phase gepusht.
+6. Die erste Änderung an `thema.js` der MuI-App formatiert die Datei einmalig neu (Inhalt gleich, grosser Diff).
