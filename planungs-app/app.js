@@ -1,0 +1,738 @@
+/* Unterrichtsplanung – Planungs-App
+   Daten: db (Artifact-Datenbank). KI: sample. OneDrive: mcp (Microsoft 365). Dateien: docx, pptxgenjs, jspdf (lib/). */
+{
+"use strict";
+
+// ---------- Grundlagen ----------
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const pad = (n) => String(n).padStart(2, "0");
+const isoLokal = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const heute = () => isoLokal(new Date());
+const alsDatum = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const TAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const TAGE_LANG = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+const fmt = (iso, mitTag = true) => { if (!iso) return ""; const d = alsDatum(iso); return `${mitTag ? TAGE[d.getDay()] + " " : ""}${d.getDate()}.${d.getMonth() + 1}.`; };
+const fmtLang = (iso) => { if (!iso) return ""; const d = alsDatum(iso); return `${TAGE_LANG[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`; };
+const plusTage = (iso, n) => { const d = alsDatum(iso); d.setDate(d.getDate() + n); return isoLokal(d); };
+function kw(iso) { const d = alsDatum(iso); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); const j = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - j) / 864e5 + 1) / 7); }
+const slug = (s) => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "thema";
+
+let toastT;
+function toast(t, ms = 3500) { let el = $(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); } el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), ms); }
+
+const SOZIALFORMEN = ["Plenum", "Einzelarbeit", "Partnerarbeit", "Gruppenarbeit", "Halbklasse", "Stationen", "Mannschaften"];
+const PHASEN = ["Einstieg", "Erarbeitung", "Übung", "Sicherung", "Ausstieg", "Einlaufen", "Hauptteil", "Spiel", "Ausklang"];
+const MATERIALARTEN = { arbeitsblatt: "Arbeitsblatt", dossier: "Dossier", loesung: "Lösung", merkblatt: "Merkblatt", postenblatt: "Posten-/Auftragskarten", praesentation: "Präsentation" };
+const BEREICHE = ["Sozialformen", "Methoden", "Material", "Zeitplanung", "Klassen"];
+const STATUS = { geplant: "geplant", gehalten: "gehalten", besprochen: "besprochen", ausfall: "fällt aus" };
+const LERNAPPS = { "MuI": "alexanderweng-prog/Klasse-Wartmann", "Sport": "alexanderweng-prog/sporttheorie" };
+
+// ---------- Daten ----------
+const KOLL = ["klassen", "themen", "pruefungen", "lektionen", "material", "erfahrungen", "pakete", "einstellungen"];
+const S = Object.fromEntries(KOLL.map(k => [k, {}]));
+const geladen = new Set();
+let db = null, sample = null, mcp = null, downloads = null, diktat = null;
+let dbFehler = "";
+
+const warteschlange = new Map();
+function speichern(koll, id, daten) {
+  daten = { ...daten, geaendert: Date.now() };
+  S[koll][id] = daten;
+  if (!db) return Promise.resolve();
+  const key = koll + "/" + id;
+  const vorher = warteschlange.get(key) || Promise.resolve();
+  const jetzt = vorher.catch(() => {}).then(() => db.doc(key).set(S[koll][id] ?? daten)).catch(e => { toast("Speichern fehlgeschlagen: " + (e.code === "quota_exceeded" ? "Speicher voll." : e.message || e.code)); throw e; });
+  warteschlange.set(key, jetzt);
+  return jetzt;
+}
+const verzoegert = new Map(), ungespeichert = new Set();
+function spaeterSpeichern(koll, id) {
+  const key = koll + "/" + id; ungespeichert.add(key);
+  clearTimeout(verzoegert.get(key));
+  const t = setTimeout(() => { speichern(koll, id, S[koll][id]).finally(() => { if (verzoegert.get(key) === t) { verzoegert.delete(key); ungespeichert.delete(key); } }); }, 700);
+  verzoegert.set(key, t);
+}
+async function loeschen(koll, id) { delete S[koll][id]; if (db) await db.doc(koll + "/" + id).delete(); }
+const anz = (n, e, m) => `${n} ${n === 1 ? e : m}`;
+const liste = (koll, filter = () => true) => Object.entries(S[koll]).map(([id, v]) => ({ id, ...v })).filter(filter);
+const einst = () => S.einstellungen.allgemein || {};
+
+// ---------- Rendern ----------
+let renderAusstehend = false;
+function formularAktiv() { const a = document.activeElement; return a && $("#app").contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
+function planeRender() {
+  if (formularAktiv()) { renderAusstehend = true; return; }
+  cancelAnimationFrame(planeRender.f); planeRender.f = requestAnimationFrame(render);
+}
+document.addEventListener("focusout", () => setTimeout(() => { if (renderAusstehend && !formularAktiv() && !$("#dlg").open) { renderAusstehend = false; render(); } }, 50));
+
+const ui = { klasseTab: "plan", lektionTab: "planung", erfFilter: "", busy: {} };
+function route() { const h = location.hash.slice(1) || "start"; const m = h.match(/^([a-z]+)-(.+)$/); return m ? { r: m[1], id: m[2] } : { r: h }; }
+
+function render() {
+  const { r, id } = route();
+  $$("#nav a").forEach(a => a.classList.toggle("on", a.dataset.r === r || (r === "k" || r === "l") && a.dataset.r === "start"));
+  const app = $("#app");
+  let html;
+  try {
+    if (!db && !dbFehler) html = `<p class="mut">Daten werden geladen …</p>`;
+    else if (r === "k" && S.klassen[id]) html = ansichtKlasse(id);
+    else if (r === "l" && S.lektionen[id]) html = ansichtLektion(id);
+    else if (r === "erfahrungen") html = ansichtErfahrungen();
+    else if (r === "lernapps") html = ansichtLernApps();
+    else if (r === "einstellungen") html = ansichtEinstellungen();
+    else html = ansichtStart();
+  } catch (e) { console.error(e); html = `<div class="hinweis fehler">Anzeigefehler: ${esc(e.message)}</div>`; }
+  const scroll = window.scrollY;
+  app.innerHTML = (dbFehler ? `<div class="hinweis fehler">${esc(dbFehler)}</div>` : "") + html;
+  window.scrollTo(0, scroll);
+  nachRender();
+}
+let letzteRoute = "";
+window.addEventListener("hashchange", () => { const h = location.hash; if (h !== letzteRoute) { letzteRoute = h; window.scrollTo(0, 0); render(); } });
+
+// ---------- Ansicht: Übersicht ----------
+function farbe(k) { return k.farbe || "#d8d8d4"; }
+function lektionenVon(kid) { return liste("lektionen", l => l.klasseId === kid).sort((a, b) => (a.datum || "").localeCompare(b.datum || "") || (a.nr || 0) - (b.nr || 0)); }
+function themaVon(l) { return l.themaId ? S.themen[l.themaId] : null; }
+function klassenName(k) { return k ? `${k.fach} ${k.klasse}` : ""; }
+
+function lektionZeile(l, mitKlasse) {
+  const k = S.klassen[l.klasseId], t = themaVon(l);
+  return `<a class="lz" href="#l-${esc(l.id)}">
+    <span class="punkt" style="background:${esc(farbe(k || {}))}"></span>
+    <span style="flex:1 1 220px"><strong>${mitKlasse ? esc(klassenName(k)) + " · " : ""}${esc(l.titel || t?.titel || "Lektion")}</strong><br>
+    <span class="mut klein-t">${esc(fmt(l.datum))}${l.dauer ? " · " + esc(l.dauer) + "′" : ""}${t ? " · " + esc(t.titel) : ""}${l.ziel ? " · " + esc(l.ziel) : ""}</span></span>
+    <span class="chip ${esc(l.status || "geplant")}">${esc(STATUS[l.status || "geplant"])}</span></a>`;
+}
+
+function ansichtStart() {
+  const klassen = liste("klassen").sort((a, b) => klassenName(a).localeCompare(klassenName(b)));
+  const h = heute(), bis = plusTage(h, 7);
+  const woche = liste("lektionen", l => l.datum >= h && l.datum <= bis && l.status !== "ausfall").sort((a, b) => a.datum.localeCompare(b.datum));
+  const offen = liste("lektionen", l => l.datum < h && (l.status || "geplant") !== "besprochen" && l.status !== "ausfall").sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 8);
+  const ohnePlan = woche.filter(l => !(l.phasen || []).length);
+  return `
+  <section class="held">
+    <h1>${esc(fmtLang(h))}</h1>
+    <p>${woche.length ? `${woche.length} Lektion${woche.length > 1 ? "en" : ""} in den nächsten 7 Tagen${ohnePlan.length ? `, ${ohnePlan.length} davon noch ohne Ablauf` : ""}.` : "Keine Lektionen in den nächsten 7 Tagen geplant."}
+    ${offen.length ? ` ${offen.length} gehaltene Lektion${offen.length > 1 ? "en warten" : " wartet"} auf die Nachbesprechung.` : ""}</p>
+  </section>
+  <div class="zwei" style="margin-top:20px">
+    <section><h2>Nächste 7 Tage</h2>${woche.length ? woche.map(l => lektionZeile(l, true)).join("") : `<p class="mut">Nichts geplant.</p>`}</section>
+    <section><h2>Nachbesprechung offen</h2>${offen.length ? offen.map(l => lektionZeile(l, true)).join("") : `<p class="mut">Alles besprochen.</p>`}</section>
+  </div>
+  <section style="margin-top:28px">
+    <div class="reihe zwischen"><h2>Klassen und Fächer</h2><button class="pri" data-a="klasse-neu">+ Klasse / Fach</button></div>
+    ${klassen.length ? `<div class="raster">${klassen.map(klassenKarte).join("")}</div>` :
+      `<div class="leer"><p><strong>Noch keine Klasse.</strong></p><p class="mut">Lege für jede Kombination aus Fach und Klasse einen Eintrag an, z. B. «MuI 7a» und «Sport 7a». Danach erstellst du die Jahresplanung.</p><button class="pri" data-a="klasse-neu">Erste Klasse anlegen</button></div>`}
+  </section>`;
+}
+function klassenKarte(k) {
+  const ls = lektionenVon(k.id).filter(l => l.status !== "ausfall");
+  const fertig = ls.filter(l => l.status === "gehalten" || l.status === "besprochen").length;
+  const naechste = ls.find(l => l.datum >= heute());
+  const pr = liste("pruefungen", p => p.klasseId === k.id && p.status !== "geschrieben" && p.datum >= heute()).sort((a, b) => a.datum.localeCompare(b.datum))[0];
+  return `<a class="karte" href="#k-${esc(k.id)}" style="text-decoration:none;border-top:6px solid ${esc(farbe(k))}">
+    <h3>${esc(klassenName(k))}</h3>
+    <p class="mut klein-t">${esc(k.schuljahr || "")}${k.lernappRepo ? " · Lern-App verbunden" : ""}</p>
+    <div class="balken" aria-label="${fertig} von ${ls.length} Lektionen gehalten"><span style="width:${ls.length ? Math.round(100 * fertig / ls.length) : 0}%"></span></div>
+    <p class="klein-t">${fertig} von ${ls.length} Lektionen gehalten</p>
+    <p class="klein-t">${naechste ? `Nächste: ${esc(fmt(naechste.datum))} · ${esc(themaVon(naechste)?.titel || naechste.titel || "")}` : "Keine kommende Lektion"}</p>
+    ${pr ? `<p class="klein-t"><strong>Prüfung ${esc(fmt(pr.datum))}:</strong> ${esc(pr.titel)}</p>` : ""}
+  </a>`;
+}
+
+// ---------- Ansicht: Klasse ----------
+function ansichtKlasse(id) {
+  const k = S.klassen[id];
+  const tabs = [["plan", "Jahresplanung"], ["themen", "Themen & Prüfungen"], ["einst", "Einstellungen"]];
+  let inhalt = "";
+  if (ui.klasseTab === "themen") inhalt = klasseThemen(id);
+  else if (ui.klasseTab === "einst") inhalt = klasseEinstellungen(id);
+  else inhalt = klassePlan(id);
+  return `<p class="klein-t"><a href="#start">← Übersicht</a></p>
+  <div class="reihe zwischen"><h1 style="border-inline-start:10px solid ${esc(farbe(k))};padding-inline-start:12px">${esc(klassenName(k))}</h1><span class="mut">${esc(k.schuljahr || "")}</span></div>
+  <div class="tabs" role="tablist">${tabs.map(([t, n]) => `<button role="tab" aria-selected="${ui.klasseTab === t}" class="${ui.klasseTab === t ? "on" : ""}" data-a="ktab" data-v="${t}">${n}</button>`).join("")}</div>
+  ${inhalt}`;
+}
+
+function klassePlan(id) {
+  const k = S.klassen[id];
+  const ls = lektionenVon(id);
+  if (!ls.length) return `
+    <div class="karte flach">
+      <h2>Jahresplanung erstellen</h2>
+      <p>Die Termine rechnet die App aus Schuljahr, Wochentagen und Ferien (unter «Einstellungen»: ${esc(fmt(k.start, false))}${k.start ? k.start.slice(0, 4) : "?"} bis ${esc(fmt(k.ende, false))}${k.ende ? k.ende.slice(0, 4) : "?"}, ${esc((k.tage || []).map(t => TAGE[t.tag] + " " + t.dauer + "′").join(", ") || "keine Wochentage")}).
+      Claude verteilt deine Themen darauf.</p>
+      ${!k.start || !k.ende || !(k.tage || []).length ? `<div class="hinweis">Zuerst unter «Einstellungen» Schuljahresbeginn, -ende und Wochentage eintragen.</div>` : ""}
+      <div class="feld"><label for="jp-themen">Themen in gewünschter Reihenfolge, mit Lehrmittel oder Kapitel, wenn vorhanden</label>
+        <textarea id="jp-themen" rows="6" placeholder="z. B.&#10;Internet: Aufbau, IP-Adresse, Router&#10;Online-Bewertungen&#10;Künstliche Intelligenz&#10;Programmieren mit Scratch">${esc(k.jpThemen || "")}</textarea></div>
+      <div class="feld"><label for="jp-pruef">Prüfungen (Anzahl, ungefähre Termine, welche Themen)</label>
+        <textarea id="jp-pruef" rows="3" placeholder="z. B. eine Prüfung vor den Herbstferien zu Internet und Bewertungen, eine im Januar zu KI">${esc(k.jpPruef || "")}</textarea></div>
+      <div class="feld"><label for="jp-wunsch">Weitere Wünsche (Projektwochen, Schwerpunkte, Klasse)</label>
+        <textarea id="jp-wunsch" rows="2">${esc(k.jpWunsch || "")}</textarea></div>
+      <div class="reihe"><button class="pri" data-a="jp-ki" ${ui.busy.jp ? "disabled" : ""}>${ui.busy.jp ? '<span class="lade"></span> Claude plant …' : "Mit Claude planen"}</button>
+      <button data-a="jp-leer">Nur Termine anlegen</button></div>
+    </div>`;
+  const nachKw = new Map();
+  for (const l of ls) { const key = l.datum ? `${alsDatum(l.datum).getFullYear()}-${pad(kw(l.datum))}` : "ohne"; if (!nachKw.has(key)) nachKw.set(key, []); nachKw.get(key).push(l); }
+  const prs = liste("pruefungen", p => p.klasseId === id);
+  const gehalten = ls.filter(l => l.status === "gehalten" || l.status === "besprochen").length;
+  return `
+  <div class="reihe zwischen" style="margin-bottom:10px">
+    <p class="mut" style="margin:0">${gehalten} von ${ls.filter(l => l.status !== "ausfall").length} Lektionen gehalten · ${liste("themen", t => t.klasseId === id).length} Themen · ${prs.length} Prüfungen</p>
+    <div class="reihe"><button class="klein" data-a="lektion-neu">+ Lektion</button><button class="klein" data-a="jp-export">Als Text kopieren</button></div>
+  </div>
+  ${[...nachKw.entries()].map(([key, arr]) => {
+    const pr = prs.filter(p => arr.some(l => kw(l.datum) === kw(p.datum) && l.datum.slice(0, 4) === p.datum.slice(0, 4)));
+    return `<div class="woche"><div><strong>KW ${esc(key.split("-")[1] || "")}</strong><br><span class="mut klein-t">${esc(fmt(arr[0].datum, false))}</span></div>
+    <div>${arr.map(l => lektionZeile(l, false)).join("")}${pr.map(p => `<p class="klein-t"><span class="chip besprochen">Prüfung ${esc(fmt(p.datum))}</span> ${esc(p.titel)}</p>`).join("")}</div></div>`;
+  }).join("")}`;
+}
+
+function klasseThemen(id) {
+  const ts = liste("themen", t => t.klasseId === id).sort((a, b) => (a.reihe || 0) - (b.reihe || 0));
+  const prs = liste("pruefungen", p => p.klasseId === id).sort((a, b) => (a.datum || "").localeCompare(b.datum || ""));
+  const ls = lektionenVon(id);
+  return `
+  <section>
+    <div class="reihe zwischen"><h2>Themen</h2><button class="klein" data-a="thema-neu">+ Thema</button></div>
+    <p class="mut klein-t">Ein Thema ist ein Kapitel der Lern-App. Kapitel werden nach Themen gebildet, nicht nach Terminen.</p>
+    ${ts.length ? `<table class="stack"><thead><tr><th>Thema</th><th>Kapitel-id</th><th>LP 21</th><th>Lektionen</th><th>Lern-App</th><th></th></tr></thead><tbody>
+    ${ts.map(t => { const n = ls.filter(l => l.themaId === t.id); const g = n.filter(l => l.status === "gehalten" || l.status === "besprochen").length;
+      return `<tr><td><input data-b="themen|${esc(t.id)}|titel" value="${esc(t.titel)}" aria-label="Titel"></td>
+      <td><input data-b="themen|${esc(t.id)}|kapitelId" value="${esc(t.kapitelId)}" aria-label="Kapitel-id" pattern="[a-z0-9-]+"></td>
+      <td><input data-b="themen|${esc(t.id)}|lp21" value="${esc(t.lp21 || "")}" aria-label="LP 21"></td>
+      <td>${g} / ${n.length}</td><td>${t.bereich === "repetition" ? '<span class="chip">Repetition</span>' : '<span class="chip">aktuell</span>'}</td>
+      <td><button class="klein ghost" data-a="thema-weg" data-id="${esc(t.id)}" aria-label="Thema löschen">✕</button></td></tr>`; }).join("")}
+    </tbody></table>` : `<p class="mut">Noch keine Themen.</p>`}
+  </section>
+  <section style="margin-top:28px">
+    <div class="reihe zwischen"><h2>Prüfungen</h2><button class="klein" data-a="pruefung-neu">+ Prüfung</button></div>
+    ${prs.length ? prs.map(p => `<div class="karte" style="margin-bottom:10px">
+      <div class="zwei"><div class="feld"><label>Titel</label><input data-b="pruefungen|${esc(p.id)}|titel" value="${esc(p.titel)}"></div>
+      <div class="feld"><label>Datum</label><input type="date" data-b="pruefungen|${esc(p.id)}|datum" value="${esc(p.datum || "")}"></div></div>
+      <fieldset style="border:0;padding:0;margin:0 0 10px"><legend class="mut klein-t">Themen der Prüfung</legend><div class="reihe">
+      ${ts.map(t => `<label class="chip" style="color:inherit"><input type="checkbox" style="width:auto" data-a="pruefung-thema" data-id="${esc(p.id)}" data-v="${esc(t.id)}" ${(p.themen || []).includes(t.id) ? "checked" : ""}> ${esc(t.titel)}</label>`).join("") || '<span class="mut">Zuerst Themen anlegen.</span>'}</div></fieldset>
+      <div class="reihe zwischen"><span class="chip ${p.status === "geschrieben" ? "besprochen" : ""}">${p.status === "geschrieben" ? "geschrieben" : "geplant"}</span>
+      <div class="reihe">${p.status !== "geschrieben" ? `<button class="klein akzent" data-a="pruefung-fertig" data-id="${esc(p.id)}">Prüfung geschrieben → Themen in Repetition</button>` : ""}
+      <button class="klein ghost" data-a="pruefung-weg" data-id="${esc(p.id)}">Löschen</button></div></div></div>`).join("") : `<p class="mut">Noch keine Prüfungen.</p>`}
+  </section>`;
+}
+
+function klasseEinstellungen(id) {
+  const k = S.klassen[id];
+  const tage = k.tage || [];
+  return `<div class="zwei">
+  <div>
+    <div class="zwei"><div class="feld"><label for="k-fach">Fach</label><input id="k-fach" list="faecher" data-b="klassen|${esc(id)}|fach" value="${esc(k.fach)}"><datalist id="faecher"><option>MuI</option><option>Sport</option><option>NuT</option></datalist></div>
+    <div class="feld"><label for="k-kl">Klasse</label><input id="k-kl" data-b="klassen|${esc(id)}|klasse" value="${esc(k.klasse)}"></div></div>
+    <div class="zwei"><div class="feld"><label for="k-sj">Schuljahr</label><input id="k-sj" data-b="klassen|${esc(id)}|schuljahr" value="${esc(k.schuljahr || "")}" placeholder="2026/27"></div>
+    <div class="feld"><label for="k-farbe">Farbe</label><input id="k-farbe" type="color" data-b="klassen|${esc(id)}|farbe" value="${esc(k.farbe || "#d8d8d4")}" style="height:44px"></div></div>
+    <div class="zwei"><div class="feld"><label for="k-start">Erster Schultag</label><input id="k-start" type="date" data-b="klassen|${esc(id)}|start" value="${esc(k.start || "")}"></div>
+    <div class="feld"><label for="k-ende">Letzter Schultag</label><input id="k-ende" type="date" data-b="klassen|${esc(id)}|ende" value="${esc(k.ende || "")}"></div></div>
+    <fieldset class="feld" style="border:1px solid var(--line);border-radius:8px"><legend>Lektionen pro Wochentag</legend>
+      ${[1, 2, 3, 4, 5].map(t => { const e = tage.find(x => x.tag === t); return `<div class="reihe" style="margin:4px 0"><span style="width:110px">${TAGE_LANG[t]}</span>
+      <select data-a="k-tag" data-v="${t}" aria-label="${TAGE_LANG[t]}"><option value="0">keine</option><option value="45" ${e?.dauer === 45 ? "selected" : ""}>1 Lektion (45′)</option><option value="90" ${e?.dauer === 90 ? "selected" : ""}>Doppellektion (90′)</option></select></div>`; }).join("")}
+    </fieldset>
+  </div>
+  <div>
+    <div class="feld"><label for="k-ferien">Ferien und Ausfälle (eine Zeile pro Eintrag: TT.MM.JJJJ–TT.MM.JJJJ Bezeichnung)</label>
+      <textarea id="k-ferien" rows="7" data-b="klassen|${esc(id)}|ferien" placeholder="04.10.2026-18.10.2026 Herbstferien&#10;24.12.2026-03.01.2027 Weihnachtsferien">${esc(k.ferien || "")}</textarea>
+      <p class="mut klein-t">Die Ferienzeiten des Kantons und der Gemeinde kennt die App nicht. Bitte aus dem Schulkalender übernehmen.</p></div>
+    <div class="feld"><label for="k-app">Lern-App (GitHub-Repo)</label><input id="k-app" data-b="klassen|${esc(id)}|lernappRepo" value="${esc(k.lernappRepo || "")}" placeholder="z. B. alexanderweng-prog/Klasse-Wartmann"></div>
+    <div class="feld"><label for="k-notiz">Notizen zur Klasse (ohne Namen von Schüler/innen)</label><textarea id="k-notiz" data-b="klassen|${esc(id)}|notiz">${esc(k.notiz || "")}</textarea></div>
+  </div></div>
+  <div class="reihe" style="margin-top:16px"><button data-a="termine-neu">Termine neu berechnen</button><button class="ghost" data-a="klasse-weg">Klasse löschen</button></div>`;
+}
+
+// ---------- Ansicht: Lektion ----------
+function ansichtLektion(id) {
+  const l = S.lektionen[id], k = S.klassen[l.klasseId] || {}, t = themaVon(l);
+  const ts = liste("themen", x => x.klasseId === l.klasseId).sort((a, b) => (a.reihe || 0) - (b.reihe || 0));
+  const tabs = [["planung", "1 Planung"], ["material", "2 Material"], ["nach", "3 Nachbesprechung"], ["publ", "4 Veröffentlichen"]];
+  let inhalt;
+  if (ui.lektionTab === "material") inhalt = lektionMaterial(id);
+  else if (ui.lektionTab === "nach") inhalt = lektionNach(id);
+  else if (ui.lektionTab === "publ") inhalt = lektionPubl(id);
+  else inhalt = lektionPlanung(id);
+  const ls = lektionenVon(l.klasseId), i = ls.findIndex(x => x.id === id);
+  return `<p class="klein-t"><a href="#k-${esc(l.klasseId)}">← ${esc(klassenName(k))}</a></p>
+  <div class="reihe zwischen"><h1>${esc(l.titel || t?.titel || "Lektion")}</h1>
+    <div class="reihe">${i > 0 ? `<a class="btn klein" href="#l-${esc(ls[i - 1].id)}" aria-label="Vorherige Lektion">←</a>` : ""}${i < ls.length - 1 ? `<a class="btn klein" href="#l-${esc(ls[i + 1].id)}" aria-label="Nächste Lektion">→</a>` : ""}</div></div>
+  <div class="reihe" style="margin-bottom:6px">
+    <input type="date" data-b="lektionen|${esc(id)}|datum" value="${esc(l.datum || "")}" style="width:auto" aria-label="Datum">
+    <select data-b="lektionen|${esc(id)}|dauer" style="width:auto" aria-label="Dauer"><option value="45" ${+l.dauer !== 90 ? "selected" : ""}>45′</option><option value="90" ${+l.dauer === 90 ? "selected" : ""}>90′</option></select>
+    <select data-b="lektionen|${esc(id)}|themaId" style="width:auto;max-width:260px" aria-label="Thema"><option value="">– Thema –</option>${ts.map(x => `<option value="${esc(x.id)}" ${x.id === l.themaId ? "selected" : ""}>${esc(x.titel)}</option>`).join("")}</select>
+    <select data-b="lektionen|${esc(id)}|status" style="width:auto" aria-label="Status">${Object.entries(STATUS).map(([v, n]) => `<option value="${v}" ${(l.status || "geplant") === v ? "selected" : ""}>${n}</option>`).join("")}</select>
+    <span class="mut">${esc(fmtLang(l.datum))}</span>
+  </div>
+  <div class="tabs" role="tablist">${tabs.map(([v, n]) => `<button role="tab" aria-selected="${ui.lektionTab === v}" class="${ui.lektionTab === v ? "on" : ""}" data-a="ltab" data-v="${v}">${n}</button>`).join("")}</div>
+  ${inhalt}`;
+}
+
+function lektionPlanung(id) {
+  const l = S.lektionen[id];
+  const ph = l.phasen || [];
+  const summe = ph.reduce((s, p) => s + (+p.minuten || 0), 0), dauer = +l.dauer || 45;
+  return `
+  <div class="karte flach" style="margin-bottom:18px">
+    <div class="feld"><label for="pl-wunsch">Wünsche an die Planung (Methode, Sozialform, vorhandenes Material, was in der Klasse los ist)</label>
+    <textarea id="pl-wunsch" rows="2" data-b="lektionen|${esc(id)}|wunsch">${esc(l.wunsch || "")}</textarea></div>
+    <button class="pri" data-a="plan-ki" ${ui.busy.plan ? "disabled" : ""}>${ui.busy.plan ? '<span class="lade"></span> Claude plant …' : ph.length ? "Neu planen mit Claude" : "Mit Claude planen"}</button>
+    <span class="mut klein-t">Berücksichtigt Jahresplanung, letzte Nachbesprechung und deine Erfahrungen.</span>
+  </div>
+  <div class="zwei">
+    <div class="feld"><label for="pl-titel">Titel der Lektion</label><input id="pl-titel" data-b="lektionen|${esc(id)}|titel" value="${esc(l.titel || "")}"></div>
+    <div class="feld"><label for="pl-ziel">Ziel in einem Satz (für die Jahresplanung)</label><input id="pl-ziel" data-b="lektionen|${esc(id)}|ziel" value="${esc(l.ziel || "")}"></div>
+  </div>
+  <div class="feld"><label for="pl-ziele">Lernziele (eine Zeile pro Ziel: Die SuS können …)</label><textarea id="pl-ziele" rows="3" data-b="lektionen|${esc(id)}|ziele">${esc(l.ziele || "")}</textarea></div>
+  <div class="reihe zwischen"><h2>Ablauf</h2><span class="${summe === dauer ? "mut" : ""}" ${summe !== dauer ? 'style="color:var(--schlecht)"' : ""}>${summe}′ von ${dauer}′</span></div>
+  <div class="scroll"><table class="phasen stack"><thead><tr><th style="width:130px">Phase</th><th style="width:70px">Min.</th><th>Inhalt / Auftrag</th><th style="width:150px">Sozialform</th><th style="width:160px">Methode</th><th style="width:150px">Material</th><th style="width:90px"></th></tr></thead><tbody>
+  ${ph.map((p, i) => `<tr>
+    <td><input list="phasenliste" data-b="lektionen|${esc(id)}|phasen.${i}.phase" value="${esc(p.phase)}" aria-label="Phase"></td>
+    <td><input type="number" min="1" max="90" data-b="lektionen|${esc(id)}|phasen.${i}.minuten" value="${esc(p.minuten)}" aria-label="Minuten"></td>
+    <td><textarea data-b="lektionen|${esc(id)}|phasen.${i}.inhalt" aria-label="Inhalt">${esc(p.inhalt)}</textarea></td>
+    <td><input list="sozialliste" data-b="lektionen|${esc(id)}|phasen.${i}.sozialform" value="${esc(p.sozialform)}" aria-label="Sozialform"></td>
+    <td><input data-b="lektionen|${esc(id)}|phasen.${i}.methode" value="${esc(p.methode)}" aria-label="Methode"></td>
+    <td><input data-b="lektionen|${esc(id)}|phasen.${i}.material" value="${esc(p.material)}" aria-label="Material"></td>
+    <td><div class="reihe" style="gap:2px"><button class="klein ghost" data-a="ph-hoch" data-v="${i}" aria-label="nach oben" ${i ? "" : "disabled"}>↑</button><button class="klein ghost" data-a="ph-weg" data-v="${i}" aria-label="Phase löschen">✕</button></div></td>
+  </tr>`).join("")}
+  </tbody></table></div>
+  <datalist id="phasenliste">${PHASEN.map(p => `<option>${p}</option>`).join("")}</datalist>
+  <datalist id="sozialliste">${SOZIALFORMEN.map(p => `<option>${p}</option>`).join("")}</datalist>
+  <button class="klein" data-a="ph-neu" style="margin:8px 0 18px">+ Phase</button>
+  <div class="zwei">
+    <div class="feld"><label for="pl-diff">Differenzierung</label><textarea id="pl-diff" data-b="lektionen|${esc(id)}|differenzierung">${esc(l.differenzierung || "")}</textarea></div>
+    <div class="feld"><label for="pl-ha">Hausaufgabe / Sicherheit und Organisation</label><textarea id="pl-ha" data-b="lektionen|${esc(id)}|hausaufgabe">${esc(l.hausaufgabe || "")}</textarea></div>
+  </div>
+  ${l.materialVorschlaege?.length ? `<div class="hinweis"><strong>Material laut Planung:</strong> ${l.materialVorschlaege.map(m => esc(MATERIALARTEN[m.art] || m.art) + " «" + esc(m.titel) + "»").join(", ")}. <button class="klein" data-a="ltab" data-v="material">Zum Material</button></div>` : ""}`;
+}
+
+function lektionMaterial(id) {
+  const l = S.lektionen[id];
+  const ms = liste("material", m => m.lektionId === id).sort((a, b) => (a.erstellt || 0) - (b.erstellt || 0));
+  const vorschlaege = (l.materialVorschlaege || []).filter(v => !ms.some(m => m.titel === v.titel));
+  return `
+  <div class="karte flach" style="margin-bottom:18px">
+    <h2>Material erstellen</h2>
+    ${vorschlaege.length ? `<p class="klein-t">Vorschläge aus der Planung: ${vorschlaege.map((v, i) => `<button class="klein" data-a="mat-vorschlag" data-v="${i}">${esc(MATERIALARTEN[v.art] || v.art)}: ${esc(v.titel)}</button>`).join(" ")}</p>` : ""}
+    <div class="zwei"><div class="feld"><label for="m-art">Art</label><select id="m-art">${Object.entries(MATERIALARTEN).map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select></div>
+    <div class="feld"><label for="m-titel">Titel</label><input id="m-titel" placeholder="z. B. Phishing-Mails erkennen"></div></div>
+    <div class="feld"><label for="m-wunsch">Wünsche (Umfang, Niveau, Aufgabentypen, Bezug zu Lehrmittel)</label><textarea id="m-wunsch" rows="2"></textarea></div>
+    <div class="reihe"><button class="pri" data-a="mat-ki" ${ui.busy.mat ? "disabled" : ""}>${ui.busy.mat ? '<span class="lade"></span> Claude erstellt …' : "Mit Claude erstellen"}</button>
+    <label class="btn" style="margin:0;color:inherit">Eigene Datei hinzufügen<input type="file" data-a="mat-datei" multiple hidden></label></div>
+    <p class="mut klein-t">Eigene Dateien (Word, PowerPoint, PDF …) werden beim Veröffentlichen in OneDrive hochgeladen. Bis dahin bleiben sie nur in diesem Fenster.</p>
+  </div>
+  ${ms.length ? ms.map(m => materialKarte(m)).join("") : `<p class="mut">Noch kein Material.</p>`}
+  ${eigeneDateien(id).length ? `<h3>Eigene Dateien (noch nicht hochgeladen)</h3><ul>${eigeneDateien(id).map(f => `<li>${esc(f.name)} (${Math.round(f.size / 1024)} KB)</li>`).join("")}</ul>` : ""}`;
+}
+const eigene = new Map(); // lektionId -> File[]
+const eigeneDateien = (id) => eigene.get(id) || [];
+
+function materialKarte(m) {
+  const praes = m.art === "praesentation";
+  const i = m.inhalt || {};
+  return `<article class="karte" style="margin-bottom:14px">
+    <div class="reihe zwischen"><div><span class="chip">${esc(MATERIALARTEN[m.art] || m.art || "Datei")}</span> <strong>${esc(m.titel)}</strong>${m.onedriveUrl && /^https:\/\//.test(m.onedriveUrl) ? ` · <a href="${esc(m.onedriveUrl)}" class="klein-t">in OneDrive</a>` : ""}</div>
+    <div class="reihe">${praes ? `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="pptx">PowerPoint</button>` : `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="docx">Word</button>`}
+      <button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="pdf">PDF</button>
+      <button class="klein" data-a="mat-zeigen" data-id="${esc(m.id)}">${ui.offen === m.id ? "Zuklappen" : "Ansehen"}</button>
+      <button class="klein ghost" data-a="mat-weg" data-id="${esc(m.id)}" aria-label="Material löschen">✕</button></div></div>
+    ${ui.offen === m.id ? `<div style="margin-top:12px">${praes ? folienVorschau(i) : dokVorschau(i)}
+      <div class="feld" style="margin-top:12px"><label for="rev-${esc(m.id)}">Überarbeiten: was soll Claude ändern?</label><textarea id="rev-${esc(m.id)}" rows="2" placeholder="z. B. Aufgabe 3 einfacher, eine Zuordnungsaufgabe ergänzen"></textarea></div>
+      <button data-a="mat-rev" data-id="${esc(m.id)}" ${ui.busy["rev" + m.id] ? "disabled" : ""}>${ui.busy["rev" + m.id] ? '<span class="lade"></span> Claude überarbeitet …' : "Überarbeiten"}</button>
+      ${m.art !== "loesung" && !praes ? `<button data-a="mat-loesung" data-id="${esc(m.id)}" ${ui.busy["loe" + m.id] ? "disabled" : ""}>${ui.busy["loe" + m.id] ? '<span class="lade"></span> …' : "Lösung dazu erstellen"}</button>` : ""}
+    </div>` : ""}
+  </article>`;
+}
+function dokVorschau(d) {
+  let n = 0;
+  return `<div class="vorschau"><h2>${esc(d.titel)}</h2>${d.untertitel ? `<p class="mut">${esc(d.untertitel)}</p>` : ""}
+  ${(d.abschnitte || []).map(a => {
+    if (a.typ === "merke") return `<div class="merke"><strong>Merke:</strong> ${esc(a.text)}</div>`;
+    if (a.typ === "aufgabe") { n++; return `<p><strong>Aufgabe ${n}${a.punkte ? ` (${esc(a.punkte)} P.)` : ""}:</strong> ${esc(a.text)}</p>${(a.optionen || []).length ? `<ul>${a.optionen.map(o => `<li>☐ ${esc(o)}</li>`).join("")}</ul>` : ""}${a.loesung ? `<p class="klein-t"><em>Lösung: ${esc(a.loesung)}</em></p>` : ""}${"<div class='linie'></div>".repeat(Math.min(+a.linien || 0, 6))}`; }
+    if (a.typ === "liste") return `${a.ueberschrift ? `<h3>${esc(a.ueberschrift)}</h3>` : ""}<ul>${(a.punkte || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul>`;
+    if (a.typ === "tabelle") return `<div class="scroll"><table><thead><tr>${(a.kopf || []).map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${(a.zeilen || []).map(z => `<tr>${z.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    return `${a.ueberschrift ? `<h3>${esc(a.ueberschrift)}</h3>` : ""}<p>${esc(a.text)}</p>`;
+  }).join("")}</div>`;
+}
+function folienVorschau(d) {
+  return `<div class="raster">${[{ titel: d.titel, punkte: d.untertitel ? [d.untertitel] : [] }, ...(d.folien || [])].map((f, i) => `<div class="folie"><span class="mut klein-t">${i + 1}</span><h4>${esc(f.titel)}</h4><ul class="klein-t">${(f.punkte || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+}
+
+function lektionNach(id) {
+  const l = S.lektionen[id], fb = l.feedback || {};
+  const chat = fb.chat || [];
+  const ph = l.phasen || [];
+  const z = ui.zusammenfassung?.lektionId === id ? ui.zusammenfassung : null;
+  return `
+  <div class="hinweis">Keine Namen von Schüler/innen nennen («eine Schülerin», «drei Gruppen»). Das Gespräch wird bei der Lektion gespeichert.</div>
+  <div class="zwei">
+  <section class="karte">
+    <h2>Gespräch mit Claude</h2>
+    <div class="chat" id="chat" aria-live="polite">${chat.length ? chat.map(m => `<div class="msg ${m.role === "user" ? "ich" : "ai"}">${esc(m.content)}</div>`).join("") : `<p class="mut">Claude geht die Lektion Phase für Phase mit dir durch: wie sie lief, wie lange sie dauerte, was du nächstes Mal anders machst.</p>`}
+      ${ui.busy.chat ? `<div class="msg ai" id="chat-live"><span class="lade"></span></div>` : ""}</div>
+    ${chat.length ? `<div class="feld" style="margin-top:10px"><label for="chat-in">Deine Antwort</label><textarea id="chat-in" rows="3"></textarea></div>
+      <div class="reihe"><button class="pri" data-a="chat-senden" ${ui.busy.chat ? "disabled" : ""}>Senden</button>
+      <button data-a="diktat" id="mic" hidden>🎙 Diktieren</button>
+      <button class="ghost" data-a="chat-neu">Gespräch neu beginnen</button></div>`
+      : `<button class="pri" data-a="chat-start" ${ui.busy.chat || !ph.length ? "disabled" : ""}>Nachbesprechung beginnen</button>${!ph.length ? `<p class="mut klein-t">Die Lektion hat noch keinen Ablauf. Trage unter «Planung» die Phasen ein, wie sie tatsächlich waren.</p>` : ""}`}
+  </section>
+  <section>
+    <h2>Ergebnis</h2>
+    <p class="mut klein-t">Füllt Claude beim Zusammenfassen aus. Du kannst alles direkt anpassen.</p>
+    <table class="stack"><thead><tr><th>Phase</th><th>Bewertung</th><th>Beobachtung</th></tr></thead><tbody>
+    ${ph.map((p, i) => { const f = (fb.phasen || [])[i] || {}; return `<tr><td>${esc(p.phase)}<br><span class="mut klein-t">${esc(p.sozialform)} · ${esc(p.methode)}</span></td>
+      <td><div class="bew" role="group" aria-label="Bewertung ${esc(p.phase)}">${[["+", "plus"], ["~", "mitte"], ["−", "minus"]].map(([z, c]) => `<button class="klein ${c} ${f.bewertung === z ? "an" : ""}" data-a="bew" data-v="${i}" data-z="${z}" aria-pressed="${f.bewertung === z}">${z}</button>`).join("")}</div>
+      <input type="number" min="0" data-b="lektionen|${esc(id)}|feedback.phasen.${i}.zeitReal" value="${esc(f.zeitReal ?? "")}" placeholder="Min. real" aria-label="Zeit real" style="margin-top:6px"></td>
+      <td><textarea data-b="lektionen|${esc(id)}|feedback.phasen.${i}.beobachtung" aria-label="Beobachtung" rows="2">${esc(f.beobachtung || "")}</textarea>
+      <input data-b="lektionen|${esc(id)}|feedback.phasen.${i}.naechstes" value="${esc(f.naechstes || "")}" placeholder="Nächstes Mal …" aria-label="Nächstes Mal"></td></tr>`; }).join("")}
+    </tbody></table>
+    <div class="feld" style="margin-top:12px"><label for="fb-err">Wie weit gekommen / Ziele erreicht</label><textarea id="fb-err" data-b="lektionen|${esc(id)}|feedback.erreicht">${esc(fb.erreicht || "")}</textarea></div>
+    <div class="feld"><label for="fb-off">Offen für die nächste Lektion</label><textarea id="fb-off" data-b="lektionen|${esc(id)}|feedback.offen">${esc(fb.offen || "")}</textarea></div>
+    <button class="pri" data-a="fb-zus" ${ui.busy.zus || !chat.length && !(fb.phasen || []).length ? "disabled" : ""}>${ui.busy.zus ? '<span class="lade"></span> Claude fasst zusammen …' : "Zusammenfassen und Planung anpassen"}</button>
+  </section></div>
+  ${z ? zusammenfassungsVorschlag(id, z) : ""}`;
+}
+
+function zusammenfassungsVorschlag(id, z) {
+  return `<section class="karte" style="margin-top:20px;border:2px solid var(--ink)">
+    <h2>Vorschlag von Claude</h2>
+    ${z.erkenntnisse?.length ? `<h3>Erkenntnisse für «Erfahrungen»</h3>${z.erkenntnisse.map((e, i) => `<label class="reihe" style="color:inherit;align-items:flex-start;margin:6px 0"><input type="checkbox" style="width:auto;margin-top:5px" id="erk-${i}" checked> <span><span class="chip">${esc(e.bereich)}</span> ${esc(e.text)}</span></label>`).join("")}` : ""}
+    ${z.anpassungen?.length ? `<h3>Anpassung der Jahresplanung</h3><p class="klein-t">${esc(z.begruendung || "")}</p>
+      <table class="stack"><thead><tr><th></th><th>Lektion</th><th>bisher</th><th>neu</th></tr></thead><tbody>
+      ${z.anpassungen.map((a, i) => { const l = S.lektionen[a.lektionId]; if (!l) return ""; const tNeu = liste("themen", t => t.klasseId === l.klasseId && t.kapitelId === a.kapitelId)[0];
+        return `<tr><td><input type="checkbox" style="width:auto" id="anp-${i}" checked aria-label="übernehmen"></td><td>${esc(fmt(l.datum))}</td><td>${esc(themaVon(l)?.titel || "")}: ${esc(l.ziel || "")}</td><td>${esc(tNeu?.titel || themaVon(l)?.titel || "")}: ${esc(a.ziel || "")}${a.notiz ? `<br><span class="mut klein-t">${esc(a.notiz)}</span>` : ""}</td></tr>`; }).join("")}
+      </tbody></table>` : `<p class="mut">Keine Änderung der Jahresplanung nötig.</p>`}
+    ${z.warnung ? `<div class="hinweis fehler">${esc(z.warnung)}</div>` : ""}
+    <div class="reihe" style="margin-top:12px"><button class="pri" data-a="zus-ok">Ausgewähltes übernehmen</button><button class="ghost" data-a="zus-weg">Verwerfen</button></div>
+  </section>`;
+}
+
+function lektionPubl(id) {
+  const l = S.lektionen[id], k = S.klassen[l.klasseId] || {}, t = themaVon(l);
+  const ms = liste("material", m => m.lektionId === id);
+  const eig = eigeneDateien(id);
+  const pak = liste("pakete", p => p.lektionId === id).sort((a, b) => (b.erstellt || 0) - (a.erstellt || 0))[0];
+  const e = einst();
+  const ordner = `${e.hauptordner || "Workflow Unterricht"} / ${klassenName(k)} / ${t?.titel || "ohne Thema"}`;
+  const links = ms.filter(m => m.onedriveUrl);
+  return `<div class="zwei">
+  <section class="karte">
+    <h2>OneDrive</h2>
+    <p class="klein-t mut">Ordner: ${esc(ordner)}</p>
+    ${!t ? `<div class="hinweis">Die Lektion hat kein Thema. Der Ordner wird nach dem Thema benannt.</div>` : ""}
+    ${ms.length || eig.length ? `<fieldset style="border:0;padding:0">
+      <legend class="klein-t mut">Was soll für die Klasse in OneDrive?</legend>
+      ${ms.map(m => `<div class="reihe" style="margin:6px 0"><label class="reihe" style="color:inherit;margin:0;flex:1"><input type="checkbox" style="width:auto" data-pub="${esc(m.id)}" ${m.art !== "loesung" ? "checked" : ""}> ${esc(MATERIALARTEN[m.art] || m.art)}: ${esc(m.titel)}</label>
+        <select data-pubfmt="${esc(m.id)}" style="width:auto" aria-label="Format">${m.art === "praesentation" ? `<option value="pdf">PDF</option><option value="pptx">PowerPoint</option>` : `<option value="pdf">PDF</option><option value="docx">Word</option>`}</select>
+        ${m.onedriveUrl ? `<span class="chip gehalten">hochgeladen</span>` : ""}</div>`).join("")}
+      ${eig.map((f, i) => `<label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" data-pubeigen="${i}" checked> ${esc(f.name)}</label>`).join("")}
+      <label class="reihe" style="color:inherit;margin:10px 0"><input type="checkbox" style="width:auto" id="pub-ersetzen"> Vorhandene Dateien mit gleichem Namen ersetzen</label>
+    </fieldset>
+    <button class="pri" data-a="pub-od" ${ui.busy.od ? "disabled" : ""}>${ui.busy.od ? '<span class="lade"></span> ' + esc(ui.odStatus || "lädt hoch …") : "In OneDrive hochladen"}</button>` : `<p class="mut">Noch kein Material.</p>`}
+    <p class="mut klein-t">Die Freigabe für die Klasse (Link, nur Ansehen) setzt du einmal in OneDrive auf dem Klassen- oder Themenordner.</p>
+    <h3 style="margin-top:18px">Für OneNote</h3>
+    <p class="klein-t mut">OneNote lässt sich nicht direkt beschreiben. Diesen Text in die Seite der Lektion einfügen:</p>
+    <textarea id="onenote" rows="8" readonly>${esc(oneNoteText(id))}</textarea>
+    <button class="klein" data-a="kopieren" data-v="onenote">Kopieren</button>
+  </section>
+  <section class="karte">
+    <h2>Lern-App</h2>
+    ${!k.lernappRepo ? `<p class="mut">Für ${esc(klassenName(k))} ist keine Lern-App eingetragen (Klasse → Einstellungen).</p>` : !t ? `<p class="mut">Zuerst ein Thema wählen: Es bestimmt das Kapitel der Lern-App.</p>` : `
+      <p class="klein-t">Kapitel: <strong>${esc(t.titel)}</strong> (<code>${esc(t.kapitelId)}</code>) · ${esc(k.lernappRepo)}</p>
+      <p class="mut klein-t">Claude erstellt Lernkarten, Übungen und eine Sortieraufgabe aus dem, was tatsächlich drankam (Planung, Material, Nachbesprechung).</p>
+      <button class="pri" data-a="pak-ki" ${ui.busy.pak ? "disabled" : ""}>${ui.busy.pak ? '<span class="lade"></span> Claude erstellt …' : pak ? "Neu erstellen" : "Fragen für die Lern-App erstellen"}</button>
+      ${pak ? paketVorschau(pak) : ""}`}
+  </section></div>`;
+}
+function oneNoteText(id) {
+  const l = S.lektionen[id], k = S.klassen[l.klasseId] || {}, t = themaVon(l);
+  const ms = liste("material", m => m.lektionId === id && m.onedriveUrl);
+  return [`${fmtLang(l.datum)} – ${klassenName(k)}`, `Thema: ${t?.titel || ""}${l.titel && l.titel !== t?.titel ? " – " + l.titel : ""}`, "",
+    "Heute lernst du:", ...String(l.ziele || "").split("\n").filter(Boolean).map(z => "• " + z.replace(/^die sus können\s*/i, "")), "",
+    "Unterlagen:", ...(ms.length ? ms.map(m => `• ${m.titel}: ${m.onedriveUrl}`) : ["(noch nicht hochgeladen)"]),
+    ...(t?.onedriveUrl ? ["", `Alle Unterlagen zum Thema: ${t.onedriveUrl}`] : []),
+    ...(l.hausaufgabe ? ["", "Hausaufgabe: " + l.hausaufgabe] : [])].join("\n");
+}
+function paketVorschau(p) {
+  const pk = p.paket || {};
+  const u = pk.uebungen || [];
+  return `<div style="margin-top:14px"><div class="reihe zwischen"><span class="chip ${p.status === "veroeffentlicht" ? "besprochen" : p.status === "bereit" ? "gehalten" : ""}">${esc({ entwurf: "Entwurf", bereit: "freigegeben, wartet auf Veröffentlichung", veroeffentlicht: "in der Lern-App" }[p.status] || p.status)}</span>
+    <span class="klein-t mut">${anz((pk.kapitel?.karten || []).length, "Karte", "Karten")} · ${anz(u.length, "Übung", "Übungen")} · ${anz((pk.sortieren || []).length, "Sortieraufgabe", "Sortieraufgaben")}</span></div>
+    ${(pk.kapitel?.karten || []).map(c => `<p class="klein-t"><strong>${esc(c.titel)}:</strong> ${esc(c.text)}${c.merksatz ? ` <em>(${esc(c.merksatz)})</em>` : ""}</p>`).join("")}
+    <ol class="klein-t">${u.map(q => `<li>${esc(q.frage)}${q.typ === "auswahl" ? `<br><span class="mut">✓ ${esc((q.optionen || [])[q.richtig])}</span>` : q.typ === "mehrfach" ? `<br><span class="mut">✓ ${esc((q.richtig || []).map(r => (q.optionen || [])[r]).join(" / "))}</span>` : q.typ === "zuordnen" ? `<br><span class="mut">${esc((q.paare || []).map(x => x.links + " → " + x.rechts).join(" · "))}</span>` : ""}</li>`).join("")}</ol>
+    ${p.status === "entwurf" ? `<div class="reihe"><button class="akzent" data-a="pak-ok" data-id="${esc(p.id)}">Für die Lern-App freigeben</button><button class="ghost" data-a="pak-weg" data-id="${esc(p.id)}">Verwerfen</button></div>` : ""}
+    ${p.status === "bereit" ? `<p class="klein-t">Freigegeben. Veröffentlicht wird über «Lern-Apps» in der Navigation.</p>` : ""}</div>`;
+}
+
+// ---------- Ansicht: Erfahrungen, Lern-Apps, Einstellungen ----------
+function ansichtErfahrungen() {
+  const f = ui.erfFilter;
+  const es = liste("erfahrungen", e => !f || e.klasseId === f).sort((a, b) => (b.datum || "").localeCompare(a.datum || ""));
+  return `<h1>Erfahrungen</h1>
+  <p class="mut">Was in deinem Unterricht funktioniert hat und was nicht. Claude liest diese Liste bei jeder Planung.</p>
+  <div class="reihe" style="margin-bottom:14px"><select id="erf-filter" style="width:auto" aria-label="Klasse"><option value="">Alle Klassen</option>${liste("klassen").map(k => `<option value="${esc(k.id)}" ${f === k.id ? "selected" : ""}>${esc(klassenName(k))}</option>`).join("")}</select>
+  <button class="klein" data-a="erf-neu">+ Eintrag</button></div>
+  ${BEREICHE.map(b => { const x = es.filter(e => e.bereich === b); return x.length ? `<h2 style="margin-top:20px">${b}</h2>${x.map(e => `<div class="reihe" style="align-items:flex-start;border-bottom:1px solid var(--line);padding:8px 0">
+    <span class="mut klein-t" style="width:110px">${esc(fmt(e.datum, false))}${e.datum ? e.datum.slice(0, 4) : ""}<br>${esc(klassenName(S.klassen[e.klasseId]))}</span>
+    <textarea style="flex:1 1 300px" rows="2" data-b="erfahrungen|${esc(e.id)}|text" aria-label="Erfahrung">${esc(e.text)}</textarea>
+    <button class="klein ghost" data-a="erf-weg" data-id="${esc(e.id)}" aria-label="Löschen">✕</button></div>`).join("")}` : ""; }).join("") || `<div class="leer">Noch keine Einträge. Sie entstehen bei der Nachbesprechung.</div>`}`;
+}
+
+function ansichtLernApps() {
+  const ps = liste("pakete").sort((a, b) => (b.erstellt || 0) - (a.erstellt || 0));
+  const bereit = ps.filter(p => p.status === "bereit");
+  return `<h1>Lern-Apps</h1>
+  <section class="held" style="margin-bottom:20px">
+    <h2>${bereit.length ? `${bereit.length} Änderung${bereit.length > 1 ? "en warten" : " wartet"} auf die Veröffentlichung` : "Nichts wartet"}</h2>
+    <p>Die Lern-Apps liegen auf GitHub. Diese App kann dort nicht selbst schreiben. Veröffentlichen geht so: in Claude Code eine Sitzung mit dem Repo «Workflow» öffnen und <strong>/workflow-app-sync</strong> eingeben. Claude prüft jedes Paket mit den Regeln der Lern-App, fügt es ein, veröffentlicht und setzt hier den Status.</p>
+    <a class="btn pri" href="https://claude.ai/code">Claude Code öffnen</a>
+  </section>
+  ${ps.length ? `<table class="stack"><thead><tr><th>Erstellt</th><th>Klasse</th><th>Art</th><th>Inhalt</th><th>Status</th></tr></thead><tbody>
+  ${ps.map(p => { const k = S.klassen[p.klasseId]; return `<tr><td>${esc(fmt(isoLokal(new Date(p.erstellt || 0)), false))}</td><td>${esc(klassenName(k))}</td>
+    <td>${p.typ === "archivieren" ? "Prüfung abgeschlossen" : "Lektion"}</td>
+    <td>${p.typ === "archivieren" ? "In Repetition: " + esc((p.kapitel || []).join(", ")) : `${esc(p.paket?.kapitel?.titel || "")}: ${(p.paket?.uebungen || []).length} Übungen`}${p.fehler ? `<br><span style="color:var(--schlecht)" class="klein-t">${esc(p.fehler)}</span>` : ""}</td>
+    <td><span class="chip ${p.status === "veroeffentlicht" ? "besprochen" : p.status === "bereit" ? "gehalten" : ""}">${esc({ entwurf: "Entwurf", bereit: "wartet", veroeffentlicht: "veröffentlicht", fehler: "Fehler" }[p.status] || p.status)}</span></td></tr>`; }).join("")}
+  </tbody></table>` : `<p class="mut">Noch keine Pakete.</p>`}`;
+}
+
+function ansichtEinstellungen() {
+  const e = einst();
+  return `<h1>Einstellungen</h1>
+  <div class="zwei">
+  <section class="karte"><h2>OneDrive</h2>
+    <div class="feld"><label for="e-haupt">Hauptordner</label><input id="e-haupt" data-b="einstellungen|allgemein|hauptordner" value="${esc(e.hauptordner || "Workflow Unterricht")}"></div>
+    <p class="klein-t">Aufbau: Hauptordner / Fach Klasse / Thema / Dateien mit Datum im Namen.</p>
+    <p class="klein-t">${e.hauptordnerId ? `Verbunden${e.hauptordnerUrl && /^https:\/\//.test(e.hauptordnerUrl) ? ` · <a href="${esc(e.hauptordnerUrl)}">Ordner öffnen</a>` : ""}` : "Noch nicht verbunden: Der Ordner wird beim ersten Hochladen angelegt."}</p>
+    <button data-a="od-test" ${ui.busy.odtest ? "disabled" : ""}>${ui.busy.odtest ? '<span class="lade"></span> prüft …' : "Verbindung prüfen"}</button>
+    <p class="mut klein-t">Es gilt das Microsoft-Konto, das in claude.ai unter Einstellungen → Connectors mit «Microsoft 365» verbunden ist.</p>
+  </section>
+  <section class="karte"><h2>Sicherung</h2>
+    <p class="klein-t">Alle Daten dieser App als JSON-Datei, z. B. für das Repo «Workflow».</p>
+    <button data-a="export">Alles herunterladen</button>
+    <p class="mut klein-t" style="margin-top:14px">Daten: ${KOLL.map(k => `${Object.keys(S[k]).length} ${k}`).join(" · ")}</p>
+  </section></div>`;
+}
+
+// ---------- Nach dem Rendern ----------
+function nachRender() {
+  const c = $("#chat"); if (c) c.scrollTop = c.scrollHeight;
+  const mic = $("#mic"); if (mic && diktat) mic.hidden = false;
+  const f = $("#erf-filter"); if (f) f.onchange = () => { ui.erfFilter = f.value; render(); };
+}
+
+// ---------- Bindungen: Eingaben ----------
+function setzePfad(obj, pfad, wert) {
+  const teile = pfad.split("."); let o = obj;
+  for (let i = 0; i < teile.length - 1; i++) { const t = teile[i], nt = teile[i + 1]; if (o[t] == null || typeof o[t] !== "object") o[t] = /^\d+$/.test(nt) ? [] : {}; else o[t] = Array.isArray(o[t]) ? [...o[t]] : { ...o[t] }; o = o[t]; }
+  o[teile.at(-1)] = wert;
+}
+document.addEventListener("input", (ev) => {
+  const el = ev.target.closest("[data-b]"); if (!el) return;
+  const [koll, id, pfad] = el.dataset.b.split("|");
+  const alt = S[koll][id] || {};
+  const neu = { ...alt };
+  let wert = el.type === "number" ? (el.value === "" ? null : Number(el.value)) : el.value;
+  if (pfad === "dauer") wert = Number(wert);
+  setzePfad(neu, pfad, wert);
+  S[koll][id] = neu;
+  spaeterSpeichern(koll, id);
+  if (el.tagName === "SELECT" || el.type === "date" || el.type === "color") { renderAusstehend = true; }
+});
+document.addEventListener("change", (ev) => {
+  const el = ev.target;
+  if (el.matches("[data-a=k-tag]")) {
+    const id = route().id, k = { ...S.klassen[id] }; const t = +el.dataset.v, d = +el.value;
+    k.tage = (k.tage || []).filter(x => x.tag !== t); if (d) k.tage.push({ tag: t, dauer: d }); k.tage.sort((a, b) => a.tag - b.tag);
+    speichern("klassen", id, k);
+  } else if (el.matches("[data-a=pruefung-thema]")) {
+    const p = { ...S.pruefungen[el.dataset.id] }; const s = new Set(p.themen || []); el.checked ? s.add(el.dataset.v) : s.delete(el.dataset.v); p.themen = [...s]; speichern("pruefungen", el.dataset.id, p);
+  } else if (el.matches("[data-a=mat-datei]")) {
+    const id = route().id; eigene.set(id, [...eigeneDateien(id), ...el.files]); render();
+  }
+});
+
+// ---------- Aktionen ----------
+const aktionen = {};
+document.addEventListener("click", (ev) => {
+  const el = ev.target.closest("[data-a]"); if (!el || el.tagName === "INPUT" || el.tagName === "SELECT") return;
+  const f = aktionen[el.dataset.a]; if (!f) return;
+  ev.preventDefault();
+  Promise.resolve(f(el, ev)).catch(e => { console.error(e); toast(fehlerText(e)); render(); });
+});
+function fehlerText(e) {
+  const c = e?.code;
+  if (c === "not_granted") return "Zugriff nicht erlaubt.";
+  if (c === "rate_limited") return "Zu viele Anfragen. Bitte kurz warten.";
+  if (c === "needs_reauth") return "Microsoft 365 neu verbinden: claude.ai → Einstellungen → Connectors.";
+  if (c === "server_not_connected") return "Microsoft 365 ist nicht verbunden: claude.ai → Einstellungen → Connectors.";
+  if (c === "approval_required") return "Die Anfrage braucht deine Zustimmung. Bitte nochmals klicken und erlauben.";
+  if (c === "declined") return "Abgebrochen.";
+  return e?.message || String(e);
+}
+
+aktionen.ktab = (el) => { ui.klasseTab = el.dataset.v; render(); };
+aktionen.ltab = (el) => { ui.lektionTab = el.dataset.v; render(); window.scrollTo(0, 0); };
+
+aktionen["klasse-neu"] = () => dialog(`<h2>Klasse / Fach anlegen</h2>
+  <div class="zwei"><div class="feld"><label for="n-fach">Fach</label><input id="n-fach" list="nf" required><datalist id="nf"><option>MuI</option><option>Sport</option><option>NuT</option></datalist></div>
+  <div class="feld"><label for="n-kl">Klasse</label><input id="n-kl" placeholder="7a" required></div></div>
+  <div class="feld"><label for="n-sj">Schuljahr</label><input id="n-sj" placeholder="2026/27"></div>`, async (d) => {
+  const fach = $("#n-fach", d).value.trim(), klasse = $("#n-kl", d).value.trim(); if (!fach || !klasse) return false;
+  const id = neueId(); const farben = ["#ffe600", "#8fd3ff", "#ffb3a7", "#b8e986", "#d7b8ff", "#ffd59e"];
+  await speichern("klassen", id, { fach, klasse, schuljahr: $("#n-sj", d).value.trim(), farbe: farben[Object.keys(S.klassen).length % farben.length], tage: [], lernappRepo: LERNAPPS[fach] || "", erstellt: Date.now() });
+  ui.klasseTab = "einst"; location.hash = "k-" + id;
+});
+aktionen["klasse-weg"] = () => { const id = route().id; dialog(`<h2>${esc(klassenName(S.klassen[id]))} löschen?</h2><p>Alle Lektionen, Themen, Prüfungen und Materialien dieser Klasse werden gelöscht.</p>`, async () => {
+  for (const koll of ["lektionen", "themen", "pruefungen", "material"]) for (const x of liste(koll, x => x.klasseId === id)) await loeschen(koll, x.id);
+  await loeschen("klassen", id); location.hash = "start"; }, "Löschen"); };
+
+// Termine
+function ferienListe(text) {
+  const r = [];
+  for (const z of String(text || "").split("\n")) {
+    const m = z.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})\s*(?:[-–]\s*(\d{1,2})\.(\d{1,2})\.(\d{4}))?\s*(.*)/); if (!m) continue;
+    const von = `${m[3]}-${pad(m[2])}-${pad(m[1])}`, bis = m[4] ? `${m[6]}-${pad(m[5])}-${pad(m[4])}` : von;
+    r.push({ von, bis, name: m[7].trim() || "Ausfall" });
+  }
+  return r;
+}
+function termine(k) {
+  const fer = ferienListe(k.ferien); const out = [];
+  if (!k.start || !k.ende || !(k.tage || []).length) return out;
+  for (let d = k.start; d <= k.ende; d = plusTage(d, 1)) {
+    const tag = alsDatum(d).getDay(); const e = k.tage.find(x => x.tag === tag); if (!e) continue;
+    const f = fer.find(x => d >= x.von && d <= x.bis);
+    out.push({ datum: d, dauer: e.dauer, ausfall: f ? f.name : "" });
+    if (out.length > 400) break;
+  }
+  return out;
+}
+aktionen["jp-leer"] = async () => {
+  const id = route().id, k = S.klassen[id]; const ts = termine(k).filter(t => !t.ausfall);
+  if (!ts.length) return toast("Keine Termine: Schuljahr und Wochentage unter «Einstellungen» eintragen.");
+  let nr = 0; for (const t of ts) await speichern("lektionen", neueId(), { klasseId: id, datum: t.datum, dauer: t.dauer, nr: ++nr, status: "geplant", erstellt: Date.now() });
+  toast(`${ts.length} Lektionen angelegt.`); render();
+};
+aktionen["termine-neu"] = async () => {
+  const id = route().id, k = S.klassen[id]; const ts = termine(k).filter(t => !t.ausfall); const ls = lektionenVon(id);
+  dialog(`<h2>Termine neu berechnen</h2><p>Die ${ls.length} bestehenden Lektionen bekommen der Reihe nach die neuen Termine (${ts.length}). Planung und Nachbesprechung bleiben bei der Lektion. ${ts.length > ls.length ? `${ts.length - ls.length} leere Lektionen kommen dazu.` : ts.length < ls.length ? `${ls.length - ts.length} Lektionen am Schluss haben keinen Termin mehr und werden als «fällt aus» markiert.` : ""}</p>`, async () => {
+    const offen = ls.filter(l => l.status !== "gehalten" && l.status !== "besprochen"); const fix = ls.filter(l => !offen.includes(l));
+    const frei = ts.filter(t => !fix.some(l => l.datum === t.datum));
+    for (let i = 0; i < Math.max(offen.length, frei.length); i++) {
+      if (offen[i] && frei[i]) await speichern("lektionen", offen[i].id, { ...S.lektionen[offen[i].id], datum: frei[i].datum, dauer: frei[i].dauer, status: offen[i].status === "ausfall" ? "geplant" : offen[i].status || "geplant" });
+      else if (offen[i]) await speichern("lektionen", offen[i].id, { ...S.lektionen[offen[i].id], status: "ausfall" });
+      else await speichern("lektionen", neueId(), { klasseId: id, datum: frei[i].datum, dauer: frei[i].dauer, status: "geplant", erstellt: Date.now() });
+    }
+    toast("Termine angepasst.");
+  }, "Neu berechnen");
+};
+aktionen["lektion-neu"] = async () => { const id = route().id; const lid = neueId(); await speichern("lektionen", lid, { klasseId: id, datum: heute(), dauer: 45, status: "geplant", erstellt: Date.now() }); ui.lektionTab = "planung"; location.hash = "l-" + lid; };
+aktionen["jp-export"] = async (el) => {
+  const id = route().id; const k = S.klassen[id];
+  const text = [`Jahresplanung ${klassenName(k)} ${k.schuljahr || ""}`, "", ...lektionenVon(id).map(l => `${l.datum}  KW${kw(l.datum)}  ${themaVon(l)?.titel || "-"}  ${l.ziel || ""}  [${STATUS[l.status || "geplant"]}]`)].join("\n");
+  await kopieren(text);
+};
+
+// Themen und Prüfungen
+aktionen["thema-neu"] = async () => { const id = route().id; const n = liste("themen", t => t.klasseId === id).length; await speichern("themen", neueId(), { klasseId: id, titel: "Neues Thema", kapitelId: "neues-thema-" + (n + 1), reihe: n + 1 }); render(); };
+aktionen["thema-weg"] = (el) => { const t = S.themen[el.dataset.id]; dialog(`<h2>Thema «${esc(t.titel)}» löschen?</h2><p>Lektionen mit diesem Thema behalten ihre Planung, verlieren aber die Zuordnung.</p>`, async () => { await loeschen("themen", el.dataset.id); }, "Löschen"); };
+aktionen["pruefung-neu"] = async () => { const id = route().id; await speichern("pruefungen", neueId(), { klasseId: id, titel: "Prüfung", datum: heute(), themen: [], status: "geplant" }); render(); };
+aktionen["pruefung-weg"] = (el) => dialog(`<h2>Prüfung löschen?</h2>`, async () => { await loeschen("pruefungen", el.dataset.id); }, "Löschen");
+aktionen["pruefung-fertig"] = (el) => {
+  const pid = el.dataset.id, p = S.pruefungen[pid], k = S.klassen[p.klasseId]; const ts = liste("themen", t => (p.themen || []).includes(t.id));
+  if (!ts.length) return toast("Zuerst die Themen der Prüfung ankreuzen.");
+  dialog(`<h2>Prüfung «${esc(p.titel)}» abschliessen</h2>
+    <p>Diese Themen kommen in der Lern-App in den Bereich «Repetition». Alle Inhalte bleiben, die Schüler/innen wählen sie dort an oder ab:</p>
+    <ul>${ts.map(t => `<li>${esc(t.titel)} (<code>${esc(t.kapitelId)}</code>)</li>`).join("")}</ul>
+    ${k.lernappRepo ? "" : `<p class="mut">Für diese Klasse ist keine Lern-App eingetragen; es wird nur die Prüfung als geschrieben markiert.</p>`}
+    <div class="feld"><label for="pf-notiz">Wie lief die Prüfung? Was sass nicht? (ohne Namen, ohne Einzelnoten)</label><textarea id="pf-notiz"></textarea></div>`, async (d) => {
+    const notiz = $("#pf-notiz", d).value.trim();
+    await speichern("pruefungen", pid, { ...S.pruefungen[pid], status: "geschrieben", notiz });
+    for (const t of ts) await speichern("themen", t.id, { ...S.themen[t.id], bereich: "repetition" });
+    if (k.lernappRepo) await speichern("pakete", neueId(), { typ: "archivieren", klasseId: p.klasseId, fach: k.fach, repo: k.lernappRepo, kapitel: ts.map(t => t.kapitelId), status: "bereit", erstellt: Date.now() });
+    if (notiz) await speichern("erfahrungen", neueId(), { klasseId: p.klasseId, datum: heute(), bereich: "Klassen", text: `Prüfung «${p.titel}»: ${notiz}` });
+    toast(k.lernappRepo ? "Abgeschlossen. Die Lern-App wird beim nächsten Sync angepasst." : "Abgeschlossen.");
+  }, "Abschliessen");
+};
+
+// Phasen
+function lektionAendern(fn) { const id = route().id; const l = structuredClone(S.lektionen[id]); fn(l); speichern("lektionen", id, l); render(); }
+aktionen["ph-neu"] = () => lektionAendern(l => { (l.phasen ||= []).push({ phase: "", minuten: 5, inhalt: "", sozialform: "Plenum", methode: "", material: "" }); });
+aktionen["ph-weg"] = (el) => lektionAendern(l => { l.phasen.splice(+el.dataset.v, 1); if (l.feedback?.phasen) l.feedback.phasen.splice(+el.dataset.v, 1); });
+aktionen["ph-hoch"] = (el) => lektionAendern(l => { const i = +el.dataset.v; [l.phasen[i - 1], l.phasen[i]] = [l.phasen[i], l.phasen[i - 1]]; });
+aktionen.bew = (el) => lektionAendern(l => { l.feedback ||= {}; l.feedback.phasen ||= []; const i = +el.dataset.v; l.feedback.phasen[i] = { ...(l.feedback.phasen[i] || {}), bewertung: l.feedback.phasen[i]?.bewertung === el.dataset.z ? "" : el.dataset.z }; });
+
+// Material
+aktionen["mat-zeigen"] = (el) => { ui.offen = ui.offen === el.dataset.id ? null : el.dataset.id; render(); };
+aktionen["mat-weg"] = (el) => dialog(`<h2>Material löschen?</h2><p>Eine Kopie in OneDrive bleibt bestehen.</p>`, async () => { await loeschen("material", el.dataset.id); }, "Löschen");
+aktionen["mat-vorschlag"] = (el) => { const v = S.lektionen[route().id].materialVorschlaege.filter(v => !liste("material", m => m.lektionId === route().id).some(m => m.titel === v.titel))[+el.dataset.v]; $("#m-art").value = v.art in MATERIALARTEN ? v.art : "arbeitsblatt"; $("#m-titel").value = v.titel; $("#m-wunsch").value = v.zweck || ""; $("#m-wunsch").focus(); };
+aktionen.dl = async (el) => {
+  const m = S.material[el.dataset.id]; const fmt = el.dataset.v;
+  if (!downloads) return toast("Herunterladen ist in dieser Ansicht nicht möglich.");
+  el.disabled = true;
+  try { const blob = await window.__K.datei(m, fmt); await downloads.save({ filename: window.__K.dateiname(m, fmt), data: blob }); }
+  catch (e) { if (e?.code !== "declined") toast(fehlerText(e)); }
+  finally { el.disabled = false; }
+};
+aktionen["erf-neu"] = async () => { await speichern("erfahrungen", neueId(), { klasseId: ui.erfFilter || "", datum: heute(), bereich: "Methoden", text: "" }); render(); };
+aktionen["erf-weg"] = (el) => loeschen("erfahrungen", el.dataset.id).then(render);
+aktionen.kopieren = (el) => kopieren($("#" + el.dataset.v).value);
+async function kopieren(text) { try { await navigator.clipboard.writeText(text); toast("Kopiert."); } catch { dialog(`<h2>Text</h2><textarea rows="12" readonly>${esc(text)}</textarea><p class="mut klein-t">Markieren und kopieren.</p>`, null); } }
+aktionen.export = async () => {
+  if (!downloads) return toast("Herunterladen ist in dieser Ansicht nicht möglich.");
+  const daten = JSON.stringify({ exportiert: new Date().toISOString(), ...Object.fromEntries(KOLL.map(k => [k, S[k]])) }, null, 1);
+  try { await downloads.save({ filename: `unterrichtsplanung-${heute()}.json`, data: daten }); } catch (e) { if (e?.code !== "declined") toast(fehlerText(e)); }
+};
+
+// ---------- Dialog ----------
+function dialog(html, ok, okText = "Speichern") {
+  const d = $("#dlg");
+  d.innerHTML = `<form method="dialog">${html}<div class="reihe" style="margin-top:16px;justify-content:flex-end">${ok ? `<button value="nein" class="ghost">Abbrechen</button><button value="ja" class="pri">${esc(okText)}</button>` : `<button value="nein" class="pri">Schliessen</button>`}</div></form>`;
+  const form = $("form", d);
+  form.onsubmit = async (ev) => {
+    const ja = ev.submitter?.value === "ja";
+    if (!ja || !ok) return;
+    ev.preventDefault();
+    try { const r = await ok(d); if (r === false) return; d.close(); render(); } catch (e) { toast(fehlerText(e)); }
+  };
+  d.showModal();
+  const erstes = $("input,textarea,select", d); if (erstes) erstes.focus();
+}
+
+// Weitere Aktionen (KI, Dateien, OneDrive) folgen in Teil 2.
+window.__P = { S, ui, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPPS, MATERIALARTEN, BEREICHE, einst, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; } };
+
+// ---------- Start ----------
+async function start() {
+  render();
+  const c = window.claude;
+  if (!c || typeof c.use !== "function") { dbFehler = "Diese Seite läuft nur in Claude (claude.ai oder Claude-App). Die Daten sind dort gespeichert."; render(); return; }
+  const timer = setTimeout(() => { if (!db) { dbFehler = "Die Datenbank antwortet nicht. Bitte später nochmals öffnen."; render(); } }, 15000);
+  db = await c.use("db");
+  clearTimeout(timer);
+  if (!db) { dbFehler = "Die Datenbank ist in dieser Ansicht nicht verfügbar (angemeldet?)."; render(); return; }
+  const ladeTimer = setTimeout(() => { if (geladen.size < KOLL.length) { dbFehler = "Einige Daten konnten noch nicht geladen werden. Was du siehst, ist vielleicht nicht aktuell."; render(); } }, 10000);
+  for (const k of KOLL) {
+    db.collection(k).onSnapshot((snap) => {
+      for (const ch of snap.docChanges()) {
+        const id = ch.doc.id;
+        if (ch.type === "removed") delete S[k][id];
+        else if (!ungespeichert.has(k + "/" + id)) S[k][id] = structuredClone(ch.doc.data());
+      }
+      if (!snap.metadata.fromCache) { geladen.add(k); if (geladen.size === KOLL.length) { clearTimeout(ladeTimer); if (dbFehler.startsWith("Einige")) dbFehler = ""; } }
+      planeRender();
+    }, (e) => { dbFehler = e.code === "revoked" ? "Die Verbindung zur Datenbank wurde getrennt." : "Daten konnten nicht geladen werden (" + e.code + ")."; render(); });
+  }
+  [sample, mcp, downloads, diktat] = await Promise.all(["sample", "mcp", "downloads", "dictation"].map(n => c.use(n).catch(() => null)));
+  render();
+}
+letzteRoute = location.hash;
+start();
+}

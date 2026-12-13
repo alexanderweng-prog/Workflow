@@ -13,6 +13,8 @@ description: Übersicht über den Unterrichts-Workflow von Alex (Jahresplanung �
 | 4. Nachbesprechung, Anpassung, Veröffentlichung, Lern-App | `workflow-feedback` | «Lektion ist vorbei», «Feedback», «Nachbesprechung», «heute kam dran» |
 | 5. Prüfung abschliessen | `workflow-pruefung` | «Prüfung war», «Test ist vorbei», «neues Thema beginnt» |
 
+Hauptwerkzeug ist die Planungs-App (Artifact «Unterrichtsplanung», Slug `607545b3-2446-455e-86e0-e367ce2b89bb`). Freigegebene Lern-App-Pakete überträgt `workflow-app-sync`.
+
 Ohne klare Angabe: kurz fragen, welche Phase, Fach und Klasse.
 Stand prüfen: `faecher/<fach>-<klasse>/jahresplanung.md` (Wochenplan, Status) und die letzte Datei in `faecher/<fach>-<klasse>/lektionen/`. Daraus vorschlagen, was als Nächstes ansteht.
 

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unterrichtsplanung</title>
+<meta name="claude:search" content="Planungs-App für Lehrpersonen: Jahresplanung pro Klasse und Fach, Lektionsplanung mit Phasen, Sozialform und Methode, Material als Word, PowerPoint und PDF. Nach der Lektion folgt eine Nachbesprechung im Gespräch mit Claude; daraus entstehen Anpassungen der Planung, Veröffentlichung in OneDrive und neue Fragen für eine Lern-App. Ähnlich einem digitalen Lehrerkalender oder Unterrichtsplaner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ededeb);--mut:light-dark(#5b5b57,#a9a9a4);
+--plane:light-dark(#d8d8d4,#2c2c2a);--plane2:light-dark(#efefec,#232322);--line:light-dark(#c4c4bf,#3d3d3a);
+--acc:#ffe600;--acc-ink:#111;--gut:light-dark(#1d6b3a,#7fd39b);--mittel:light-dark(#8a6a00,#e7c84a);--schlecht:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(30px,4vw,44px);letter-spacing:-.01em}h2{font-size:24px}h3{font-size:18px}
+a{color:inherit}p{margin:.3em 0 .8em}
+header.top{display:flex;align-items:center;gap:12px;padding:10px clamp(16px,3vw,32px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;flex-wrap:wrap}
+header.top .marke{font-weight:700;text-decoration:none;font-size:17px;display:flex;gap:8px;align-items:center}
+header.top .marke i{width:14px;height:14px;background:var(--acc);display:inline-block;border:1.5px solid var(--ink)}
+header.top nav{display:flex;gap:4px;flex-wrap:wrap;margin-inline-start:auto;align-items:center}
+header.top nav a{text-decoration:none;padding:8px 12px;border-radius:6px;min-height:40px;display:inline-flex;align-items:center}
+header.top nav a.on{background:var(--plane)}
+main{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px)}
+.band{background:var(--plane2);border-block:1px solid var(--line)}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:6px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button.pri,.btn.pri{background:var(--ink);color:var(--bg)}
+button.akzent{background:var(--acc);color:var(--acc-ink);border-color:var(--acc-ink)}
+button.klein{min-height:36px;padding:4px 10px;font-size:14px}
+button.ghost{border-color:transparent}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:80px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.feld{margin-bottom:12px}
+.reihe{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.zwischen{justify-content:space-between}
+.raster{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+.zwei{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.karte{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--bg)}
+.karte.flach{background:var(--plane2)}
+.mut{color:var(--mut)}.klein-t{font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--plane);white-space:nowrap}
+.chip.geplant{background:var(--plane)}.chip.gehalten{background:light-dark(#e3efe6,#21382a)}.chip.besprochen{background:var(--acc);color:var(--acc-ink)}
+.chip.ausfall{background:transparent;border:1px dashed var(--line)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:8px 0 18px;overflow-x:auto}
+.tabs button{border:0;border-radius:6px 6px 0 0;padding:10px 14px;min-height:44px;white-space:nowrap}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:start;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:500}
+.phasen td input,.phasen td textarea,.phasen td select{padding:6px 8px;font-size:15px}
+.phasen td textarea{min-height:60px}
+.leer{padding:28px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+.balken{height:10px;background:var(--plane);border-radius:99px;overflow:hidden}.balken span{display:block;height:100%;background:var(--ink)}
+.woche{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px 14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.lz{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;text-decoration:none;flex-wrap:wrap}
+.lz:hover{background:var(--plane2)}
+.punkt{width:12px;height:12px;border-radius:3px;flex:none;margin-top:6px;border:1px solid var(--ink)}
+.chat{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto;padding:4px}
+.msg{max-width:78ch;padding:10px 14px;border-radius:10px;white-space:pre-wrap}
+.msg.ai{background:var(--plane2);align-self:flex-start}
+.msg.ich{background:var(--ink);color:var(--bg);align-self:flex-end}
+.held{background:var(--acc);color:var(--acc-ink);padding:clamp(18px,3vw,28px);border-radius:12px;border:1.5px solid var(--acc-ink)}
+.held h2{margin:0 0 6px}
+.hinweis{padding:10px 14px;border-inline-start:4px solid var(--acc);background:var(--plane2);border-radius:4px;margin:10px 0}
+.fehler{border-inline-start-color:var(--schlecht)}
+.vorschau{border:1px solid var(--line);border-radius:8px;padding:18px;background:light-dark(#fff,#20201f)}
+.vorschau .merke{border:2px solid var(--ink);padding:8px 12px;border-radius:6px;margin:8px 0}
+.vorschau .linie{border-bottom:1px solid var(--line);height:28px}
+.folie{border:1px solid var(--line);border-radius:6px;padding:12px;aspect-ratio:16/9;overflow:hidden;background:var(--bg)}
+.folie h4{margin:0 0 6px}
+.bew{display:inline-flex;gap:4px}.bew button{min-width:44px;justify-content:center}
+.bew button.an.plus{background:var(--gut);color:#fff;border-color:var(--gut)}
+.bew button.an.mitte{background:var(--mittel);color:#fff;border-color:var(--mittel)}
+.bew button.an.minus{background:var(--schlecht);color:#fff;border-color:var(--schlecht)}
+dialog{border:1.5px solid var(--ink);border-radius:12px;padding:20px;max-width:min(680px,94vw);width:100%;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0 / .45)}
+.toast{position:fixed;bottom:16px;inset-inline:0;margin:auto;width:fit-content;max-width:92vw;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:20}
+.lade{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:dreh .8s linear infinite}
+@keyframes dreh{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.lade{animation:none}}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.woche{grid-template-columns:1fr}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <a class="marke" href="#start"><i></i>Unterrichtsplanung</a>
+  <nav id="nav">
+    <a href="#start" data-r="start">Übersicht</a>
+    <a href="#erfahrungen" data-r="erfahrungen">Erfahrungen</a>
+    <a href="#lernapps" data-r="lernapps">Lern-Apps</a>
+    <a href="#einstellungen" data-r="einstellungen">Einstellungen</a>
+  </nav>
+</header>
+<main id="app"><p class="mut">Daten werden geladen …</p></main>
+<dialog id="dlg"></dialog>
+<script src="app.js"></script>
+<script src="ki.js"></script>
+</body>
+</html>

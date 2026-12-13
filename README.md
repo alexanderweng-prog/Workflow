@@ -11,7 +11,18 @@ Jahresplanung ──► Lektion planen + Material ──► Lektion halten ─�
 Prüfung ──► Themen der Prüfung wandern in der Lern-App in die «Repetition» (Schüler/innen wählen an oder ab)
 ```
 
-## Benutzen
+## Planungs-App (Hauptwerkzeug)
+
+https://claude.ai/artifact/Cuqo7FyJoG79q1PDTy5g4r – Quellcode in `planungs-app/`.
+
+- Mehrere Klassen und Fächer, je mit Schuljahr, Wochentagen (45′/90′), Ferien und Lern-App.
+- Jahresplanung pro Klasse (Themen = Lern-App-Kapitel, Prüfungen), mit Claude erstellt und anpassbar.
+- Lektion: Ablauf mit Phasen, Zeit, Sozialform, Methode, Material; Material (Arbeitsblatt, Dossier, Präsentation, Lösung) als Word, PowerPoint, PDF.
+- Nachbesprechung als Gespräch (auch diktiert), Bewertung pro Phase, Übernahme in «Erfahrungen» und in die folgenden Lektionen.
+- Veröffentlichen: Upload in OneDrive (`Workflow Unterricht/<Fach Klasse>/<Thema>`), Text für OneNote, Lern-App-Paket mit Freigabe.
+- Die Datenbank der App ist die Quelle der Wahrheit. Freigegebene Pakete überträgt `/workflow-app-sync` in einer Claude-Code-Sitzung in die Lern-App.
+
+## Benutzen ohne App
 
 In einer Claude-Code-Sitzung mit diesem Repo:
 
@@ -21,6 +32,7 @@ In einer Claude-Code-Sitzung mit diesem Repo:
 | Lektion vorbereiten | «Plane die nächste MuI-Lektion, Gruppenarbeit wäre gut» | `/workflow-lektion` |
 | Nach der Lektion | «MuI-Lektion von heute ist vorbei» | `/workflow-feedback` |
 | Nach der Prüfung | «MuI-Prüfung 1 ist geschrieben» | `/workflow-pruefung` |
+| Lern-App aus der Planungs-App aktualisieren | «Sync» | `/workflow-app-sync` |
 | Unklar / Stand | «Was steht an?» | `/workflow` |
 
 Veröffentlicht wird nur nach deinem Ja.
