@@ -7,4 +7,7 @@ Einstieg: Skill `workflow` (Übersicht), Phasen in `workflow-jahresplanung`, `wo
 - Lern-App-Kapitel = Themen, nie Termine.
 - Nichts für Schüler/innen Sichtbares ohne ausdrückliches Ja von Alex veröffentlichen.
 - Keine Schülernamen oder Personendaten speichern.
+- Material und Lern-App-Inhalte ändern sich nur über die Planungs-App und diesen Workflow
+  (`werkzeuge/lektion.mjs`, `/workflow-app-sync`). Nie `inhalt/thema.js` oder Material von Hand oder auf anderem Weg ändern.
+  Die Lern-Apps haben keinen Editor, keinen KI-Import und kein «Material laden» mehr.
 - Nach jeder Phase committen und pushen: das Repo ist das Gedächtnis.

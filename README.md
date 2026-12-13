@@ -27,6 +27,11 @@ https://claude.ai/artifact/Cuqo7FyJoG79q1PDTy5g4r – Quellcode in `planungs-app
 Leeres Gerüst ohne Thema: `alexanderweng-prog/NuT-Lernapp` (Name wird noch geändert, siehe `config/apps.json` → `vorlage`).
 Für ein neues Fach kopieren, `inhalt/thema.js` anpassen, in `config/apps.json` unter `apps` und in der Planungs-App bei der Klasse eintragen.
 
+## Wer darf Inhalte ändern?
+
+Material (Arbeitsblätter, Präsentationen …) und Lern-App-Inhalte ändern sich nur über die Planungs-App und diesen Workflow.
+Die Lern-Apps (MuI, Sporttheorie, Gerüst) haben dafür keinen eigenen Editor mehr.
+
 ## Benutzen ohne App
 
 In einer Claude-Code-Sitzung mit diesem Repo:
