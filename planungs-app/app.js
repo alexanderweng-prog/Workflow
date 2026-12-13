@@ -24,6 +24,32 @@ let toastT;
 function toast(t, ms = 3500) { let el = $(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); } el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), ms); }
 
 const SOZIALFORMEN = ["Plenum", "Einzelarbeit", "Partnerarbeit", "Gruppenarbeit", "Halbklasse", "Stationen", "Mannschaften"];
+const METHODEN_START = `Ampelmethode – Selbsteinschätzung mit Farbkarten (grün, gelb, rot)
+Blitzlicht – reihum ein Satz zu einer Frage, ohne Diskussion
+Brainstorming – Ideen sammeln ohne Bewertung, danach ordnen
+Brainwriting / 6-3-5 – Ideen schriftlich weiterentwickeln
+Concept Map – Begriffe mit beschrifteten Pfeilen verbinden
+Expertenbefragung – Fachperson wird von der Klasse befragt
+Fishbowl – Innenkreis diskutiert, Aussenkreis beobachtet, Plätze wechseln
+Fünf-Finger-Feedback – Rückmeldung entlang von fünf Fingern
+Galeriegang – Gruppenprodukte aufhängen, Rundgang mit Rückmeldung
+Graffiti – Gruppen schreiben rotierend auf Plakate zu Teilfragen
+Gruppenpuzzle – Stammgruppe, Expertengruppe, zurück in die Stammgruppe
+Kartenabfrage – Antworten auf Karten, an der Wand clustern
+Kugellager – Innen- und Aussenkreis, Gesprächspartner wechseln
+Lernplakat – Gruppe hält Ergebnisse auf einem Plakat fest
+Lerntempoduett – wer fertig ist, sucht sich einen fertigen Partner
+Mindmap – Thema in der Mitte, Äste mit Unterbegriffen
+Murmelgruppe / Bienenkorb – kurzer Austausch mit dem Nachbarn
+Partnerinterview – sich gegenseitig befragen und vorstellen
+Placemat – Einzeln in Feldern notieren, Gruppe einigt sich in der Mitte
+Pro-Contra-Debatte – Positionen vorbereiten und strukturiert debattieren
+Rollenspiel – Situation in Rollen durchspielen und auswerten
+Schreibgespräch – stumme Diskussion auf einem Plakat
+Stationenlernen – Aufgaben an Posten in eigener Reihenfolge
+Strukturlegetechnik – Begriffskarten legen und Beziehungen erklären
+Think-Pair-Share – allein denken, zu zweit austauschen, im Plenum teilen
+Zielscheibe – Selbsteinschätzung oder Feedback mit Punkten auf einer Scheibe`;
 const PHASEN = ["Einstieg", "Erarbeitung", "Übung", "Sicherung", "Ausstieg", "Einlaufen", "Hauptteil", "Spiel", "Ausklang"];
 const MATERIALARTEN = { arbeitsblatt: "Arbeitsblatt", dossier: "Dossier", loesung: "Lösung", merkblatt: "Merkblatt", postenblatt: "Posten-/Auftragskarten", praesentation: "Präsentation" };
 const BEREICHE = ["Sozialformen", "Methoden", "Material", "Zeitplanung", "Klassen"];
@@ -59,6 +85,7 @@ async function loeschen(koll, id) { delete S[koll][id]; if (db) await db.doc(kol
 const anz = (n, e, m) => `${n} ${n === 1 ? e : m}`;
 const liste = (koll, filter = () => true) => Object.entries(S[koll]).map(([id, v]) => ({ id, ...v })).filter(filter);
 const einst = () => S.einstellungen.allgemein || {};
+const methodenKatalog = () => (einst().methoden ?? METHODEN_START).split("\n").map(z => z.trim()).filter(Boolean).map(z => { const [name, ...rest] = z.split(/\s+[–-]\s+/); return { name: name.trim(), text: rest.join(" – ").trim() }; });
 
 // ---------- Rendern ----------
 let renderAusstehend = false;
@@ -275,6 +302,22 @@ function ansichtLektion(id) {
   ${inhalt}`;
 }
 
+function methodenBox(id) {
+  const l = S.lektionen[id], vs = l.methodenVorschlaege || [], ph = l.phasen || [];
+  return `<section class="karte flach" style="margin:0 0 18px">
+    <div class="reihe zwischen"><h2 style="margin:0">Methoden-Vorschläge</h2>
+    <button data-a="meth-ki" ${ui.busy.meth ? "disabled" : ""}>${ui.busy.meth ? '<span class="lade"></span> Claude wählt …' : vs.length ? "Neue Vorschläge" : "3–5 Methoden vorschlagen"}</button></div>
+    <p class="mut klein-t">Aus deinem Methodenkatalog (Einstellungen), passend zu Zielen, Phasen und Erfahrungen.</p>
+    ${vs.map((v, i) => `<div class="methode">
+      <div class="reihe zwischen"><strong>${esc(v.methode)}</strong><span class="chip">${esc(v.phase || "")}${v.sozialform ? " · " + esc(v.sozialform) : ""}${v.minuten ? " · " + esc(v.minuten) + "′" : ""}</span></div>
+      ${v.imKatalog === false ? `<p class="klein-t" style="color:var(--schlecht)">Nicht im Katalog, bitte prüfen.</p>` : ""}
+      <p class="klein-t" style="margin:4px 0">${esc(v.warum || "")}</p>
+      ${v.ablauf ? `<p class="klein-t mut" style="margin:4px 0">${esc(v.ablauf)}</p>` : ""}
+      <div class="reihe"><select id="meth-ph-${i}" aria-label="Phase wählen">${ph.map((p, j) => `<option value="${j}" ${(p.phase || "").toLowerCase() === (v.phase || "").toLowerCase() ? "selected" : ""}>${esc(p.phase || "Phase " + (j + 1))}</option>`).join("")}<option value="neu" ${ph.some(p => (p.phase || "").toLowerCase() === (v.phase || "").toLowerCase()) ? "" : "selected"}>als neue Phase</option></select>
+      <button class="klein" data-a="meth-ok" data-v="${i}">Übernehmen</button></div>
+    </div>`).join("")}
+  </section>`;
+}
 function lektionPlanung(id) {
   const l = S.lektionen[id];
   const ph = l.phasen || [];
@@ -306,6 +349,7 @@ function lektionPlanung(id) {
   <datalist id="phasenliste">${PHASEN.map(p => `<option>${p}</option>`).join("")}</datalist>
   <datalist id="sozialliste">${SOZIALFORMEN.map(p => `<option>${p}</option>`).join("")}</datalist>
   <button class="klein" data-a="ph-neu" style="margin:8px 0 18px">+ Phase</button>
+  ${methodenBox(id)}
   <div class="zwei">
     <div class="feld"><label for="pl-diff">Differenzierung</label><textarea id="pl-diff" data-b="lektionen|${esc(id)}|differenzierung">${esc(l.differenzierung || "")}</textarea></div>
     <div class="feld"><label for="pl-ha">Hausaufgabe / Sicherheit und Organisation</label><textarea id="pl-ha" data-b="lektionen|${esc(id)}|hausaufgabe">${esc(l.hausaufgabe || "")}</textarea></div>
@@ -513,6 +557,11 @@ function ansichtEinstellungen() {
     <button data-a="od-test" ${ui.busy.odtest ? "disabled" : ""}>${ui.busy.odtest ? '<span class="lade"></span> prüft …' : "Verbindung prüfen"}</button>
     <p class="mut klein-t">Es gilt das Microsoft-Konto, das in claude.ai unter Einstellungen → Connectors mit «Microsoft 365» verbunden ist.</p>
   </section>
+  <section class="karte"><h2>Methodenkatalog</h2>
+    <p class="klein-t">Eine Methode pro Zeile: <code>Name – Kurzbeschreibung</code>. Claude schlägt nur Methoden aus dieser Liste vor und bevorzugt sie beim Planen. Die Startliste enthält bekannte Methoden, z. B. aus der Methodenkartei der Uni Oldenburg. Sie ist nicht mit der Kartei abgeglichen: Ergänze oder kürze sie nach deiner Quelle.</p>
+    <div class="feld"><label for="e-meth">Methoden</label><textarea id="e-meth" rows="12" data-b="einstellungen|allgemein|methoden">${esc(e.methoden ?? METHODEN_START)}</textarea></div>
+    <p class="mut klein-t">${methodenKatalog().length} Methoden · <a href="https://www.methodenkartei.uni-oldenburg.de/methoden/">Methodenkartei Oldenburg</a></p>
+  </section>
   <section class="karte"><h2>Sicherung</h2>
     <p class="klein-t">Alle Daten dieser App als JSON-Datei, z. B. für das Repo «Workflow».</p>
     <button data-a="export">Alles herunterladen</button>
@@ -664,6 +713,12 @@ aktionen["pruefung-fertig"] = (el) => {
 
 // Phasen
 function lektionAendern(fn) { const id = route().id; const l = structuredClone(S.lektionen[id]); fn(l); speichern("lektionen", id, l); render(); }
+aktionen["meth-ok"] = (el) => { const i = +el.dataset.v, wahl = $("#meth-ph-" + i)?.value; lektionAendern(l => {
+  const v = (l.methodenVorschlaege || [])[i]; if (!v) return; l.phasen ||= [];
+  if (wahl === "neu" || wahl == null) l.phasen.push({ phase: v.phase || "", minuten: +v.minuten || 10, inhalt: v.ablauf || "", sozialform: v.sozialform || "", methode: v.methode, material: "" });
+  else { const p = l.phasen[+wahl]; p.methode = v.methode; if (v.sozialform) p.sozialform = v.sozialform; if (v.ablauf && !p.inhalt) p.inhalt = v.ablauf; }
+  v.uebernommen = true;
+}); toast(`«${S.lektionen[route().id].methodenVorschlaege[i].methode}» übernommen.`); };
 aktionen["ph-neu"] = () => lektionAendern(l => { (l.phasen ||= []).push({ phase: "", minuten: 5, inhalt: "", sozialform: "Plenum", methode: "", material: "" }); });
 aktionen["ph-weg"] = (el) => lektionAendern(l => { l.phasen.splice(+el.dataset.v, 1); if (l.feedback?.phasen) l.feedback.phasen.splice(+el.dataset.v, 1); });
 aktionen["ph-hoch"] = (el) => lektionAendern(l => { const i = +el.dataset.v; [l.phasen[i - 1], l.phasen[i]] = [l.phasen[i], l.phasen[i - 1]]; });
@@ -707,7 +762,7 @@ function dialog(html, ok, okText = "Speichern") {
 }
 
 // Weitere Aktionen (KI, Dateien, OneDrive) folgen in Teil 2.
-window.__P = { S, ui, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPPS, MATERIALARTEN, BEREICHE, einst, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; } };
+window.__P = { S, ui, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPPS, MATERIALARTEN, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; } };
 
 // ---------- Start ----------
 async function start() {

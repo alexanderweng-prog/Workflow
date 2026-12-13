@@ -2,7 +2,7 @@
 {
 "use strict";
 const P = window.__P;
-const { S, ui, aktionen, speichern, liste, render, esc, $, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, einst, fehlerText, eigene, eigeneDateien, MATERIALARTEN, BEREICHE } = P;
+const { S, ui, aktionen, speichern, liste, render, esc, $, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, einst, methodenKatalog, fehlerText, eigene, eigeneDateien, MATERIALARTEN, BEREICHE } = P;
 
 // ---------- KI ----------
 const REGELN = `Regeln: Schreibe Schweizer Hochdeutsch (nie ß, immer ss; Anführungszeichen «»). Zielgruppe: Sekundarstufe I im Kanton Thurgau, Lehrplan 21. Keine Namen oder Personendaten von Schülerinnen und Schülern. Kurze, klare Sätze, keine Floskeln. Wenn du etwas nicht sicher weisst (z. B. einen LP21-Code), schreibe «prüfen» statt zu raten.`;
@@ -104,6 +104,9 @@ Wünsche der Lehrperson: ${l.wunsch || "(keine)"}
 Erfahrungen der Lehrperson (berücksichtigen):
 ${erfahrungenText(l.klasseId)}
 
+Methodenkatalog der Lehrperson (bevorzugen, Namen genau so schreiben):
+${methodenKatalog().map(m => m.name).join(", ")}
+
 Plane den Ablauf in Phasen (z. B. Einstieg, Erarbeitung, Übung, Sicherung, Ausstieg; im Sport Einlaufen, Hauptteil, Spiel, Ausklang). Die Minuten ergeben genau ${l.dauer || 45}. Wechsle Sozialformen sinnvoll. Nenne konkrete Methoden. Im Sport auch Sicherheit und Organisation.
 Antworte nur mit JSON:
 {"titel":"...","ziel":"ein Satz","ziele":["Die SuS können ..."],
@@ -114,6 +117,35 @@ Antworte nur mit JSON:
   const neu = { ...S.lektionen[id], titel: r.titel || "", ziel: r.ziel || l.ziel || "", ziele: (r.ziele || []).join("\n"), phasen: r.phasen || [], differenzierung: r.differenzierung || "", hausaufgabe: r.hausaufgabe || "", materialVorschlaege: r.materialVorschlaege || [] };
   await speichern("lektionen", id, neu);
   toast("Planung erstellt. Bitte durchsehen.");
+});
+
+// Methoden-Vorschläge
+aktionen["meth-ki"] = () => beschaeftigt("meth", async () => {
+  const id = location.hash.slice(3), l = S.lektionen[id], k = S.klassen[l.klasseId], t = themaVon(l);
+  const kat = methodenKatalog(); if (!kat.length) throw new Error("Der Methodenkatalog ist leer (Einstellungen).");
+  const fruehere = lektionenVon(l.klasseId).filter(x => x.id !== id && x.datum < l.datum).slice(-6).flatMap(x => (x.phasen || []).map(p => p.methode)).filter(Boolean);
+  const r = await frage(`Wähle für eine Lektion 3 bis 5 passende Unterrichtsmethoden aus. ${REGELN}
+
+${klasseText(k)}
+Lektion: ${l.dauer || 45} Minuten. Thema: ${t?.titel || "?"}. Ziel: ${l.ziel || "?"}.
+Lernziele: ${l.ziele || "(noch keine)"}
+Geplanter Ablauf: ${(l.phasen || []).map(p => `${p.phase} ${p.minuten}′: ${p.inhalt} [${p.sozialform}, ${p.methode}]`).join(" | ") || "(noch keiner)"}
+Wünsche: ${l.wunsch || "(keine)"}
+In den letzten Lektionen verwendet (Abwechslung beachten): ${[...new Set(fruehere)].join(", ") || "nichts"}
+Erfahrungen der Lehrperson:
+${erfahrungenText(l.klasseId)}
+
+Methodenkatalog (nur daraus wählen, Namen exakt übernehmen):
+${kat.map(m => `- ${m.name}${m.text ? ": " + m.text : ""}`).join("\n")}
+
+Verteile die Vorschläge auf verschiedene Phasen (Einstieg, Erarbeitung, Sicherung, Ausstieg). Begründe knapp und konkret für dieses Thema und diese Klasse. «ablauf» beschreibt in 1–3 Sätzen, wie die Methode in dieser Lektion konkret läuft (Auftrag, Material).
+Antworte nur mit JSON:
+{"vorschlaege":[{"methode":"...","phase":"Einstieg","sozialform":"Plenum|Einzelarbeit|Partnerarbeit|Gruppenarbeit|Halbklasse|Stationen|Mannschaften","minuten":10,"warum":"...","ablauf":"..."}]}`);
+  const namen = new Set(kat.map(m => m.name.toLowerCase()));
+  const vs = (r.vorschlaege || []).filter(v => v && v.methode).slice(0, 5).map(v => ({ ...v, imKatalog: namen.has(String(v.methode).toLowerCase()) }));
+  if (!vs.length) throw new Error("Claude hat keine Methoden vorgeschlagen. Bitte nochmals.");
+  await speichern("lektionen", id, { ...S.lektionen[id], methodenVorschlaege: vs });
+  toast(`${vs.length} Methoden vorgeschlagen.`);
 });
 
 // Material
