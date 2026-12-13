@@ -52,7 +52,7 @@ OneNote: Die Anbindung kann OneNote nicht beschreiben. Alex bekommt am Schluss e
 Die Klassen-Freigabe (Link, nur Ansehen) setzt Alex einmal pro Themenordner oder einmal für den Fach-Ordner selbst.
 
 ## 8. Lern-App (nach Ja)
-`node werkzeuge/lektion.mjs einfuegen <paket> --app <app>`, im App-Repo `git diff --stat`, Commit «Lektion <datum>: <Thema>», Push auf `main` (Vercel, ca. 1 Minute).
+`node werkzeuge/lektion.mjs einfuegen <paket> --app <app>`, im App-Repo `git diff --stat`, Commit «Lektion <datum>: <Thema>», Push auf `main` (MuI: Vercel, Sport: GitHub Pages; je ca. 1–2 Minuten, siehe `config/apps.json`).
 Ohne Push-Recht: geänderte `inhalt/thema.js` an Alex geben mit Hinweis «GitHub → inhalt → Add file → Upload files».
 
 ## 9. Abschluss

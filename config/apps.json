@@ -9,12 +9,12 @@
     "MuI": {
       "repo": "alexanderweng-prog/Klasse-Wartmann",
       "branch": "main",
-      "veroeffentlichung": "Vercel baut automatisch aus main"
+      "veroeffentlichung": "Vercel baut automatisch aus main (Projekt klasse-wartmann)"
     },
     "Sport": {
       "repo": "alexanderweng-prog/sporttheorie",
       "branch": "main",
-      "veroeffentlichung": "Vercel baut automatisch aus main"
+      "veroeffentlichung": "GitHub Pages baut automatisch aus main: https://alexanderweng-prog.github.io/sporttheorie/ (die README der App nennt fälschlich Vercel)"
     },
     "NuT": {
       "repo": null,

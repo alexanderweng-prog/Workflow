@@ -47,7 +47,7 @@ werkzeuge/lektion.mjs         prüft App-Pakete, fügt sie ein, verschiebt Kapit
 - Nach der Prüfung: Kapitel bekommen `"bereich": "repetition"` und erscheinen im aufklappbaren Bereich «🔁 Repetition». Alle Inhalte bleiben. Die Schüler/innen wählen pro Kapitel, ob es in «Gemischt üben» und «Lernen & Spielen» mitkommt.
 - Kommt ein Thema später wieder, holt das Werkzeug das Kapitel automatisch zurück zu «aktuell».
 
-Diese Funktion steckt in den Apps selbst (Branch `claude/repetition-bereich` in Klasse-Wartmann, `claude/nifty-meitner-gh4jmx` in sporttheorie) und muss einmal auf `main` übernommen werden.
+Diese Funktion ist in beiden Apps auf `main` (seit 13.12.2026).
 
 ## Werkzeug
 
