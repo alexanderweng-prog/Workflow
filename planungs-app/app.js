@@ -102,7 +102,9 @@ const PHASEN = ["Einstieg", "Erarbeitung", "Übung", "Sicherung", "Ausstieg", "E
 const MATERIALARTEN = { arbeitsblatt: "Arbeitsblatt", dossier: "Dossier", loesung: "Lösung", merkblatt: "Merkblatt", postenblatt: "Posten-/Auftragskarten", praesentation: "Präsentation" };
 const BEREICHE = ["Sozialformen", "Methoden", "Material", "Zeitplanung", "Klassen"];
 const STATUS = { geplant: "geplant", gehalten: "gehalten", besprochen: "besprochen", ausfall: "fällt aus" };
-const LERNAPPS = { "MuI": "alexanderweng-prog/Klasse-Wartmann", "Sport": "alexanderweng-prog/sporttheorie" };
+// Einzige verbundene Lern-App: das Lern-App-Gerüst. MuI- und Sporttheorie-App sind bewusst nicht verbunden.
+const LERNAPP = "alexanderweng-prog/NuT-Lernapp";
+const lernapp = (k) => (k && !k.lernappAus) ? LERNAPP : "";
 
 // ---------- Daten ----------
 const KOLL = ["klassen", "themen", "pruefungen", "lektionen", "material", "erfahrungen", "pakete", "einstellungen"];
@@ -213,7 +215,7 @@ function klassenKarte(k) {
   const pr = liste("pruefungen", p => p.klasseId === k.id && p.status !== "geschrieben" && p.datum >= heute()).sort((a, b) => a.datum.localeCompare(b.datum))[0];
   return `<a class="karte" href="#k-${esc(k.id)}" style="text-decoration:none;border-top:6px solid ${esc(farbe(k))}">
     <h3>${esc(klassenName(k))}</h3>
-    <p class="mut klein-t">${esc(k.schuljahr || "")}${k.lernappRepo ? " · Lern-App verbunden" : ""}</p>
+    <p class="mut klein-t">${esc(k.schuljahr || "")}${lernapp(k) ? " · Lern-App verbunden" : ""}</p>
     <div class="balken" aria-label="${fertig} von ${ls.length} Lektionen gehalten"><span style="width:${ls.length ? Math.round(100 * fertig / ls.length) : 0}%"></span></div>
     <p class="klein-t">${fertig} von ${ls.length} Lektionen gehalten</p>
     <p class="klein-t">${naechste ? `Nächste: ${esc(fmt(naechste.datum))} · ${esc(themaVon(naechste)?.titel || naechste.titel || "")}` : "Keine kommende Lektion"}</p>
@@ -319,7 +321,8 @@ function klasseEinstellungen(id) {
     <div class="feld"><label for="k-ferien">Ferien und Ausfälle (eine Zeile pro Eintrag: TT.MM.JJJJ–TT.MM.JJJJ Bezeichnung)</label>
       <textarea id="k-ferien" rows="7" data-b="klassen|${esc(id)}|ferien" placeholder="04.10.2026-18.10.2026 Herbstferien&#10;24.12.2026-03.01.2027 Weihnachtsferien">${esc(k.ferien || "")}</textarea>
       <p class="mut klein-t">Die Ferienzeiten des Kantons und der Gemeinde kennt die App nicht. Bitte aus dem Schulkalender übernehmen.</p></div>
-    <div class="feld"><label for="k-app">Lern-App (GitHub-Repo)</label><input id="k-app" data-b="klassen|${esc(id)}|lernappRepo" value="${esc(k.lernappRepo || "")}" placeholder="z. B. alexanderweng-prog/Klasse-Wartmann"></div>
+    <div class="feld"><label><input type="checkbox" data-a="k-lernapp" ${lernapp(k) ? "checked" : ""}> Lern-App verwenden</label>
+      <p class="mut klein-t">Verbunden ist nur das Lern-App-Gerüst (<code>${esc(LERNAPP)}</code>). Die MuI- und die Sporttheorie-App sind nicht verbunden und bleiben unverändert.</p></div>
     <div class="feld"><label for="k-notiz">Notizen zur Klasse (ohne Namen von Schüler/innen)</label><textarea id="k-notiz" data-b="klassen|${esc(id)}|notiz">${esc(k.notiz || "")}</textarea></div>
   </div></div>
   <div class="reihe" style="margin-top:16px"><button data-a="termine-neu">Termine neu berechnen</button><button class="ghost" data-a="klasse-weg">Klasse löschen</button></div>`;
@@ -536,8 +539,8 @@ function lektionPubl(id) {
   </section>
   <section class="karte">
     <h2>Lern-App</h2>
-    ${!k.lernappRepo ? `<p class="mut">Für ${esc(klassenName(k))} ist keine Lern-App eingetragen (Klasse → Einstellungen).</p>` : !t ? `<p class="mut">Zuerst ein Thema wählen: Es bestimmt das Kapitel der Lern-App.</p>` : `
-      <p class="klein-t">Kapitel: <strong>${esc(t.titel)}</strong> (<code>${esc(t.kapitelId)}</code>) · ${esc(k.lernappRepo)}</p>
+    ${!lernapp(k) ? `<p class="mut">Für ${esc(klassenName(k))} ist keine Lern-App eingetragen (Klasse → Einstellungen).</p>` : !t ? `<p class="mut">Zuerst ein Thema wählen: Es bestimmt das Kapitel der Lern-App.</p>` : `
+      <p class="klein-t">Kapitel: <strong>${esc(t.titel)}</strong> (<code>${esc(t.kapitelId)}</code>) · ${esc(lernapp(k))}</p>
       <p class="mut klein-t">Claude erstellt Lernkarten, Übungen und eine Sortieraufgabe aus dem, was tatsächlich drankam (Planung, Material, Nachbesprechung).</p>
       <button class="pri" data-a="pak-ki" ${ui.busy.pak ? "disabled" : ""}>${ui.busy.pak ? '<span class="lade"></span> Claude erstellt …' : pak ? "Neu erstellen" : "Fragen für die Lern-App erstellen"}</button>
       ${pak ? paketVorschau(pak) : ""}`}
@@ -653,6 +656,8 @@ document.addEventListener("change", (ev) => {
     speichern("klassen", id, k);
   } else if (el.matches("[data-a=pruefung-thema]")) {
     const p = { ...S.pruefungen[el.dataset.id] }; const s = new Set(p.themen || []); el.checked ? s.add(el.dataset.v) : s.delete(el.dataset.v); p.themen = [...s]; speichern("pruefungen", el.dataset.id, p);
+  } else if (el.matches("[data-a=k-lernapp]")) {
+    const id = route().id; speichern("klassen", id, { ...S.klassen[id], lernappAus: !el.checked });
   } else if (el.matches("[data-a=mat-datei]")) {
     const id = route().id; eigene.set(id, [...eigeneDateien(id), ...el.files]); render();
   }
@@ -686,7 +691,7 @@ aktionen["klasse-neu"] = () => dialog(`<h2>Klasse / Fach anlegen</h2>
   <div class="feld"><label for="n-sj">Schuljahr</label><input id="n-sj" placeholder="2026/27"></div>`, async (d) => {
   const fach = $("#n-fach", d).value.trim(), klasse = $("#n-kl", d).value.trim(); if (!fach || !klasse) return false;
   const id = neueId(); const farben = ["#ffe600", "#8fd3ff", "#ffb3a7", "#b8e986", "#d7b8ff", "#ffd59e"];
-  await speichern("klassen", id, { fach, klasse, schuljahr: $("#n-sj", d).value.trim(), farbe: farben[Object.keys(S.klassen).length % farben.length], tage: [], lernappRepo: LERNAPPS[fach] || "", erstellt: Date.now() });
+  await speichern("klassen", id, { fach, klasse, schuljahr: $("#n-sj", d).value.trim(), farbe: farben[Object.keys(S.klassen).length % farben.length], tage: [], erstellt: Date.now() });
   ui.klasseTab = "einst"; location.hash = "k-" + id;
 });
 aktionen["klasse-weg"] = () => { const id = route().id; dialog(`<h2>${esc(klassenName(S.klassen[id]))} löschen?</h2><p>Alle Lektionen, Themen, Prüfungen und Materialien dieser Klasse werden gelöscht.</p>`, async () => {
@@ -751,14 +756,14 @@ aktionen["pruefung-fertig"] = (el) => {
   dialog(`<h2>Prüfung «${esc(p.titel)}» abschliessen</h2>
     <p>Diese Themen kommen in der Lern-App in den Bereich «Repetition». Alle Inhalte bleiben, die Schüler/innen wählen sie dort an oder ab:</p>
     <ul>${ts.map(t => `<li>${esc(t.titel)} (<code>${esc(t.kapitelId)}</code>)</li>`).join("")}</ul>
-    ${k.lernappRepo ? "" : `<p class="mut">Für diese Klasse ist keine Lern-App eingetragen; es wird nur die Prüfung als geschrieben markiert.</p>`}
+    ${lernapp(k) ? "" : `<p class="mut">Für diese Klasse ist keine Lern-App eingetragen; es wird nur die Prüfung als geschrieben markiert.</p>`}
     <div class="feld"><label for="pf-notiz">Wie lief die Prüfung? Was sass nicht? (ohne Namen, ohne Einzelnoten)</label><textarea id="pf-notiz"></textarea></div>`, async (d) => {
     const notiz = $("#pf-notiz", d).value.trim();
     await speichern("pruefungen", pid, { ...S.pruefungen[pid], status: "geschrieben", notiz });
     for (const t of ts) await speichern("themen", t.id, { ...S.themen[t.id], bereich: "repetition" });
-    if (k.lernappRepo) await speichern("pakete", neueId(), { typ: "archivieren", klasseId: p.klasseId, fach: k.fach, repo: k.lernappRepo, kapitel: ts.map(t => t.kapitelId), status: "bereit", erstellt: Date.now() });
+    if (lernapp(k)) await speichern("pakete", neueId(), { typ: "archivieren", klasseId: p.klasseId, fach: k.fach, repo: lernapp(k), kapitel: ts.map(t => t.kapitelId), status: "bereit", erstellt: Date.now() });
     if (notiz) await speichern("erfahrungen", neueId(), { klasseId: p.klasseId, datum: heute(), bereich: "Klassen", text: `Prüfung «${p.titel}»: ${notiz}` });
-    toast(k.lernappRepo ? "Abgeschlossen. Die Lern-App wird beim nächsten Sync angepasst." : "Abgeschlossen.");
+    toast(lernapp(k) ? "Abgeschlossen. Die Lern-App wird beim nächsten Sync angepasst." : "Abgeschlossen.");
   }, "Abschliessen");
 };
 
@@ -831,7 +836,7 @@ function dialog(html, ok, okText = "Speichern") {
 }
 
 // Weitere Aktionen (KI, Dateien, OneDrive) folgen in Teil 2.
-window.__P = { S, ui, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPPS, MATERIALARTEN, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; } };
+window.__P = { S, ui, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPP, lernapp, MATERIALARTEN, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; } };
 
 // ---------- Start ----------
 async function start() {

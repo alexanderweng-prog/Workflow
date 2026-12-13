@@ -24,4 +24,4 @@ Stand prüfen: `faecher/<fach>-<klasse>/jahresplanung.md` (Wochenplan, Status) u
 - Lern-App-Kapitel sind **Themen**, nie Termine. Eine Lektion ergänzt das passende Thema-Kapitel.
 - Alles, was Schüler/innen sehen (OneDrive-Freigabe, Lern-App), geht erst nach ausdrücklichem Ja von Alex hinaus.
 - Keine Namen oder Personendaten von Schüler/innen in Dateien, Repo, App oder OneDrive. In der Nachbesprechung genannte Namen nicht übernehmen («eine Schülerin», «drei SuS»).
-- Konfiguration (App-Repos, OneDrive-Ordner): `config/apps.json`. Werkzeug für die App: `werkzeuge/lektion.mjs`.
+- Konfiguration (verbundene Lern-App = Gerüst, OneDrive-Ordner): `config/apps.json`. MuI- und Sporttheorie-App sind nicht verbunden. Werkzeug für die App: `werkzeuge/lektion.mjs`.

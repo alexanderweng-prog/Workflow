@@ -9,5 +9,6 @@ Einstieg: Skill `workflow` (Übersicht), Phasen in `workflow-jahresplanung`, `wo
 - Keine Schülernamen oder Personendaten speichern.
 - Material und Lern-App-Inhalte ändern sich nur über die Planungs-App und diesen Workflow
   (`werkzeuge/lektion.mjs`, `/workflow-app-sync`). Nie `inhalt/thema.js` oder Material von Hand oder auf anderem Weg ändern.
-  Die Lern-Apps haben keinen Editor, keinen KI-Import und kein «Material laden» mehr.
+  Verbunden ist nur das Lern-App-Gerüst (`config/apps.json` → `lernapp`); es hat keinen Editor, keinen KI-Import und kein «Material laden».
+- Die MuI-App (Klasse-Wartmann) und die Sporttheorie-App sind nicht verbunden: nie ändern.
 - Nach jeder Phase committen und pushen: das Repo ist das Gedächtnis.

@@ -22,15 +22,15 @@ https://claude.ai/artifact/Cuqo7FyJoG79q1PDTy5g4r – Quellcode in `planungs-app
 - Veröffentlichen: Upload in OneDrive (`Workflow Unterricht/<Fach Klasse>/<Thema>`), Text für OneNote, Lern-App-Paket mit Freigabe.
 - Die Datenbank der App ist die Quelle der Wahrheit. Freigegebene Pakete überträgt `/workflow-app-sync` in einer Claude-Code-Sitzung in die Lern-App.
 
-## Neue Lern-App
+## Verbundene Lern-App
 
-Leeres Gerüst ohne Thema: `alexanderweng-prog/NuT-Lernapp` (Name wird noch geändert, siehe `config/apps.json` → `vorlage`).
-Für ein neues Fach kopieren, `inhalt/thema.js` anpassen, in `config/apps.json` unter `apps` und in der Planungs-App bei der Klasse eintragen.
+Verbunden ist nur das Lern-App-Gerüst `alexanderweng-prog/NuT-Lernapp` (Name wird noch geändert, `config/apps.json` → `lernapp`).
+Die MuI-App (Klasse-Wartmann) und die Sporttheorie-App bestehen weiter, sind aber nicht verbunden: Planungs-App und Workflow ändern sie nicht.
 
 ## Wer darf Inhalte ändern?
 
 Material (Arbeitsblätter, Präsentationen …) und Lern-App-Inhalte ändern sich nur über die Planungs-App und diesen Workflow.
-Die Lern-Apps (MuI, Sporttheorie, Gerüst) haben dafür keinen eigenen Editor mehr.
+Das Lern-App-Gerüst hat dafür keinen eigenen Editor. `werkzeuge/lektion.mjs` schreibt nur in das Gerüst.
 
 ## Benutzen ohne App
 
@@ -58,7 +58,7 @@ faecher/<fach>-<klasse>/
   probetests/                 gesicherte Probetests früherer Prüfungen
 erfahrungen.md                was gut geklappt hat (Sozialformen, Methoden, Material, Zeit, Klassen)
 vorlagen/                     Muster für Jahresplanung, Lektion, App-Paket
-config/apps.json              Fach → App-Repo, OneDrive-Ordner
+config/apps.json              verbundene Lern-App (Gerüst), OneDrive-Ordner
 werkzeuge/lektion.mjs         prüft App-Pakete, fügt sie ein, verschiebt Kapitel in die Repetition
 ```
 
@@ -74,12 +74,12 @@ Diese Funktion ist in beiden Apps auf `main` (seit 13.12.2026).
 ## Werkzeug
 
 ```
-node werkzeuge/lektion.mjs kapitel     --app ../klasse-wartmann
-node werkzeuge/lektion.mjs pruefen     <paket.json> --app ../klasse-wartmann
-node werkzeuge/lektion.mjs vorschau    <paket.json> --app ../klasse-wartmann
-node werkzeuge/lektion.mjs einfuegen   <paket.json> --app ../klasse-wartmann
-node werkzeuge/lektion.mjs archivieren --kapitel internet,ki --app ../klasse-wartmann
-node werkzeuge/lektion.mjs app-pruefen --app ../klasse-wartmann
+node werkzeuge/lektion.mjs kapitel     --app ../NuT-Lernapp
+node werkzeuge/lektion.mjs pruefen     <paket.json> --app ../NuT-Lernapp
+node werkzeuge/lektion.mjs vorschau    <paket.json> --app ../NuT-Lernapp
+node werkzeuge/lektion.mjs einfuegen   <paket.json> --app ../NuT-Lernapp
+node werkzeuge/lektion.mjs archivieren --kapitel internet,ki --app ../NuT-Lernapp
+node werkzeuge/lektion.mjs app-pruefen --app ../NuT-Lernapp
 ```
 
 Geprüft wird mit `pruefeMaterial()` aus `gemeinsam.js` der App, also mit denselben Regeln wie im App-Editor. Braucht nur Node.js.
@@ -89,6 +89,5 @@ Geprüft wird mit `pruefeMaterial()` aus `gemeinsam.js` der App, also mit densel
 1. **OneNote** ist über die Microsoft-365-Anbindung nicht beschreibbar. Claude legt die Dateien in OneDrive ab und gibt dir pro Lektion einen Textblock mit Links zum Einfügen in OneNote.
 2. **Konto:** Die Microsoft-365-Anbindung ist zurzeit mit einem *privaten* Microsoft-Konto verbunden. Für das Schulkonto neu verbinden (Schul-IT: erlaubt? Link-Freigabe an Schüler/innen erlaubt?).
 3. **Freigabe an die Klasse** (Link, nur Ansehen) setzt du selbst in OneDrive; die Anbindung kann keine Freigaben setzen. Am einfachsten einmal pro Fach-Ordner.
-4. **NuT-App** in `config/apps.json` eintragen, sobald das Repo feststeht.
+4. **Gerüst online stellen:** noch mit keinem Hoster verbunden; Repo-Name noch ändern und dann in `config/apps.json` und der Planungs-App nachführen.
 5. **Gedächtnis** steckt in diesem Repo (Jahresplanung, Lektionsdateien, `erfahrungen.md`). Eine neue Claude-Sitzung weiss nur, was hier gespeichert ist. Darum wird nach jeder Phase gepusht.
-6. Die erste Änderung an `thema.js` der MuI-App formatiert die Datei einmalig neu (Inhalt gleich, grosser Diff).

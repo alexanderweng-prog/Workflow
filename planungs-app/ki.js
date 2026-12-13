@@ -364,7 +364,7 @@ Antworte nur mit JSON:
   const paket = { datum: l.datum, fach: k.fach, klasse: k.klasse, thema: t.titel, notiz: l.ziel || l.titel || "",
     kapitel: { id: t.kapitelId, titel: t.titel, icon: r.icon || "📘", karten: (r.karten || []).filter(c => c.titel && c.text) }, uebungen, sortieren };
   for (const alt of liste("pakete", p => p.lektionId === id && p.status === "entwurf")) await P.speichern("pakete", alt.id, { ...alt, status: "verworfen" });
-  await speichern("pakete", neueId(), { typ: "lektion", klasseId: l.klasseId, lektionId: id, fach: k.fach, repo: k.lernappRepo, paket, status: "entwurf", erstellt: Date.now() });
+  await speichern("pakete", neueId(), { typ: "lektion", klasseId: l.klasseId, lektionId: id, fach: k.fach, repo: P.lernapp(k), paket, status: "entwurf", erstellt: Date.now() });
   if (verworfen) toast(`${verworfen} fehlerhafte Frage${verworfen > 1 ? "n" : ""} aussortiert.`);
 });
 aktionen["pak-ok"] = async (el) => { const p = S.pakete[el.dataset.id]; await speichern("pakete", el.dataset.id, { ...p, status: "bereit", freigegeben: Date.now() }); toast("Freigegeben. Veröffentlichen über «Lern-Apps»."); render(); };

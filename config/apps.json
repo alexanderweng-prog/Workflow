@@ -5,25 +5,17 @@
     "dateiname": "{datum} {thema} {art}.{ext}",
     "hinweis": "Der Microsoft-365-Connector ist zurzeit mit einem privaten Microsoft-Konto verbunden. Für das Schulkonto muss er neu verbunden werden (Schul-IT)."
   },
-  "apps": {
-    "MuI": {
-      "repo": "alexanderweng-prog/Klasse-Wartmann",
-      "branch": "main",
-      "veroeffentlichung": "Vercel baut automatisch aus main (Projekt klasse-wartmann)"
-    },
-    "Sport": {
-      "repo": "alexanderweng-prog/sporttheorie",
-      "branch": "main",
-      "veroeffentlichung": "GitHub Pages baut automatisch aus main: https://alexanderweng-prog.github.io/sporttheorie/ (die README der App nennt fälschlich Vercel)"
-    },
-    "NuT": {
-      "repo": null,
-      "branch": "main",
-      "veroeffentlichung": "noch offen: NuT-App ist nicht eingetragen"
-    }
-  },
-  "vorlage": {
+  "lernapp": {
     "repo": "alexanderweng-prog/NuT-Lernapp",
-    "hinweis": "Leeres Lern-App-Gerüst ohne Thema (Aufbau der MuI-Lernapp). Repo-Name wird noch geändert (z. B. Lernapp-Geruest). Für ein neues Fach kopieren, thema.js anpassen, Kapitel «platzhalter» ersetzen, dann unter apps eintragen."
+    "branch": "main",
+    "beschreibung": "Lern-App-Gerüst (Aufbau der MuI-Lernapp, ohne Thema). Einzige mit Planungs-App und Workflow verbundene Lern-App. Repo-Name wird noch geändert.",
+    "veroeffentlichung": "noch nicht online (kein Hoster verbunden)"
+  },
+  "nicht_verbunden": {
+    "hinweis": "Diese Apps bestehen weiter, der Workflow ändert sie nicht.",
+    "repos": [
+      "alexanderweng-prog/Klasse-Wartmann",
+      "alexanderweng-prog/sporttheorie"
+    ]
   }
 }

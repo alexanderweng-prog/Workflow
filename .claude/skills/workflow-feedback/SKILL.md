@@ -34,7 +34,7 @@ Aus dem tatsächlich behandelten Stoff und dem Material (nicht aus dem geplanten
 - **Kapitel = Thema.** Mit `node werkzeuge/lektion.mjs kapitel --app <app>` prüfen, ob das Thema schon ein Kapitel hat (auch in der Repetition) und dessen id verwenden. Neue id nur für ein neues Thema. Das Werkzeug lehnt Termin-Namen ab.
 - 1–4 neue Lernkarten (nur was nicht schon da ist), 4–10 Übungen (auswahl, mehrfach, zuordnen, höchstens 1 offen, jede mit Erklärung), 0–1 Sortieraufgabe.
 - Schwerpunkt auf Stoff, der laut Nachbesprechung noch nicht sitzt.
-- App-Repo laut `config/apps.json` mit `add_repo` (access "push") holen, dann `pruefen` und `vorschau`.
+- Lern-App-Repo laut `config/apps.json` → `lernapp` (nur das Gerüst) mit `add_repo` (access "push") holen, dann `pruefen` und `vorschau`. Die MuI- und die Sporttheorie-App sind nicht verbunden und werden nie geändert.
 
 ## 6. Freigabe (Pflicht)
 Alex in einer Nachricht zeigen:
@@ -52,7 +52,7 @@ OneNote: Die Anbindung kann OneNote nicht beschreiben. Alex bekommt am Schluss e
 Die Klassen-Freigabe (Link, nur Ansehen) setzt Alex einmal pro Themenordner oder einmal für den Fach-Ordner selbst.
 
 ## 8. Lern-App (nach Ja)
-`node werkzeuge/lektion.mjs einfuegen <paket> --app <app>`, im App-Repo `git diff --stat`, Commit «Lektion <datum>: <Thema>», Push auf `main` (MuI: Vercel, Sport: GitHub Pages; je ca. 1–2 Minuten, siehe `config/apps.json`).
+`node werkzeuge/lektion.mjs einfuegen <paket> --app <app>`, im App-Repo `git diff --stat`, Commit «Lektion <datum>: <Thema>», Push auf `main` (Veröffentlichung siehe `config/apps.json` → `lernapp`).
 Ohne Push-Recht: geänderte `inhalt/thema.js` an Alex geben mit Hinweis «GitHub → inhalt → Add file → Upload files».
 
 ## 9. Abschluss

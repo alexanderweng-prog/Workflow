@@ -13,6 +13,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const argv = process.argv.slice(2);
 const opt = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : null; };
@@ -23,6 +25,17 @@ const MIT_PAKET = ["pruefen", "vorschau", "einfuegen"];
 if (!appPfad || !(MIT_PAKET.includes(befehl) ? lektionDatei : ["kapitel", "archivieren", "app-pruefen"].includes(befehl))) {
   console.error("Aufruf siehe Kopf von werkzeuge/lektion.mjs");
   process.exit(2);
+}
+
+// ---------- Nur die verbundene Lern-App (config/apps.json → lernapp) darf geändert werden ----------
+function pruefeVerbunden(app) {
+  const cfg = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "config", "apps.json"), "utf8"));
+  const soll = String(cfg.lernapp?.repo || "").toLowerCase();
+  let ist = "";
+  try { ist = execFileSync("git", ["-C", app, "remote", "get-url", "origin"], { encoding: "utf8" }).trim().toLowerCase(); } catch { /* kein Git */ }
+  const name = ist.replace(/\.git$/, "").split(/[/:]/).slice(-2).join("/");
+  if (!soll || name !== soll)
+    throw new Error(`Diese App (${name || "unbekannt"}) ist nicht mit dem Workflow verbunden. Erlaubt ist nur ${soll || "(nichts eingetragen)"} laut config/apps.json.`);
 }
 
 // ---------- App laden ----------
@@ -168,6 +181,7 @@ try {
     if (f.length) throw new Error("\n- " + f.join("\n- "));
     console.log("OK: thema.js ist gültig."); process.exit(0);
   }
+  if (["einfuegen", "archivieren"].includes(befehl)) pruefeVerbunden(appPfad);
   if (befehl === "archivieren" && !opt("--kapitel")) throw new Error("--kapitel fehlt.");
   if (befehl === "archivieren") { archivieren(appPfad, String(opt("--kapitel") || "").split(",").map((s) => s.trim()).filter(Boolean)); process.exit(0); }
   const lektion = JSON.parse(fs.readFileSync(lektionDatei, "utf8"));
