@@ -22,6 +22,11 @@ https://claude.ai/artifact/Cuqo7FyJoG79q1PDTy5g4r – Quellcode in `planungs-app
 - Veröffentlichen: Upload in OneDrive (`Workflow Unterricht/<Fach Klasse>/<Thema>`), Text für OneNote, Lern-App-Paket mit Freigabe.
 - Die Datenbank der App ist die Quelle der Wahrheit. Freigegebene Pakete überträgt `/workflow-app-sync` in einer Claude-Code-Sitzung in die Lern-App.
 
+## Neue Lern-App
+
+Leeres Gerüst ohne Thema: `alexanderweng-prog/NuT-Lernapp` (Name wird noch geändert, siehe `config/apps.json` → `vorlage`).
+Für ein neues Fach kopieren, `inhalt/thema.js` anpassen, in `config/apps.json` unter `apps` und in der Planungs-App bei der Klasse eintragen.
+
 ## Benutzen ohne App
 
 In einer Claude-Code-Sitzung mit diesem Repo:

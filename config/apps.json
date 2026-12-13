@@ -21,5 +21,9 @@
       "branch": "main",
       "veroeffentlichung": "noch offen: NuT-App ist nicht eingetragen"
     }
+  },
+  "vorlage": {
+    "repo": "alexanderweng-prog/NuT-Lernapp",
+    "hinweis": "Leeres Lern-App-Gerüst ohne Thema (Aufbau der MuI-Lernapp). Repo-Name wird noch geändert (z. B. Lernapp-Geruest). Für ein neues Fach kopieren, thema.js anpassen, Kapitel «platzhalter» ersetzen, dann unter apps eintragen."
   }
 }
