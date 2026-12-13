@@ -1,0 +1,49 @@
+{
+  "datum": "2026-12-15",
+  "fach": "MuI",
+  "klasse": "7. Klasse",
+  "thema": "Phishing erkennen",
+  "notiz": "Echte und gefälschte Mails verglichen, Merkmale gesammelt, Absender geprüft.",
+  "kapitel": {
+    "id": "phishing",
+    "titel": "Phishing",
+    "icon": "🎣",
+    "karten": [
+      {
+        "titel": "Was ist Phishing?",
+        "text": "Betrüger verschicken Mails oder Nachrichten, die aussehen wie von einer Bank, einem Shop oder der Schule. Sie wollen Passwörter oder Geld.",
+        "merksatz": "Niemand Seriöses fragt per Mail nach deinem Passwort."
+      },
+      {
+        "titel": "Merkmale einer Phishing-Mail",
+        "text": "Druck («sofort», «sonst gesperrt»), komische Absenderadresse, Link zeigt auf eine fremde Seite, allgemeine Anrede, Fehler in der Sprache.",
+        "merksatz": "Erst Absender und Link prüfen, dann klicken."
+      }
+    ]
+  },
+  "uebungen": [
+    {
+      "typ": "auswahl",
+      "frage": "Eine Mail sagt: «Dein Konto wird in 2 Stunden gesperrt. Klicke hier.» Was tust du?",
+      "optionen": ["Sofort klicken", "Nicht klicken und den Absender prüfen", "Die Mail an alle weiterleiten", "Das Passwort zurückschreiben"],
+      "richtig": 1,
+      "erklaerung": "Zeitdruck ist ein typisches Merkmal von Phishing."
+    },
+    {
+      "typ": "mehrfach",
+      "frage": "Welche Merkmale deuten auf Phishing hin?",
+      "optionen": ["Absender: support@bank-sicherheit24.xyz", "Anrede mit deinem richtigen Namen von der Schule, die du kennst", "«Handeln Sie sofort!»", "Link führt auf eine fremde Adresse"],
+      "richtig": [0, 2, 3],
+      "erklaerung": "Fremde Domain, Zeitdruck und falsche Links sind Warnzeichen."
+    }
+  ],
+  "sortieren": [
+    {
+      "titel": "Phishing oder echt?",
+      "kategorien": [
+        { "name": "Verdächtig", "begriffe": ["Passwort per Mail verlangt", "Gewinn ohne Teilnahme", "Absender mit Zahlensalat"] },
+        { "name": "Unauffällig", "begriffe": ["Stundenplan vom Lehrer im Schulnetz", "Bestätigung einer eigenen Bestellung", "Newsletter, den du abonniert hast"] }
+      ]
+    }
+  ]
+}

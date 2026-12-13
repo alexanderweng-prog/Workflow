@@ -1,0 +1,24 @@
+{
+  "onedrive": {
+    "hauptordner": "Workflow Unterricht",
+    "unterordner": "{fach}/{datum} {thema}",
+    "hinweis": "Der Microsoft-365-Connector ist zurzeit mit einem privaten Microsoft-Konto verbunden. Für das Schulkonto muss er neu verbunden werden (Schul-IT)."
+  },
+  "apps": {
+    "MuI": {
+      "repo": "alexanderweng-prog/Klasse-Wartmann",
+      "branch": "main",
+      "veroeffentlichung": "Vercel baut automatisch aus main"
+    },
+    "Sport": {
+      "repo": "alexanderweng-prog/sporttheorie",
+      "branch": "main",
+      "veroeffentlichung": "Vercel baut automatisch aus main"
+    },
+    "NuT": {
+      "repo": null,
+      "branch": "main",
+      "veroeffentlichung": "noch offen: NuT-App ist nicht eingetragen"
+    }
+  }
+}
