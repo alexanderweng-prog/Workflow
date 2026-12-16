@@ -2,7 +2,7 @@
 {
 "use strict";
 const P = window.__P;
-const { S, ui, aktionen, speichern, liste, render, esc, $, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, einst, methodenKatalog, fehlerText, eigene, eigeneDateien, MATERIALARTEN, BEREICHE } = P;
+const { S, ui, aktionen, speichern, liste, render, esc, $, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, einst, methodenKatalog, fehlerText, eigene, eigeneDateien, MATERIALARTEN, NUR_LP, BEREICHE } = P;
 
 // ---------- KI ----------
 const REGELN = `Regeln: Schreibe Schweizer Hochdeutsch (nie ß, immer ss; Anführungszeichen «»). Zielgruppe: Sekundarstufe I im Kanton Thurgau, Lehrplan 21. Keine Namen oder Personendaten von Schülerinnen und Schülern. Kurze, klare Sätze, keine Floskeln. Wenn du etwas nicht sicher weisst (z. B. einen LP21-Code), schreibe «prüfen» statt zu raten.`;
@@ -160,24 +160,89 @@ function materialKontext(l) {
   const k = S.klassen[l.klasseId], t = themaVon(l);
   return `${klasseText(k)}\nLektion: ${l.titel || ""} (${fmtLang(l.datum)}). Thema: ${t?.titel || ""}.\nLernziele:\n${l.ziele || l.ziel || ""}\nAblauf:\n${phasenText(l)}`;
 }
+function materialAuftrag(art, l) {
+  if (art === "praesentation") return "5 bis 10 Folien, wenig Text pro Folie, Sprechernotizen für die Lehrperson.";
+  if (art === "dossier") return "Ein Dossier mit mehreren Teilen: Theorie, Beispiele, Aufgaben, Merksätze. 3 bis 6 Seiten.";
+  if (art === "postenblatt") return "Pro Posten ein Abschnitt (Überschrift «Posten 1: …») mit klarem Auftrag und Material.";
+  if (art === "merkblatt") return "Eine Seite: das Wichtigste zum Nachschlagen, mit Merksätzen.";
+  if (art === "praeparation") {
+    const sport = /sport|bewegung/i.test(S.klassen[l.klasseId]?.fach || "");
+    return `Eine Präparation (Lektionsplanung) für die Lehrperson, wie sie in der Schweizer Lehrpersonenbildung üblich ist. Abschnitte in dieser Reihenfolge:
+1. typ "liste", Überschrift «Rahmen»: Klasse, Fach, Datum, Dauer, Thema, Raum/Anlage (wenn nicht bekannt: «prüfen»).
+2. typ "liste", Überschrift «Lernziele»: die Lernziele der Lektion, überprüfbar formuliert («Die Schülerinnen und Schüler können …»), mit LP21-Kompetenz, falls sicher, sonst «prüfen».
+3. typ "text", Überschrift «Voraussetzungen»: Vorwissen aus früheren Lektionen, ohne Namen.
+4. typ "tabelle", Überschrift «Verlaufsplanung», kopf genau ["Zeit","Phase","Tätigkeit Lehrperson","Tätigkeit Schülerinnen und Schüler","Sozialform / Methode","Material"]. Eine Zeile pro Phase des Ablaufs, Zeit als Minutenbereich (z. B. «0–5'»). Konkret: Was sagt/zeigt die Lehrperson, welcher Auftrag genau, was tun die Lernenden.
+5. typ "liste", Überschrift «Differenzierung»: für Schnelle und für Lernende mit Unterstützungsbedarf.
+6. typ "liste", Überschrift «Vorbereitung und Material»: Checkliste, was vor der Lektion bereit sein muss (Kopien, Geräte, Aufbau).
+${sport ? '7. typ "liste", Überschrift «Sicherheit»: Gefahren und Massnahmen (Aufbau, Hilfestellung, Abstände).\n' : ""}8. typ "liste", Überschrift «Reserve / Plan B»: was tun, wenn Zeit übrig bleibt oder etwas nicht funktioniert.
+9. typ "text", Überschrift «Hausaufgabe» (oder «keine»).
+10. typ "liste", Überschrift «Beobachtungsschwerpunkte für die Nachbesprechung»: woran erkenne ich, ob die Ziele erreicht wurden.
+Keine Aufgaben mit Schreiblinien.`;
+  }
+  if (art === "methoden") {
+    const kat = methodenKatalog(), ms = [...new Set((l.phasen || []).map(p => (p.methode || "").trim()).filter(Boolean))];
+    const info = ms.map(n => { const e = kat.find(x => x.name.toLowerCase() === n.toLowerCase()); return `- ${n}${e ? `: ${e.text}` : ""}`; }).join("\n");
+    return `Eine genaue Erklärung der Methoden dieser Lektion für die Lehrperson. Methoden:
+${info || "- (keine angegeben: erkläre die Methoden, die der Ablauf nahelegt)"}
+Für jede Methode diese Abschnitte, jede Überschrift beginnt mit dem Methodennamen:
+- typ "text", Überschrift «<Methode>: Worum es geht»: Idee und Ziel in 2–4 Sätzen, wofür sie sich eignet.
+- typ "liste", Überschrift «<Methode>: Ablauf Schritt für Schritt»: nummerierbare Schritte mit Zeitangaben und den Aufträgen, wie die Lehrperson sie formuliert.
+- typ "liste", Überschrift «<Methode>: In dieser Lektion»: konkrete Umsetzung mit dem Thema dieser Lektion (Auftrag, Gruppengrösse, Material, Zeit).
+- typ "liste", Überschrift «<Methode>: Vorbereitung»: was die Lehrperson bereitstellen muss.
+- typ "liste", Überschrift «<Methode>: Stolpersteine und Tipps»: typische Probleme und was dagegen hilft.
+- typ "liste", Überschrift «<Methode>: Varianten und Differenzierung».
+Zum Schluss typ "merke" mit dem wichtigsten Punkt für das Gelingen. Beschreibe die Methoden so, wie sie in der Fachliteratur üblich sind; wenn du bei einer Methode unsicher bist, schreibe «prüfen». Keine Aufgaben mit Schreiblinien.`;
+  }
+  return "Ein bis zwei Seiten: kurze Einführung, dann 4 bis 8 abwechslungsreiche Aufgaben mit Schreiblinien.";
+}
+// Erstellt ein Dokument und speichert es. Präparation und Methodenerklärung gibt es pro Lektion nur einmal: eine neue ersetzt die alte (die alte bleibt als «vorher» erhalten).
+async function erstelleMaterial(id, art, titel, wunsch) {
+  const l = S.lektionen[id], praes = art === "praesentation";
+  const prompt = `Erstelle ${NUR_LP.has(art) ? "ein Dokument für die Lehrperson" : "Unterrichtsmaterial"}: ${MATERIALARTEN[art]} «${titel}». ${REGELN}
+${materialKontext(l)}
+Wünsche: ${wunsch || "(keine)"}
+${materialAuftrag(art, l)}
+Antworte nur mit JSON nach diesem Muster (Abschnitt-Typen nach Bedarf):
+${praes ? SCHEMA_PRAES : SCHEMA_DOK}`;
+  const r = await frage(prompt, { tier: art === "dossier" || NUR_LP.has(art) ? "complex" : "default" });
+  const alt = NUR_LP.has(art) ? liste("material", m => m.lektionId === id && m.art === art)[0] : null;
+  if (alt) { await speichern("material", alt.id, { ...S.material[alt.id], inhalt: r, vorher: S.material[alt.id].inhalt, geaendertInhalt: Date.now(), wunsch }); return alt.id; }
+  const mid = neueId();
+  await speichern("material", mid, { lektionId: id, klasseId: l.klasseId, art, titel, wunsch, inhalt: r, erstellt: Date.now() });
+  return mid;
+}
 aktionen["mat-ki"] = () => {
   const art = $("#m-art").value, titel = $("#m-titel").value.trim(), wunsch = $("#m-wunsch").value.trim();
   if (!titel) { $("#m-titel").focus(); return toast("Bitte einen Titel eingeben."); }
   return beschaeftigt("mat", async () => {
+    ui.offen = await erstelleMaterial(location.hash.slice(3), art, titel, wunsch);
+    toast("Material erstellt.");
+  });
+};
+aktionen["alles-ki"] = () => {
   const id = location.hash.slice(3), l = S.lektionen[id];
-  const praes = art === "praesentation";
-  const prompt = `Erstelle Unterrichtsmaterial: ${MATERIALARTEN[art]} «${titel}». ${REGELN}
-${materialKontext(l)}
-Wünsche: ${wunsch || "(keine)"}
-${praes ? "5 bis 10 Folien, wenig Text pro Folie, Sprechernotizen für die Lehrperson." : art === "dossier" ? "Ein Dossier mit mehreren Teilen: Theorie, Beispiele, Aufgaben, Merksätze. 3 bis 6 Seiten." : art === "postenblatt" ? "Pro Posten ein Abschnitt (Überschrift «Posten 1: …») mit klarem Auftrag und Material." : art === "merkblatt" ? "Eine Seite: das Wichtigste zum Nachschlagen, mit Merksätzen." : "Ein bis zwei Seiten: kurze Einführung, dann 4 bis 8 abwechslungsreiche Aufgaben mit Schreiblinien."}
-Antworte nur mit JSON nach diesem Muster (Abschnitt-Typen nach Bedarf):
-${praes ? SCHEMA_PRAES : SCHEMA_DOK}`;
-  const r = await frage(prompt, { tier: art === "dossier" ? "complex" : "default" });
-  const mid = neueId();
-  await speichern("material", mid, { lektionId: id, klasseId: l.klasseId, art, titel, wunsch, inhalt: r, erstellt: Date.now() });
-  ui.offen = mid;
-  toast("Material erstellt.");
-}); };
+  if (!(l.phasen || []).length) return toast("Zuerst im Tab «Planung» den Ablauf erstellen.");
+  const wunsch = $("#alles-wunsch")?.value.trim() || "";
+  const auftraege = [];
+  if ($("#alles-prae")?.checked) auftraege.push(["praeparation", "Präparation: " + (l.titel || "Lektion")]);
+  if ($("#alles-meth")?.checked) auftraege.push(["methoden", "Methoden: " + (l.titel || "Lektion")]);
+  if ($("#alles-mat")?.checked) {
+    const da = liste("material", m => m.lektionId === id).map(m => m.titel);
+    for (const v of l.materialVorschlaege || []) if (!da.includes(v.titel)) auftraege.push([MATERIALARTEN[v.art] ? v.art : "arbeitsblatt", v.titel, v.zweck || ""]);
+  }
+  if (!auftraege.length) return toast("Bitte mindestens etwas ankreuzen.");
+  return beschaeftigt("alles", async () => {
+    const fehler = []; let ok = 0;
+    for (const [n, [art, titel, zusatz]] of auftraege.entries()) {
+      ui.allesStatus = `${n + 1} von ${auftraege.length}: ${MATERIALARTEN[art]} …`; render();
+      try { await erstelleMaterial(id, art, titel, [wunsch, zusatz].filter(Boolean).join(". ")); ok++; }
+      catch (e) { fehler.push(`${titel}: ${fehlerText(e)}`); }
+    }
+    ui.allesStatus = "";
+    if (fehler.length) toast(`${ok} von ${auftraege.length} erstellt. Nicht geklappt: ${fehler.join(" · ")}`);
+    else toast(`${ok === 1 ? "1 Dokument" : ok + " Dokumente"} erstellt. Unten ansehen, überarbeiten oder bearbeiten.`);
+  });
+};
 aktionen["mat-rev"] = (el) => { const wunsch = $("#rev-" + CSS.escape(el.dataset.id)).value.trim(); if (!wunsch) return toast("Bitte beschreiben, was geändert werden soll."); return beschaeftigt("rev" + el.dataset.id, async () => {
   const m = S.material[el.dataset.id], l = S.lektionen[m.lektionId];
   const r = await frage(`Überarbeite dieses Unterrichtsmaterial (${MATERIALARTEN[m.art]}). ${REGELN}
@@ -186,7 +251,7 @@ ${materialKontext(l)}
 Bisheriges Material (JSON):
 ${JSON.stringify(m.inhalt)}
 Antworte nur mit dem vollständigen überarbeiteten JSON im gleichen Aufbau.`);
-  await speichern("material", el.dataset.id, { ...S.material[el.dataset.id], inhalt: r, ueberarbeitet: Date.now() });
+  await speichern("material", el.dataset.id, { ...S.material[el.dataset.id], inhalt: r, vorher: m.inhalt, ueberarbeitet: Date.now(), geaendertInhalt: Date.now() });
   toast("Überarbeitet.");
 }); };
 aktionen["mat-loesung"] = (el) => beschaeftigt("loe" + el.dataset.id, async () => {
@@ -338,7 +403,7 @@ function pruefeFrage(f) {
 }
 aktionen["pak-ki"] = () => beschaeftigt("pak", async () => {
   const id = location.hash.slice(3), l = S.lektionen[id], k = S.klassen[l.klasseId], t = themaVon(l);
-  const ms = liste("material", m => m.lektionId === id && m.inhalt).map(m => `${MATERIALARTEN[m.art]} «${m.titel}»: ${JSON.stringify(m.inhalt).slice(0, 6000)}`);
+  const ms = liste("material", m => m.lektionId === id && m.inhalt && !NUR_LP.has(m.art)).map(m => `${MATERIALARTEN[m.art]} «${m.titel}»: ${JSON.stringify(m.inhalt).slice(0, 6000)}`);
   const r = await frage(`Erstelle Inhalte für eine Lern-App (Lernkarten, Übungsfragen, Sortieraufgabe) aus dem, was in dieser Lektion tatsächlich behandelt wurde. ${REGELN}
 ${klasseText(k)}
 Thema (= Kapitel der App): ${t.titel}
@@ -387,7 +452,8 @@ async function alsDocx(m) {
   const d = await lade("lib/docx.js", "docx");
   const { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, BorderStyle, Header, AlignmentType, ShadingType } = d;
   const i = m.inhalt || {}; const kinder = [];
-  kinder.push(new Paragraph({ children: [new TextRun({ text: "Name: ______________________    Datum: ____________", size: 20 })], spacing: { after: 240 } }));
+  const lp = NUR_LP.has(m.art), quer = m.art === "praeparation";
+  if (!lp) kinder.push(new Paragraph({ children: [new TextRun({ text: "Name: ______________________    Datum: ____________", size: 20 })], spacing: { after: 240 } }));
   kinder.push(new Paragraph({ text: sauber(i.titel || m.titel), heading: HeadingLevel.TITLE }));
   if (i.untertitel) kinder.push(new Paragraph({ children: [new TextRun({ text: sauber(i.untertitel), italics: true, color: "555555" })], spacing: { after: 200 } }));
   let n = 0;
@@ -396,7 +462,7 @@ async function alsDocx(m) {
     if (a.ueberschrift && a.typ !== "aufgabe") kinder.push(new Paragraph({ text: sauber(a.ueberschrift), heading: HeadingLevel.HEADING_2, spacing: { before: 240 } }));
     if (a.typ === "merke") kinder.push(new Paragraph({ children: [new TextRun({ text: "Merke: ", bold: true }), new TextRun(sauber(a.text))], border: ["top", "bottom", "left", "right"].reduce((o, s) => (o[s] = { style: BorderStyle.SINGLE, size: 12, color: "111111", space: 6 }, o), {}), shading: { type: ShadingType.CLEAR, color: "auto", fill: "FFF7B3" }, spacing: { before: 200, after: 200 } }));
     else if (a.typ === "liste") for (const p of a.punkte || []) kinder.push(new Paragraph({ text: sauber(p), bullet: { level: 0 } }));
-    else if (a.typ === "tabelle") kinder.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length).map((z, zi) => new TableRow({ children: z.map(c => new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: sauber(c), bold: zi === 0 && !!(a.kopf || []).length })] })], shading: zi === 0 && (a.kopf || []).length ? { type: ShadingType.CLEAR, color: "auto", fill: "E6E6E2" } : undefined })) })) }));
+    else if (a.typ === "tabelle") kinder.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length).map((z, zi) => new TableRow({ children: z.map(c => new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: sauber(c), bold: zi === 0 && !!(a.kopf || []).length, size: quer ? 18 : 22 })] })], shading: zi === 0 && (a.kopf || []).length ? { type: ShadingType.CLEAR, color: "auto", fill: "E6E6E2" } : undefined })) })) }));
     else if (a.typ === "aufgabe") {
       n++;
       kinder.push(new Paragraph({ children: [new TextRun({ text: `Aufgabe ${n}${a.punkte ? ` (${a.punkte} P.)` : ""}: `, bold: true }), new TextRun(sauber(a.text))], spacing: { before: 280, after: 80 } }));
@@ -407,7 +473,7 @@ async function alsDocx(m) {
   }
   const doc = new Document({
     styles: { default: { document: { run: { font: "Arial", size: 22 } } } },
-    sections: [{ headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: kopf(m), size: 16, color: "777777" })] })] }) }, children: kinder }]
+    sections: [{ properties: quer ? { page: { size: { orientation: d.PageOrientation.LANDSCAPE, width: 11906, height: 16838 }, margin: { top: 850, bottom: 850, left: 850, right: 850 } } } : {}, headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: kopf(m), size: 16, color: "777777" })] })] }) }, children: kinder }]
   });
   return Packer.toBlob(doc);
 }
@@ -432,7 +498,7 @@ const pdfText = (s) => sauber(s).replace(/[→⇒]/g, "->").replace(/[←]/g, "<
 async function alsPdf(m) {
   const J = await lade("lib/jspdf.js", "jspdf");
   const praes = m.art === "praesentation", i = m.inhalt || {};
-  const doc = new J.jsPDF({ orientation: praes ? "landscape" : "portrait", unit: "mm", format: "a4" });
+  const doc = new J.jsPDF({ orientation: praes || m.art === "praeparation" ? "landscape" : "portrait", unit: "mm", format: "a4" });
   const B = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), R = 18;
   let y = R;
   const platz = (h) => { if (y + h > H - R) { doc.addPage(); y = R; } };
@@ -441,13 +507,32 @@ async function alsPdf(m) {
     for (const z of doc.splitTextToSize(pdfText(text), B - 2 * R - einzug)) { platz(size * 0.45); doc.text(z, R + einzug, y); y += size * 0.45; }
     y += abstand;
   };
+  // Tabelle mit Rahmen; Zeilen brechen um, eine Zeile wird nicht über zwei Seiten geteilt
+  const tabelle = (a) => {
+    const zeilen = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); if (!zeilen.length) return;
+    const n = Math.max(...zeilen.map(z => z.length)), breite = B - 2 * R, fs = n > 4 ? 8.5 : 10, lh = fs * 0.42;
+    const gew = Array.from({ length: n }, (_, c) => Math.min(60, Math.max(13, ...zeilen.map(z => pdfText(z[c] || "").length))));
+    const sum = gew.reduce((s, g) => s + g, 0), w = gew.map(g => breite * g / sum);
+    y += 1;
+    zeilen.forEach((z, zi) => {
+      const kopfZ = zi === 0 && (a.kopf || []).length;
+      doc.setFont("helvetica", kopfZ ? "bold" : "normal"); doc.setFontSize(fs);
+      const teile = w.map((cw, c) => doc.splitTextToSize(pdfText(z[c] || ""), cw - 3));
+      const h = Math.max(...teile.map(t => t.length)) * lh + 3;
+      platz(h);
+      let x = R;
+      teile.forEach((t, c) => { if (kopfZ) { doc.setFillColor(230, 230, 226); doc.rect(x, y, w[c], h, "F"); } doc.setDrawColor(150); doc.rect(x, y, w[c], h); doc.text(t, x + 1.5, y + lh + 0.8); x += w[c]; });
+      y += h;
+    });
+    y += 9;
+  };
   if (praes) {
     const folien = [{ titel: i.titel || m.titel, punkte: i.untertitel ? [i.untertitel] : [] }, ...(i.folien || [])];
     folien.forEach((f, n) => { if (n) doc.addPage(); y = 30; doc.setFillColor(255, 230, 0); doc.rect(R, 22, 30, 2, "F"); absatz(f.titel, { size: n ? 24 : 32, bold: true, abstand: 8 }); for (const p of f.punkte || []) absatz("•  " + p, { size: 18, abstand: 4 }); doc.setFontSize(9); doc.setTextColor(120); doc.text(pdfText(kopf(m)), R, H - 8); doc.setTextColor(0); });
     return doc.output("blob");
   }
   doc.setFontSize(8); doc.setTextColor(120); doc.text(pdfText(kopf(m)), B - R, 10, { align: "right" }); doc.setTextColor(0);
-  absatz("Name: ______________________    Datum: ____________", { size: 10, abstand: 6 });
+  if (!NUR_LP.has(m.art)) absatz("Name: ______________________    Datum: ____________", { size: 10, abstand: 6 });
   absatz(i.titel || m.titel, { size: 20, bold: true, abstand: 2 });
   if (i.untertitel) absatz(i.untertitel, { size: 12, abstand: 4 });
   let n = 0;
@@ -455,7 +540,7 @@ async function alsPdf(m) {
     if (a.ueberschrift && a.typ !== "aufgabe") { y += 2; absatz(a.ueberschrift, { size: 14, bold: true }); }
     if (a.typ === "merke") { const z = doc.splitTextToSize(pdfText("Merke: " + a.text), B - 2 * R - 8); const h = z.length * 5 + 6; platz(h); doc.setFillColor(255, 247, 179); doc.setDrawColor(17); doc.rect(R, y - 4, B - 2 * R, h, "FD"); doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text(z, R + 4, y + 1); y += h + 2; }
     else if (a.typ === "liste") for (const p of a.punkte || []) absatz("•  " + p, { einzug: 3, abstand: 1 });
-    else if (a.typ === "tabelle") for (const [zi, z] of [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length).entries()) absatz(z.join("  |  "), { bold: zi === 0 && !!(a.kopf || []).length, abstand: 1 });
+    else if (a.typ === "tabelle") tabelle(a);
     else if (a.typ === "aufgabe") {
       n++; y += 2; absatz(`Aufgabe ${n}${a.punkte ? ` (${a.punkte} P.)` : ""}: ${a.text}`, { bold: false });
       for (const o of a.optionen || []) absatz("[ ]  " + o, { einzug: 4, abstand: 1 });
