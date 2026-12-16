@@ -24,7 +24,7 @@ https://claude.ai/artifact/Cuqo7FyJoG79q1PDTy5g4r – Quellcode in `planungs-app
 
 ## Verbundene Lern-App
 
-Verbunden ist nur das Lern-App-Gerüst `alexanderweng-prog/Lernapp-Geruest` (`config/apps.json` → `lernapp`).
+Verbunden ist nur das Lern-App-Gerüst `alexanderweng-prog/Lernapp-Geruest`, online unter https://alexanderweng-prog.github.io/Lernapp-Geruest/ (`config/apps.json` → `lernapp`).
 Die MuI-App (Klasse-Wartmann) und die Sporttheorie-App bestehen weiter, sind aber nicht verbunden: Planungs-App und Workflow ändern sie nicht.
 
 ## Wer darf Inhalte ändern?
@@ -89,5 +89,5 @@ Geprüft wird mit `pruefeMaterial()` aus `gemeinsam.js` der App, also mit densel
 1. **OneNote** ist über die Microsoft-365-Anbindung nicht beschreibbar. Claude legt die Dateien in OneDrive ab und gibt dir pro Lektion einen Textblock mit Links zum Einfügen in OneNote.
 2. **Konto:** Die Microsoft-365-Anbindung ist zurzeit mit einem *privaten* Microsoft-Konto verbunden. Für das Schulkonto neu verbinden (Schul-IT: erlaubt? Link-Freigabe an Schüler/innen erlaubt?).
 3. **Freigabe an die Klasse** (Link, nur Ansehen) setzt du selbst in OneDrive; die Anbindung kann keine Freigaben setzen. Am einfachsten einmal pro Fach-Ordner.
-4. **Gerüst online stellen:** noch mit keinem Hoster verbunden.
+4. **Gerüst online:** https://alexanderweng-prog.github.io/Lernapp-Geruest/ (GitHub Pages, aktualisiert sich bei jedem Push auf main).
 5. **Gedächtnis** steckt in diesem Repo (Jahresplanung, Lektionsdateien, `erfahrungen.md`). Eine neue Claude-Sitzung weiss nur, was hier gespeichert ist. Darum wird nach jeder Phase gepusht.

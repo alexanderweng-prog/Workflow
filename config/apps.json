@@ -9,7 +9,8 @@
     "repo": "alexanderweng-prog/Lernapp-Geruest",
     "branch": "main",
     "beschreibung": "Lern-App-Gerüst (Aufbau der MuI-Lernapp, ohne Thema). Einzige mit Planungs-App und Workflow verbundene Lern-App.",
-    "veroeffentlichung": "noch nicht online (kein Hoster verbunden)"
+    "veroeffentlichung": "GitHub Pages baut automatisch aus main (1–2 Minuten): https://alexanderweng-prog.github.io/Lernapp-Geruest/",
+    "url": "https://alexanderweng-prog.github.io/Lernapp-Geruest/"
   },
   "nicht_verbunden": {
     "hinweis": "Diese Apps bestehen weiter, der Workflow ändert sie nicht.",
