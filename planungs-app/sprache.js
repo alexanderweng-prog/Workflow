@@ -186,6 +186,8 @@ function kontext() {
   let kid = r === "k" ? id : r === "l" ? S.lektionen[id]?.klasseId : "";
   if (kid && S.klassen[kid]) {
     teile.push(`Themen von ${klassenName(S.klassen[kid])} (id | Titel | LP21):\n${liste("themen", t => t.klasseId === kid).map(t => `${t.id} | ${t.titel} | ${t.lp21 || ""}`).join("\n") || "(keine)"}`);
+    const fp = window.__TH?.freiePlaetze(kid, [heute(), S.klassen[kid].start || ""].sort().at(-1));
+    if (fp) teile.push(`Freie Plätze für neue Themen ab heute (Lektionen à 45′): ohne Thema ${fp.n.ohne}, Puffer ${fp.n.puffer}, freie Termine ${fp.n.termin}.`);
     teile.push(`Prüfungen: ${liste("pruefungen", p => p.klasseId === kid).map(p => `${p.titel} am ${p.datum}`).join("; ") || "keine"}`);
     teile.push(`Lektionen von ${klassenName(S.klassen[kid])}:\n${lektionenVon(kid).map(lektionZeile).join("\n") || "(keine)"}`);
   }
@@ -208,6 +210,8 @@ So arbeitest du:
 - Ordne jede Aussage dem richtigen Objekt zu (Klasse, Thema, Lektion). Nutze die ids aus dem Kontext. Erfinde nie ids.
 - Fehlt eine nötige Angabe oder ist etwas mehrdeutig (welche Lektion? wie viele Minuten? welche Klasse?), stelle eine kurze Rückfrage. Höchstens zwei Fragen auf einmal. Was schon klar ist, darfst du bereits vorschlagen.
 - Nötig sind: neue Klasse → Fach und Klasse; neue Lektion → Klasse und Datum; Phase → Bezeichnung, Minuten, Sozialform; Nachbesprechung einer Phase → Bewertung (+, ~ oder −) und was beobachtet wurde; Erfahrung → Bereich und Text. Optionale Felder nicht erfragen.
+- Wählt die Lehrperson ein neues Thema, frage nach, wie viele Lektionen es braucht, und nenne einen begründeten Vorschlag (z. B. «Ich würde 6 Lektionen rechnen, weil …»). Frage auch, ab wann, wenn es nicht klar ist (sonst ab heute). Erst mit der Zahl schlägst du «thema_neu» mit «lektionen» vor. Verfügbar sind höchstens die freien Plätze aus dem Kontext.
+- Bevor du «lektion_loeschen» vorschlägst, nenne Datum und Titel der Lektion, damit die Lehrperson die richtige erkennt. Statt löschen kann auch der Status «ausfall» passen; frage nach, wenn unklar.
 - Bei einer Nachbesprechung gehe die Phasen der Lektion durch: Fehlen Angaben zu einer Phase, frage gezielt danach (z. B. «Wie lange dauerte die Sicherung?»). Frage am Schluss nach erreichten Zielen und Offenem.
 - Wenn die Lehrperson etwas nur erzählt, ohne dass klar ist, ob es gespeichert werden soll, schlage es trotzdem vor: Sie bestätigt ohnehin vor dem Speichern.
 - Bei «phasen_setzen» gib immer ALLE Phasen der Lektion in der gewünschten Reihenfolge an, auch unveränderte. Die Summe der Minuten soll zur Lektionsdauer passen; wenn nicht, weise darauf hin.
@@ -218,7 +222,9 @@ So arbeitest du:
 Mögliche Änderungen («aenderungen»), nur diese Felder:
 {"op":"klasse_neu","fach":"","klasse":"","schuljahr":"","start":"JJJJ-MM-TT","ende":"JJJJ-MM-TT","ferien":"TT.MM.JJJJ-TT.MM.JJJJ Name, eine pro Zeile","tage":[{"tag":1,"dauer":45}],"notiz":""}   (tag: 1=Mo … 5=Fr; dauer 45 oder 90)
 {"op":"klasse_setzen","klasseId":"","felder":{"fach":"","klasse":"","schuljahr":"","start":"","ende":"","ferien":"","notiz":"","tage":[{"tag":1,"dauer":45}]}}
-{"op":"thema_neu","klasseId":"","titel":"","lp21":""}
+{"op":"thema_neu","klasseId":"","titel":"","lp21":"","lektionen":6,"ab":"JJJJ-MM-TT"}   (lektionen à 45′, Doppellektion = 2; die App teilt dem Thema ab «ab» freie Lektionen, Puffer-Lektionen und freie Termine zu)
+{"op":"thema_verteilen","themaId":"","lektionen":2,"ab":"JJJJ-MM-TT"}   (zusätzliche Lektionen für ein bestehendes Thema)
+{"op":"lektion_loeschen","lektionId":""}   (löscht die Lektion samt Material; nur wenn die Lehrperson es ausdrücklich will)
 {"op":"thema_setzen","themaId":"","felder":{"titel":"","lp21":""}}
 {"op":"pruefung_neu","klasseId":"","titel":"","datum":"JJJJ-MM-TT"}
 {"op":"lektion_neu","klasseId":"","datum":"JJJJ-MM-TT","dauer":45,"titel":"","themaId":""}
@@ -272,7 +278,18 @@ function pruefe(a) {
   }
   if (op === "thema_neu") {
     const k = S.klassen[a.klasseId]; if (!k) throw "Thema ohne gültige Klasse"; const titel = txt(a.titel, 120); if (!titel) throw "Thema ohne Titel";
-    return { op, daten: { klasseId: a.klasseId, titel, lp21: txt(a.lp21, 200) || "" }, text: `${klassenName(k)}: neues Thema «${titel}»${a.lp21 ? " (LP21 " + txt(a.lp21, 60) + ")" : ""}` };
+    const n = Math.min(100, zahl(a.lektionen) || 0), ab = istDatum(a.ab) ? a.ab : [heute(), k.start || ""].sort().at(-1);
+    return { op, daten: { klasseId: a.klasseId, titel, lp21: txt(a.lp21, 200) || "", geplant: n }, n, ab, text: `${klassenName(k)}: neues Thema «${titel}»${a.lp21 ? " (LP21 " + txt(a.lp21, 60) + ")" : ""}${n ? `, ${n} Lektionen ab ${fmtLang(ab)} zuteilen` : ""}` };
+  }
+  if (op === "thema_verteilen") {
+    const t = S.themen[a.themaId]; if (!t) throw "unbekanntes Thema"; const n = Math.min(100, zahl(a.lektionen) || 0); if (!n) throw "Thema verteilen ohne Anzahl Lektionen";
+    const ab = istDatum(a.ab) ? a.ab : [heute(), S.klassen[t.klasseId]?.start || ""].sort().at(-1);
+    return { op, id: a.themaId, n, ab, text: `Thema «${t.titel}»: ${n} weitere Lektionen ab ${fmtLang(ab)} zuteilen` };
+  }
+  if (op === "lektion_loeschen") {
+    const l = S.lektionen[a.lektionId]; if (!l) throw "unbekannte Lektion";
+    const nm = liste("material", m => m.lektionId === a.lektionId).length;
+    return { op, id: a.lektionId, text: `Lektion löschen: ${lektionName(a.lektionId)}${nm ? ` (mit ${nm === 1 ? "1 Material" : nm + " Materialien"})` : ""}` };
   }
   if (op === "thema_setzen") {
     const t = S.themen[a.themaId]; if (!t) throw "unbekanntes Thema";
@@ -371,7 +388,26 @@ async function uebernehmen() {
     try {
       if (x.op === "klasse_neu") { const farben = ["#ffe600", "#8fd3ff", "#ffb3a7", "#b8e986", "#d7b8ff", "#ffd59e"]; ziel = "k-" + await neu("klassen", { tage: [], ...x.daten, farbe: farben[Object.keys(S.klassen).length % farben.length] }); }
       else if (x.op === "klasse_setzen") { merke("klassen", x.id); await speichern("klassen", x.id, { ...S.klassen[x.id], ...x.felder }); }
-      else if (x.op === "thema_neu") { const n = liste("themen", t => t.klasseId === x.daten.klasseId).length; await neu("themen", { ...x.daten, reihe: n + 1, kapitelId: P.slug(x.daten.titel) }); }
+      else if (x.op === "thema_neu" || x.op === "thema_verteilen") {
+        const kid = x.op === "thema_neu" ? x.daten.klasseId : S.themen[x.id].klasseId;
+        let tid = x.id;
+        if (x.op === "thema_neu") { const n = liste("themen", t => t.klasseId === kid).length; tid = await neu("themen", { ...x.daten, reihe: n + 1, kapitelId: P.slug(x.daten.titel) }); }
+        else { merke("themen", tid); await speichern("themen", tid, { ...S.themen[tid], geplant: (S.themen[tid].geplant || 0) + x.n }); }
+        if (x.n && window.__TH) {
+          const vorher = new Set(lektionenVon(kid).map(l => l.id)); for (const id of vorher) merke("lektionen", id);
+          const r = await window.__TH.verteilen(kid, tid, x.n, x.ab);
+          for (const id of r.ids) if (!vorher.has(id)) merke("lektionen", id), undo.find(u => u.koll === "lektionen" && u.id === id).vorher = null;
+          try { await window.__TH.zieleSchreiben(tid, r.ids); } catch {}
+          if (r.fehlen) fehler.push(`«${S.themen[tid].titel}»: ${r.fehlen} Lektionen fehlen, keine freien Termine mehr`);
+        }
+      }
+      else if (x.op === "lektion_loeschen") {
+        merke("lektionen", x.id); for (const m of liste("material", m => m.lektionId === x.id)) merke("material", m.id);
+        for (const p of liste("pakete", p => p.lektionId === x.id && (p.status === "entwurf" || p.status === "verworfen"))) merke("pakete", p.id);
+        const kidL = S.lektionen[x.id].klasseId;
+        await window.__TH.lektionLoeschen(x.id);
+        if (P.route().r === "l" && P.route().id === x.id) ziel = "k-" + kidL;
+      }
       else if (x.op === "thema_setzen") { merke("themen", x.id); await speichern("themen", x.id, { ...S.themen[x.id], ...x.felder }); }
       else if (x.op === "pruefung_neu") await neu("pruefungen", x.daten);
       else if (x.op === "lektion_neu") ziel = "l-" + await neu("lektionen", x.daten);

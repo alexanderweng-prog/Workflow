@@ -35,57 +35,7 @@ function klasseText(k) { return `Fach: ${k.fach}, Klasse: ${k.klasse}, Schuljahr
 function themenVon(kid) { return liste("themen", t => t.klasseId === kid).sort((a, b) => (a.reihe || 0) - (b.reihe || 0)); }
 function phasenText(l) { return (l.phasen || []).map((p, i) => `${i + 1}. ${p.phase} (${p.minuten}′, ${p.sozialform}, ${p.methode}): ${p.inhalt}${p.material ? " – Material: " + p.material : ""}`).join("\n") || "(kein Ablauf erfasst)"; }
 
-// Jahresplanung
-aktionen["jp-ki"] = () => { const eingabe = { jpThemen: $("#jp-themen").value, jpPruef: $("#jp-pruef").value, jpWunsch: $("#jp-wunsch").value }; return beschaeftigt("jp", async () => {
-  const id = location.hash.slice(3);
-  const k = { ...S.klassen[id], ...eingabe };
-  await speichern("klassen", id, k);
-  const slots = termine(k);
-  if (!slots.filter(s => !s.ausfall).length) throw new Error("Keine Termine: Schuljahr und Wochentage unter «Einstellungen» eintragen.");
-  if (!k.jpThemen.trim()) throw new Error("Bitte Themen eintragen.");
-  const prompt = `Du erstellst eine Jahresplanung für eine Lehrperson. ${REGELN}
-
-${klasseText(k)}
-Themen (Reihenfolge der Lehrperson):
-${k.jpThemen}
-Prüfungen: ${k.jpPruef || "(keine Angabe)"}
-Wünsche: ${k.jpWunsch || "(keine)"}
-Erfahrungen der Lehrperson:
-${erfahrungenText(id)}
-
-Verfügbare Lektionen (Index i, Datum, Dauer in Minuten; «Ausfall» = keine Lektion):
-${slots.map((s, i) => `${i}; ${s.datum}; ${s.dauer}${s.ausfall ? "; Ausfall: " + s.ausfall : ""}`).join("\n")}
-
-Aufgabe:
-- Lege die Themen fest. Jedes Thema bekommt eine kapitelId: nur Kleinbuchstaben, Ziffern und Bindestriche, nach dem Inhalt benannt (z. B. «phishing», «ausdauer»), nie nach Datum oder Nummer.
-- Verteile alle Lektionen ohne Ausfall auf die Themen, mit einem kurzen Ziel pro Lektion. Plane etwa jede sechste Lektion als Puffer oder Repetition (kapitelId des laufenden Themas, Ziel «Puffer/Repetition»).
-- Setze die Prüfungen auf passende Lektionen (Index) und nenne ihre Themen.
-- Doppellektionen (90) bekommen entsprechend mehr Inhalt.
-
-Antworte nur mit JSON:
-{"themen":[{"kapitelId":"...","titel":"...","lp21":"...","lektionen":0}],
- "plan":[{"i":0,"kapitelId":"...","ziel":"..."}],
- "pruefungen":[{"titel":"...","i":0,"themen":["kapitelId"]}],
- "hinweise":"kurzer Hinweis an die Lehrperson, z. B. wenn die Zeit knapp ist"}`;
-  const r = await frage(prompt, { tier: "complex" });
-  const themen = new Map();
-  let reihe = 0;
-  for (const t of r.themen || []) { const tid = neueId(); const kap = P.slug(t.kapitelId || t.titel); themen.set(t.kapitelId, tid); await speichern("themen", tid, { klasseId: id, titel: t.titel, kapitelId: kap, lp21: t.lp21 || "", reihe: ++reihe, geplant: t.lektionen || 0 }); }
-  const plan = new Map((r.plan || []).map(p => [p.i, p]));
-  let nr = 0;
-  for (let i = 0; i < slots.length; i++) {
-    const s = slots[i]; if (s.ausfall) continue;
-    const p = plan.get(i) || {};
-    await speichern("lektionen", neueId(), { klasseId: id, datum: s.datum, dauer: s.dauer, nr: ++nr, themaId: themen.get(p.kapitelId) || "", ziel: p.ziel || "", status: "geplant", erstellt: Date.now() });
-  }
-  for (const p of r.pruefungen || []) {
-    const s = slots[p.i]; if (!s) continue;
-    await speichern("pruefungen", neueId(), { klasseId: id, titel: p.titel, datum: s.datum, themen: (p.themen || []).map(x => themen.get(x)).filter(Boolean), status: "geplant" });
-  }
-  if (r.hinweise) setTimeout(() => P.dialog(`<h2>Hinweis von Claude</h2><p>${esc(r.hinweise)}</p>`, null), 50);
-  toast(`${nr} Lektionen und ${themen.size} Themen geplant.`);
-}); };
-
+// Jahresplanung: siehe themen.js (Lektionen pro Thema, feste Zuteilung)
 // Lektion planen
 aktionen["plan-ki"] = () => beschaeftigt("plan", async () => {
   const id = location.hash.slice(3), l = S.lektionen[id], k = S.klassen[l.klasseId], t = themaVon(l);
@@ -553,7 +503,7 @@ async function alsPdf(m) {
   return doc.output("blob");
 }
 async function datei(m, f) { if (f === "docx") return alsDocx(m); if (f === "pptx") return alsPptx(m); return alsPdf(m); }
-window.__K = { datei, dateiname, erstelleMaterial, jsonAus, REGELN, erfahrungenText, klasseText };
+window.__K = { datei, dateiname, erstelleMaterial, jsonAus, REGELN, erfahrungenText, klasseText, frage, beschaeftigt };
 
 // ---------- OneDrive ----------
 const SERVER = "Microsoft 365";

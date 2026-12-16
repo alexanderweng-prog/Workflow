@@ -257,8 +257,7 @@ function klassePlan(id) {
         <textarea id="jp-pruef" rows="3" placeholder="z. B. eine Prüfung vor den Herbstferien zu Internet und Bewertungen, eine im Januar zu KI">${esc(k.jpPruef || "")}</textarea></div>
       <div class="feld"><label for="jp-wunsch">Weitere Wünsche (Projektwochen, Schwerpunkte, Klasse)</label>
         <textarea id="jp-wunsch" rows="2">${esc(k.jpWunsch || "")}</textarea></div>
-      <div class="reihe"><button class="pri" data-a="jp-ki" ${ui.busy.jp ? "disabled" : ""}>${ui.busy.jp ? '<span class="lade"></span> Claude plant …' : "Mit Claude planen"}</button>
-      <button data-a="jp-leer">Nur Termine anlegen</button></div>
+      ${window.__TH ? window.__TH.jpSchritt(k, id) : ""}
     </div>`;
   const nachKw = new Map();
   for (const l of ls) { const key = l.datum ? `${alsDatum(l.datum).getFullYear()}-${pad(kw(l.datum))}` : "ohne"; if (!nachKw.has(key)) nachKw.set(key, []); nachKw.get(key).push(l); }
@@ -290,7 +289,7 @@ function klasseThemen(id) {
       <td><input data-b="themen|${esc(t.id)}|kapitelId" value="${esc(t.kapitelId)}" aria-label="Kapitel-id" pattern="[a-z0-9-]+"></td>
       <td><input data-b="themen|${esc(t.id)}|lp21" value="${esc(t.lp21 || "")}" aria-label="LP 21"></td>
       <td>${g} / ${n.length}</td><td>${t.bereich === "repetition" ? '<span class="chip">Repetition</span>' : '<span class="chip">aktuell</span>'}</td>
-      <td><button class="klein ghost" data-a="thema-weg" data-id="${esc(t.id)}" aria-label="Thema löschen">✕</button></td></tr>`; }).join("")}
+      <td><div class="reihe" style="flex-wrap:nowrap"><button class="klein" data-a="thema-verteilen" data-id="${esc(t.id)}">Lektionen verteilen</button><button class="klein ghost" data-a="thema-weg" data-id="${esc(t.id)}" aria-label="Thema löschen">✕</button></div></td></tr>`; }).join("")}
     </tbody></table>` : `<p class="mut">Noch keine Themen.</p>`}
   </section>
   <section style="margin-top:28px">
@@ -330,7 +329,7 @@ function klasseEinstellungen(id) {
       <p class="mut klein-t">Verbunden ist nur das Lern-App-Gerüst (<code>${esc(LERNAPP)}</code>). Die MuI- und die Sporttheorie-App sind nicht verbunden und bleiben unverändert.</p></div>
     <div class="feld"><label for="k-notiz">Notizen zur Klasse (ohne Namen von Schüler/innen)</label><textarea id="k-notiz" data-b="klassen|${esc(id)}|notiz">${esc(k.notiz || "")}</textarea></div>
   </div></div>
-  <div class="reihe" style="margin-top:16px"><button data-a="termine-neu">Termine neu berechnen</button><button class="ghost" data-a="klasse-weg">Klasse löschen</button></div>`;
+  <div class="reihe" style="margin-top:16px"><button data-a="termine-neu">Termine neu berechnen</button><button class="ghost" data-a="lektionen-alle-weg">Lektionen löschen …</button><button class="ghost" data-a="klasse-weg">Klasse löschen</button></div>`;
 }
 
 // ---------- Ansicht: Lektion ----------
@@ -346,7 +345,7 @@ function ansichtLektion(id) {
   const ls = lektionenVon(l.klasseId), i = ls.findIndex(x => x.id === id);
   return `<p class="klein-t"><a href="#k-${esc(l.klasseId)}">← ${esc(klassenName(k))}</a></p>
   <div class="reihe zwischen"><h1>${esc(l.titel || t?.titel || "Lektion")}</h1>
-    <div class="reihe">${i > 0 ? `<a class="btn klein" href="#l-${esc(ls[i - 1].id)}" aria-label="Vorherige Lektion">←</a>` : ""}${i < ls.length - 1 ? `<a class="btn klein" href="#l-${esc(ls[i + 1].id)}" aria-label="Nächste Lektion">→</a>` : ""}</div></div>
+    <div class="reihe">${i > 0 ? `<a class="btn klein" href="#l-${esc(ls[i - 1].id)}" aria-label="Vorherige Lektion">←</a>` : ""}${i < ls.length - 1 ? `<a class="btn klein" href="#l-${esc(ls[i + 1].id)}" aria-label="Nächste Lektion">→</a>` : ""}<button class="klein ghost" data-a="lektion-weg" aria-label="Lektion löschen" title="Lektion löschen">🗑 Löschen</button></div></div>
   <div class="reihe" style="margin-bottom:6px">
     <input type="date" data-b="lektionen|${esc(id)}|datum" value="${esc(l.datum || "")}" style="width:auto" aria-label="Datum">
     <select data-b="lektionen|${esc(id)}|dauer" style="width:auto" aria-label="Dauer"><option value="45" ${+l.dauer !== 90 ? "selected" : ""}>45′</option><option value="90" ${+l.dauer === 90 ? "selected" : ""}>90′</option></select>

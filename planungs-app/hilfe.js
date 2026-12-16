@@ -10,7 +10,7 @@ const KAPITEL = [
 <ol>
 <li><strong>Klasse anlegen:</strong> Übersicht → ${K("+ Klasse / Fach")}. Pro Kombination aus Fach und Klasse ein Eintrag, z. B. «MuI 7a» und «Sport 7a».</li>
 <li><strong>Einstellungen der Klasse:</strong> erster und letzter Schultag, Lektionen pro Wochentag, Ferien. Ohne diese Angaben kann die App keine Termine berechnen.</li>
-<li><strong>Jahresplanung:</strong> Themen, Prüfungen und Wünsche eintragen, dann ${K("Jahresplanung erstellen")}.</li>
+<li><strong>Jahresplanung:</strong> Themen, Prüfungen und Wünsche eintragen, ${K("Weiter: Lektionen pro Thema")}, Claudes Vorschlag anpassen, dann ${K("Jahresplanung erstellen")}.</li>
 <li><strong>Lektion planen:</strong> Lektion anklicken → Tab «1 Planung» → ${K("Neu planen mit Claude")} oder von Hand.</li>
 <li><strong>Material:</strong> Tab «2 Material» → ${K("Alles erstellen")}: Unterlagen, Präparation und Methodenerklärung.</li>
 <li><strong>Nach der Lektion:</strong> Tab «3 Nachbesprechung» → Gespräch mit Claude → ${K("Zusammenfassen und Planung anpassen")}.</li>
@@ -25,21 +25,31 @@ const KAPITEL = [
 <li><strong>Termine neu berechnen:</strong> nach einer Änderung von Wochentagen oder Ferien. Lektionen mit Inhalt werden verschoben, nicht gelöscht; was nicht mehr Platz hat, wird «fällt aus».</li>
 <li><strong>Notizen zur Klasse:</strong> was Claude beim Planen wissen soll (z. B. «braucht viel Bewegung am Morgen»). Keine Namen von Schülerinnen und Schülern.</li>
 <li><strong>Lern-App verwenden:</strong> ist das Häkchen gesetzt, entstehen für die Klasse Pakete für das Lern-App-Gerüst.</li>
+<li><strong>Lektionen löschen …</strong> (Einstellungen der Klasse): nur die noch nicht gehaltenen oder alle Lektionen, auf Wunsch auch Themen und Prüfungen. Material dieser Lektionen wird mitgelöscht.</li>
 <li><strong>Klasse löschen</strong> löscht auch alle Lektionen, Themen, Prüfungen und Materialien der Klasse.</li>
 </ul>`],
   ["jahresplanung", "Jahresplanung", `
-<p>Tab «Jahresplanung» in der Klasse.</p>
+<p>Tab «Jahresplanung» in der Klasse, solange die Klasse noch keine Lektionen hat.</p>
+<ol>
+<li>Trage die <strong>Themen</strong> in der gewünschten Reihenfolge ein (mit Lehrmittel oder Kapitel), die <strong>Prüfungen</strong> (Anzahl, ungefähre Termine, Themen) und <strong>weitere Wünsche</strong>.</li>
+<li>${K("Weiter: Lektionen pro Thema")}: Claude schätzt für jedes Thema, wie viele Lektionen es braucht, begründet die Zahl und stellt Rückfragen, wo etwas unklar ist (z. B. Lehrmittel, Schwerpunkt).</li>
+<li>Passe die Zahlen in der Tabelle an. Gezählt wird in Lektionen à 45′, eine Doppellektion zählt 2. Die App zeigt, wie viele Lektionen verfügbar sind und wie viele als Puffer bleiben. Reicht die Zeit nicht, ist ${K("Jahresplanung erstellen")} gesperrt, bis du die Zahlen reduzierst. Rückfragen beantwortest du unter «Themen» oder «Weitere Wünsche» und klickst ${K("Nochmals schätzen lassen")}.</li>
+<li>${K("Jahresplanung erstellen")}: Die App verteilt die Themen genau mit deinen Zahlen auf die Termine, in deiner Reihenfolge. Übrige Lektionen werden gleichmässig als «Puffer/Repetition» nach den Themen eingeplant. Claude schreibt ein Ziel pro Lektion und setzt die Prüfungen.</li>
+</ol>
 <ul>
-<li>Trage die <strong>Themen</strong> in der gewünschten Reihenfolge ein (mit Lehrmittel oder Kapitel), die <strong>Prüfungen</strong> (Anzahl, ungefähre Termine, Themen) und <strong>weitere Wünsche</strong> (Projektwochen, Schwerpunkte).</li>
-<li>${K("Jahresplanung erstellen")}: Claude verteilt Themen und Prüfungen auf die Termine und legt für jede Lektion ein Grobziel an.</li>
 <li>${K("Nur Termine anlegen")}: leere Lektionen ohne Claude.</li>
 <li>${K("Als Text kopieren")}: die Planung als Liste, z. B. für ein Dokument.</li>
-<li>Jede Lektion kannst du anklicken und einzeln planen. Status: geplant, gehalten, besprochen, fällt aus.</li>
+<li>Status einer Lektion: geplant, gehalten, besprochen, fällt aus.</li>
+<li>Neu beginnen: Einstellungen der Klasse → ${K("Lektionen löschen …")} mit «Auch Themen und Prüfungen löschen». Danach erscheint die Jahresplanung wieder.</li>
 </ul>`],
   ["themen", "Themen und Prüfungen", `
 <ul>
 <li>Ein <strong>Thema</strong> ist gleichzeitig ein Kapitel der Lern-App. Kapitel entstehen nach Themen, nicht nach Datum.</li>
 <li>Zu jedem Thema kannst du LP21-Kompetenzen notieren.</li>
+<li>${K("+ Thema")} (nach der Jahresplanung): Titel, LP21 und optional, was dazugehört. ${K("Claude fragen")} schlägt vor, wie viele Lektionen das Thema braucht, mit Begründung und allfälliger Rückfrage. Zahl anpassen, Startdatum wählen, ${K("Anlegen und verteilen")}.</li>
+<li>Verteilt wird ab dem Startdatum der Reihe nach auf: Lektionen ohne Thema, dann Puffer-Lektionen (abschaltbar), dann neue Lektionen an freien Terminen. Bereits geplante Lektionen anderer Themen werden <strong>nicht</strong> verschoben. Reicht der Platz nicht, meldet die App, wie viele Lektionen fehlen.</li>
+<li>${K("Lektionen verteilen")} bei einem bestehenden Thema: weitere Lektionen zuteilen, gleich wie oben.</li>
+<li>Auf Wunsch schreibt Claude für die zugeteilten Lektionen Ziele in sinnvoller Abfolge (nur wo noch kein Ziel steht).</li>
 <li>Bei einer <strong>Prüfung</strong> wählst du die geprüften Themen. Nach der Prüfung: ${K("Prüfung geschrieben → Themen in Repetition")}. Die Themen wandern in der Lern-App ins Repetitionskapitel (als Paket, siehe <a href="#hilfe-lernapps">Lern-Apps</a>).</li>
 </ul>`],
   ["planung", "Lektion planen", `
@@ -50,6 +60,7 @@ const KAPITEL = [
 <li><strong>Ablauf:</strong> Phasen mit Minuten, Inhalt/Auftrag, Sozialform, Methode und Material. Mit ${K("+ Phase")} ergänzen, mit ↑ verschieben, mit ✕ löschen. Die App zeigt die Summe der Minuten im Vergleich zur Lektionsdauer.</li>
 <li><strong>${K("3–5 Methoden vorschlagen")}:</strong> Claude schlägt 3–5 Methoden aus dem <a href="#hilfe-methoden">Methodenkatalog</a> mit Begründung und Ablauf vor. ${K("Übernehmen")} setzt eine Methode in eine bestehende oder neue Phase.</li>
 <li>Alles wird automatisch gespeichert, sobald du ein Feld verlässt.</li>
+<li><strong>Lektion löschen:</strong> ${K("🗑 Löschen")} oben rechts in der Lektion. Planung, Nachbesprechung und Material der Lektion werden mitgelöscht; das lässt sich nicht rückgängig machen. Fällt eine Lektion nur aus, setze besser den Status «fällt aus».</li>
 </ul>`],
   ["methoden", "Methodenkatalog", `
 <p>Unter <a href="#einstellungen">Einstellungen</a> → «Methodenkatalog».</p>
@@ -115,7 +126,9 @@ const KAPITEL = [
 <li>Claude weiss, wo du gerade bist. Auf einer Lektion kennt es deren Ablauf und Nachbesprechung, sonst die Klassen und die Lektionen rund um heute.</li>
 <li>Fehlt etwas (welche Lektion, wie viele Minuten, welche Bewertung), fragt Claude nach.</li>
 <li><strong>Nichts wird gespeichert</strong>, bevor du ${K("Übernehmen")} klickst. ${K("Verwerfen")} lässt alles, wie es ist. ${K("Letzte Übernahme rückgängig machen")} stellt den vorherigen Stand her.</li>
-<li>Was geht: Klassen, Themen, Prüfungen, neue Lektionen, Titel, Ziele, Ablauf, Nachbesprechung, Erfahrungen, Material in Auftrag geben. Jahresplanung, «Neu planen» und «Zusammenfassen» laufen über die Knöpfe.</li>
+<li><strong>Neues Thema:</strong> Claude fragt, wie viele Lektionen es braucht, und nennt einen Vorschlag. Nach «Übernehmen» teilt die App die Lektionen zu wie bei ${K("+ Thema")}.</li>
+<li><strong>Lektion löschen</strong> per Sprache: Claude nennt Datum und Titel, bevor es das Löschen vorschlägt. Hier lässt es sich mit «Rückgängig» wiederherstellen.</li>
+<li>Was geht: Klassen, Themen (mit Lektionen), Prüfungen, neue Lektionen und Lektionen löschen, Titel, Ziele, Ablauf, Nachbesprechung, Erfahrungen, Material in Auftrag geben. Jahresplanung, «Neu planen» und «Zusammenfassen» laufen über die Knöpfe.</li>
 <li><strong>Vorlesen:</strong> abschaltbar, 🔇 stoppt. Am iPhone mit der Stimme des Geräts; bleibt es stumm, den Lautlos-Schalter prüfen.</li>
 <li>Der Gesprächsverlauf wird nicht gespeichert. ${K("Neues Gespräch")} beginnt von vorn.</li>
 </ul>
@@ -133,6 +146,8 @@ const KAPITEL = [
 <dt><strong>«Claude ist gerade ausgelastet»</strong></dt><dd>Eine Minute warten, dann nochmals.</dd>
 <dt><strong>«Die Antwort war zu lang»</strong></dt><dd>In kleineren Schritten arbeiten: weniger Wünsche auf einmal, ein Dokument statt alle.</dd>
 <dt><strong>Jahresplanung erstellt keine Termine</strong></dt><dd>In den Einstellungen der Klasse fehlen erster/letzter Schultag oder Wochentage.</dd>
+<dt><strong>Die Jahresplanung ist nicht mehr sichtbar</strong></dt><dd>Sie erscheint nur, solange die Klasse keine Lektionen hat. Einstellungen der Klasse → «Lektionen löschen …».</dd>
+<dt><strong>Ein neues Thema bekommt zu wenig Lektionen</strong></dt><dd>Es gibt ab dem Startdatum keine freien Lektionen oder Termine mehr. Früheres Startdatum wählen, Lektionen anderer Themen umstellen (Thema in der Lektion ändern) oder Termine unter «Einstellungen» prüfen.</dd>
 <dt><strong>«Alles erstellen» ist nicht sichtbar</strong></dt><dd>Die Lektion hat noch keinen Ablauf. Zuerst im Tab «1 Planung» planen.</dd>
 <dt><strong>OneDrive-Upload schlägt fehl</strong></dt><dd>In claude.ai den Connector «Microsoft 365» verbinden und den Zugriff in dieser App erlauben.</dd>
 <dt><strong>Kein 🎙-Knopf im Sprachassistenten</strong></dt><dd>Der Browser oder das Gerät bietet das Diktat nicht an (z. B. iPhone). Das Mikrofon der Tastatur verwenden.</dd>
