@@ -10,6 +10,24 @@ const sp = { offen: false, verlauf: [], vorschlag: null, rueckgaengig: null, bus
   vorlesen: localStorage.getItem("sp-vorlesen") !== "0", autoSenden: localStorage.getItem("sp-auto") !== "0" };
 window.__SP = sp;
 
+// ---------- Vorlesen: Claude-Stimme, sonst die Sprachausgabe des Geräts (iPhone, iPad) ----------
+const geraet = typeof speechSynthesis !== "undefined" && typeof SpeechSynthesisUtterance !== "undefined";
+const stimme = {
+  da: () => !!P.tts || geraet,
+  stop() { if (P.tts) P.tts.stop(); else if (geraet) speechSynthesis.cancel(); },
+  // iOS spricht nur, wenn die Sprachausgabe einmal direkt bei einem Tippen gestartet wurde
+  freischalten() { if (P.tts || !geraet || stimme.frei) return; try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); stimme.frei = true; } catch {} },
+  sprich(text) {
+    if (P.tts) return P.tts.speak(text, { language: "de" }).catch(() => {});
+    if (!geraet) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); const vs = speechSynthesis.getVoices();
+    u.voice = vs.find(v => v.lang === "de-CH") || vs.find(v => v.lang?.startsWith("de")) || null; u.lang = u.voice?.lang || "de-CH";
+    speechSynthesis.speak(u);
+  }
+};
+const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
 // ---------- Oberfläche ----------
 const css = document.createElement("style");
 css.textContent = `
@@ -79,14 +97,15 @@ function zeichne() {
   </div>
   <div class="sp-fuss">
     <label for="sp-in" class="klein-t" style="margin:0">${sp.hoert ? "Ich höre zu … Zum Senden nochmals auf das Mikrofon tippen." : "Deine Nachricht"}</label>
-    <textarea id="sp-in" placeholder="${P.diktat ? "Auf 🎙 tippen und sprechen, oder hier tippen" : "Hier tippen (Diktat ist in dieser Ansicht nicht verfügbar)"}"></textarea>
+    <textarea id="sp-in" placeholder="${P.diktat ? "Auf 🎙 tippen und sprechen, oder hier tippen" : iOS ? "Hier tippen oder mit dem Mikrofon der Tastatur sprechen" : "Hier tippen oder die Diktierfunktion deines Geräts nutzen"}"></textarea>
+    ${!P.diktat && iOS ? `<p class="klein-t mut" style="margin:0">Sprechen: ins Feld tippen, dann unten rechts auf der Tastatur das 🎙 Mikrofon. Danach «Senden».</p>` : ""}
     <div class="reihe">
       ${P.diktat ? `<button class="sp-mic ${sp.hoert ? "an" : "akzent"}" data-sp="mic" aria-pressed="${sp.hoert}">${sp.hoert ? "⏹ Fertig" : "🎙 Sprechen"}</button>` : ""}
       <button class="pri" data-sp="senden" ${sp.busy ? "disabled" : ""}>Senden</button>
-      ${P.tts ? `<button class="klein ghost" data-sp="still" aria-label="Vorlesen stoppen">🔇</button>` : ""}
+      ${stimme.da() ? `<button class="klein ghost" data-sp="still" aria-label="Vorlesen stoppen">🔇</button>` : ""}
     </div>
     <div class="sp-opt">
-      ${P.tts ? `<label><input type="checkbox" data-sp-opt="vorlesen" ${sp.vorlesen ? "checked" : ""}> Antworten vorlesen</label>` : ""}
+      ${stimme.da() ? `<label><input type="checkbox" data-sp-opt="vorlesen" ${sp.vorlesen ? "checked" : ""}> Antworten vorlesen</label>` : ""}
       ${P.diktat ? `<label><input type="checkbox" data-sp-opt="autoSenden" ${sp.autoSenden ? "checked" : ""}> Nach dem Sprechen automatisch senden</label>` : ""}
     </div>
   </div>`;
@@ -100,14 +119,14 @@ function eingabeAktualisieren() { const i = $("#sp-in", panel); if (i) i.value =
 knopf.addEventListener("click", () => { sp.offen = true; zeichne(); $("#sp-in", panel)?.focus(); });
 window.addEventListener("hashchange", () => { if (sp.offen) setTimeout(zeichne, 0); });
 panel.addEventListener("change", (ev) => { const o = ev.target.dataset.spOpt; if (!o) return; sp[o] = ev.target.checked; localStorage.setItem(o === "vorlesen" ? "sp-vorlesen" : "sp-auto", ev.target.checked ? "1" : "0"); });
-panel.addEventListener("keydown", (ev) => { if (ev.target.id === "sp-in" && ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); senden(); } if (ev.key === "Escape") { sp.offen = false; zeichne(); knopf.focus(); } });
+panel.addEventListener("keydown", (ev) => { if (ev.target.id === "sp-in" && ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); stimme.freischalten(); senden(); } if (ev.key === "Escape") { sp.offen = false; zeichne(); knopf.focus(); } });
 panel.addEventListener("click", (ev) => {
   const b = ev.target.closest("[data-sp]"); if (!b) return;
   const a = b.dataset.sp;
   if (a === "zu") { sp.offen = false; if (sp.hoert) P.diktat?.stop(); zeichne(); knopf.focus(); }
   else if (a === "mic") mikrofon();
-  else if (a === "senden") senden();
-  else if (a === "still") P.tts?.stop();
+  else if (a === "senden") { stimme.freischalten(); senden(); }
+  else if (a === "still") stimme.stop();
   else if (a === "neu") { sp.verlauf = []; sp.vorschlag = null; sp.rueckgaengig = null; zeichne(); }
   else if (a === "ok") uebernehmen();
   else if (a === "nein") { sp.verlauf.push({ role: "user", content: "[Die Lehrperson hat die vorgeschlagenen Änderungen verworfen.]", zeige: "Änderungen verworfen.", info: true }); sp.vorschlag = null; zeichne(); }
@@ -130,14 +149,14 @@ function mikrofon() {
     });
   }
   if (sp.hoert) { d.stop(); return; }
-  P.tts?.stop();
+  stimme.stop();
   P.diktatZiel = "sp-in";
   festText = $("#sp-in", panel)?.value.trim() || ""; sp.live = "";
   d.start().catch(e => { if (e?.code === "not_granted") toast("Diktieren ist nicht erlaubt. Du kannst tippen."); else if (e?.code !== "dismissed") toast("Diktat konnte nicht starten."); });
 }
 function vorlesen(text) {
-  if (!sp.vorlesen || !P.tts || !text) return;
-  P.tts.speak(String(text).slice(0, 2000), { language: "de" }).catch(() => {});
+  if (!sp.vorlesen || !text) return;
+  stimme.sprich(String(text).slice(0, 2000));
 }
 
 // ---------- Kontext für Claude ----------
