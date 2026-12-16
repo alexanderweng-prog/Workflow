@@ -330,10 +330,11 @@ aktionen.diktat = (el) => {
   const d = P.diktat; if (!d) return;
   if (!diktatVerbunden) {
     diktatVerbunden = true;
-    d.onFinal(({ text }) => { const i = $("#chat-in"); if (i) i.value = (i.value ? i.value.trimEnd() + " " : "") + text; });
-    d.onState(({ state }) => { diktatAktiv = state === "listening"; const b = $("#mic"); if (b) { b.textContent = diktatAktiv ? "⏹ Diktat beenden" : "🎙 Diktieren"; b.classList.toggle("akzent", diktatAktiv); } });
+    d.onFinal(({ text }) => { if (P.diktatZiel && P.diktatZiel !== "chat-in") return; const i = $("#chat-in"); if (i) i.value = (i.value ? i.value.trimEnd() + " " : "") + text; });
+    d.onState(({ state }) => { if (P.diktatZiel && P.diktatZiel !== "chat-in") return; diktatAktiv = state === "listening"; const b = $("#mic"); if (b) { b.textContent = diktatAktiv ? "⏹ Diktat beenden" : "🎙 Diktieren"; b.classList.toggle("akzent", diktatAktiv); } });
   }
   if (diktatAktiv) return d.stop();
+  P.diktatZiel = "chat-in";
   return d.start().catch(e => { if (e?.code === "not_granted") { el.hidden = true; toast("Diktieren ist nicht erlaubt. Du kannst tippen."); } });
 };
 
@@ -552,7 +553,7 @@ async function alsPdf(m) {
   return doc.output("blob");
 }
 async function datei(m, f) { if (f === "docx") return alsDocx(m); if (f === "pptx") return alsPptx(m); return alsPdf(m); }
-window.__K = { datei, dateiname };
+window.__K = { datei, dateiname, erstelleMaterial, jsonAus, REGELN, erfahrungenText, klasseText };
 
 // ---------- OneDrive ----------
 const SERVER = "Microsoft 365";

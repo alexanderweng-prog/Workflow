@@ -113,7 +113,7 @@ const lernapp = (k) => (k && !k.lernappAus) ? LERNAPP : "";
 const KOLL = ["klassen", "themen", "pruefungen", "lektionen", "material", "erfahrungen", "pakete", "einstellungen"];
 const S = Object.fromEntries(KOLL.map(k => [k, {}]));
 const geladen = new Set();
-let db = null, sample = null, mcp = null, downloads = null, diktat = null;
+let db = null, sample = null, mcp = null, downloads = null, diktat = null, tts = null;
 let dbFehler = "";
 
 const warteschlange = new Map();
@@ -908,7 +908,7 @@ function dialog(html, ok, okText = "Speichern") {
 }
 
 // Weitere Aktionen (KI, Dateien, OneDrive) folgen in Teil 2.
-window.__P = { S, ui, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; } };
+window.__P = { S, ui, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, loeschen, STATUS, route };
 
 // ---------- Start ----------
 async function start() {
@@ -931,7 +931,7 @@ async function start() {
       planeRender();
     }, (e) => { dbFehler = e.code === "revoked" ? "Die Verbindung zur Datenbank wurde getrennt." : "Daten konnten nicht geladen werden (" + e.code + ")."; render(); });
   }
-  [sample, mcp, downloads, diktat] = await Promise.all(["sample", "mcp", "downloads", "dictation"].map(n => c.use(n).catch(() => null)));
+  [sample, mcp, downloads, diktat, tts] = await Promise.all(["sample", "mcp", "downloads", "dictation", "tts"].map(n => c.use(n).catch(() => null)));
   render();
 }
 letzteRoute = location.hash;
