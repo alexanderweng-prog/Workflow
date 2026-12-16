@@ -103,7 +103,7 @@ const MATERIALARTEN = { arbeitsblatt: "Arbeitsblatt", dossier: "Dossier", loesun
 const BEREICHE = ["Sozialformen", "Methoden", "Material", "Zeitplanung", "Klassen"];
 const STATUS = { geplant: "geplant", gehalten: "gehalten", besprochen: "besprochen", ausfall: "fällt aus" };
 // Einzige verbundene Lern-App: das Lern-App-Gerüst. MuI- und Sporttheorie-App sind bewusst nicht verbunden.
-const LERNAPP = "alexanderweng-prog/NuT-Lernapp";
+const LERNAPP = "alexanderweng-prog/Lernapp-Geruest";
 const lernapp = (k) => (k && !k.lernappAus) ? LERNAPP : "";
 
 // ---------- Daten ----------

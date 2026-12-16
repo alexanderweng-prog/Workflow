@@ -24,7 +24,7 @@ https://claude.ai/artifact/Cuqo7FyJoG79q1PDTy5g4r – Quellcode in `planungs-app
 
 ## Verbundene Lern-App
 
-Verbunden ist nur das Lern-App-Gerüst `alexanderweng-prog/NuT-Lernapp` (Name wird noch geändert, `config/apps.json` → `lernapp`).
+Verbunden ist nur das Lern-App-Gerüst `alexanderweng-prog/Lernapp-Geruest` (`config/apps.json` → `lernapp`).
 Die MuI-App (Klasse-Wartmann) und die Sporttheorie-App bestehen weiter, sind aber nicht verbunden: Planungs-App und Workflow ändern sie nicht.
 
 ## Wer darf Inhalte ändern?
@@ -74,12 +74,12 @@ Diese Funktion ist in beiden Apps auf `main` (seit 13.12.2026).
 ## Werkzeug
 
 ```
-node werkzeuge/lektion.mjs kapitel     --app ../NuT-Lernapp
-node werkzeuge/lektion.mjs pruefen     <paket.json> --app ../NuT-Lernapp
-node werkzeuge/lektion.mjs vorschau    <paket.json> --app ../NuT-Lernapp
-node werkzeuge/lektion.mjs einfuegen   <paket.json> --app ../NuT-Lernapp
-node werkzeuge/lektion.mjs archivieren --kapitel internet,ki --app ../NuT-Lernapp
-node werkzeuge/lektion.mjs app-pruefen --app ../NuT-Lernapp
+node werkzeuge/lektion.mjs kapitel     --app ../Lernapp-Geruest
+node werkzeuge/lektion.mjs pruefen     <paket.json> --app ../Lernapp-Geruest
+node werkzeuge/lektion.mjs vorschau    <paket.json> --app ../Lernapp-Geruest
+node werkzeuge/lektion.mjs einfuegen   <paket.json> --app ../Lernapp-Geruest
+node werkzeuge/lektion.mjs archivieren --kapitel internet,ki --app ../Lernapp-Geruest
+node werkzeuge/lektion.mjs app-pruefen --app ../Lernapp-Geruest
 ```
 
 Geprüft wird mit `pruefeMaterial()` aus `gemeinsam.js` der App, also mit denselben Regeln wie im App-Editor. Braucht nur Node.js.
@@ -89,5 +89,5 @@ Geprüft wird mit `pruefeMaterial()` aus `gemeinsam.js` der App, also mit densel
 1. **OneNote** ist über die Microsoft-365-Anbindung nicht beschreibbar. Claude legt die Dateien in OneDrive ab und gibt dir pro Lektion einen Textblock mit Links zum Einfügen in OneNote.
 2. **Konto:** Die Microsoft-365-Anbindung ist zurzeit mit einem *privaten* Microsoft-Konto verbunden. Für das Schulkonto neu verbinden (Schul-IT: erlaubt? Link-Freigabe an Schüler/innen erlaubt?).
 3. **Freigabe an die Klasse** (Link, nur Ansehen) setzt du selbst in OneDrive; die Anbindung kann keine Freigaben setzen. Am einfachsten einmal pro Fach-Ordner.
-4. **Gerüst online stellen:** noch mit keinem Hoster verbunden; Repo-Name noch ändern und dann in `config/apps.json` und der Planungs-App nachführen.
+4. **Gerüst online stellen:** noch mit keinem Hoster verbunden.
 5. **Gedächtnis** steckt in diesem Repo (Jahresplanung, Lektionsdateien, `erfahrungen.md`). Eine neue Claude-Sitzung weiss nur, was hier gespeichert ist. Darum wird nach jeder Phase gepusht.

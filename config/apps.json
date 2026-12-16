@@ -6,9 +6,9 @@
     "hinweis": "Der Microsoft-365-Connector ist zurzeit mit einem privaten Microsoft-Konto verbunden. Für das Schulkonto muss er neu verbunden werden (Schul-IT)."
   },
   "lernapp": {
-    "repo": "alexanderweng-prog/NuT-Lernapp",
+    "repo": "alexanderweng-prog/Lernapp-Geruest",
     "branch": "main",
-    "beschreibung": "Lern-App-Gerüst (Aufbau der MuI-Lernapp, ohne Thema). Einzige mit Planungs-App und Workflow verbundene Lern-App. Repo-Name wird noch geändert.",
+    "beschreibung": "Lern-App-Gerüst (Aufbau der MuI-Lernapp, ohne Thema). Einzige mit Planungs-App und Workflow verbundene Lern-App.",
     "veroeffentlichung": "noch nicht online (kein Hoster verbunden)"
   },
   "nicht_verbunden": {
