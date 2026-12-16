@@ -81,6 +81,7 @@ function zeichne() {
   const v = sp.vorschlag;
   panel.innerHTML = `
   <div class="sp-kopf"><h2>Sprachassistent</h2>
+    <a class="klein-t" href="#hilfe-sprache">? Hilfe</a>
     <button class="klein ghost" data-sp="neu" ${sp.verlauf.length ? "" : "disabled"}>Neues Gespräch</button>
     <button class="klein ghost" data-sp="zu" aria-label="Schliessen">✕</button></div>
   <div class="sp-ort">Du bist bei: <strong>${esc(ortText())}</strong></div>
@@ -121,6 +122,7 @@ window.addEventListener("hashchange", () => { if (sp.offen) setTimeout(zeichne, 
 panel.addEventListener("change", (ev) => { const o = ev.target.dataset.spOpt; if (!o) return; sp[o] = ev.target.checked; localStorage.setItem(o === "vorlesen" ? "sp-vorlesen" : "sp-auto", ev.target.checked ? "1" : "0"); });
 panel.addEventListener("keydown", (ev) => { if (ev.target.id === "sp-in" && ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); stimme.freischalten(); senden(); } if (ev.key === "Escape") { sp.offen = false; zeichne(); knopf.focus(); } });
 panel.addEventListener("click", (ev) => {
+  if (ev.target.closest('a[href^="#hilfe"]')) { sp.offen = false; if (sp.hoert) P.diktat?.stop(); setTimeout(zeichne, 0); return; }
   const b = ev.target.closest("[data-sp]"); if (!b) return;
   const a = b.dataset.sp;
   if (a === "zu") { sp.offen = false; if (sp.hoert) P.diktat?.stop(); zeichne(); knopf.focus(); }

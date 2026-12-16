@@ -135,6 +135,7 @@ function spaeterSpeichern(koll, id) {
   verzoegert.set(key, t);
 }
 async function loeschen(koll, id) { delete S[koll][id]; if (db) await db.doc(koll + "/" + id).delete(); }
+const hl = (x) => window.__HILFE_LINK ? window.__HILFE_LINK(x) : "";
 const anz = (n, e, m) => `${n} ${n === 1 ? e : m}`;
 const liste = (koll, filter = () => true) => Object.entries(S[koll]).map(([id, v]) => ({ id, ...v })).filter(filter);
 const einst = () => S.einstellungen.allgemein || {};
@@ -164,6 +165,7 @@ function render() {
     else if (r === "erfahrungen") html = ansichtErfahrungen();
     else if (r === "lernapps") html = ansichtLernApps();
     else if (r === "einstellungen") html = ansichtEinstellungen();
+    else if (r === "hilfe" || r === "hilfe-") html = window.__HILFE ? window.__HILFE(id) : "";
     else html = ansichtStart();
   } catch (e) { console.error(e); html = `<div class="hinweis fehler">Anzeigefehler: ${esc(e.message)}</div>`; }
   const scroll = window.scrollY;
@@ -206,7 +208,7 @@ function ansichtStart() {
     <section><h2>Nachbesprechung offen</h2>${offen.length ? offen.map(l => lektionZeile(l, true)).join("") : `<p class="mut">Alles besprochen.</p>`}</section>
   </div>
   <section style="margin-top:28px">
-    <div class="reihe zwischen"><h2>Klassen und Fächer</h2><button class="pri" data-a="klasse-neu">+ Klasse / Fach</button></div>
+    <div class="reihe zwischen"><h2>Klassen und Fächer</h2><div class="reihe">${hl("start")}<button class="pri" data-a="klasse-neu">+ Klasse / Fach</button></div></div>
     ${klassen.length ? `<div class="raster">${klassen.map(klassenKarte).join("")}</div>` :
       `<div class="leer"><p><strong>Noch keine Klasse.</strong></p><p class="mut">Lege für jede Kombination aus Fach und Klasse einen Eintrag an, z. B. «MuI 7a» und «Sport 7a». Danach erstellst du die Jahresplanung.</p><button class="pri" data-a="klasse-neu">Erste Klasse anlegen</button></div>`}
   </section>`;
@@ -236,7 +238,7 @@ function ansichtKlasse(id) {
   else inhalt = klassePlan(id);
   return `<p class="klein-t"><a href="#start">← Übersicht</a></p>
   <div class="reihe zwischen"><h1 style="border-inline-start:10px solid ${esc(farbe(k))};padding-inline-start:12px">${esc(klassenName(k))}</h1><span class="mut">${esc(k.schuljahr || "")}</span></div>
-  <div class="tabs" role="tablist">${tabs.map(([t, n]) => `<button role="tab" aria-selected="${ui.klasseTab === t}" class="${ui.klasseTab === t ? "on" : ""}" data-a="ktab" data-v="${t}">${n}</button>`).join("")}</div>
+  <div class="tabs" role="tablist">${tabs.map(([t, n]) => `<button role="tab" aria-selected="${ui.klasseTab === t}" class="${ui.klasseTab === t ? "on" : ""}" data-a="ktab" data-v="${t}">${n}</button>`).join("")}${hl({ plan: "jahresplanung", themen: "themen", einst: "klassen" }[ui.klasseTab] || "klassen")}</div>
   ${inhalt}`;
 }
 
@@ -352,7 +354,7 @@ function ansichtLektion(id) {
     <select data-b="lektionen|${esc(id)}|status" style="width:auto" aria-label="Status">${Object.entries(STATUS).map(([v, n]) => `<option value="${v}" ${(l.status || "geplant") === v ? "selected" : ""}>${n}</option>`).join("")}</select>
     <span class="mut">${esc(fmtLang(l.datum))}</span>
   </div>
-  <div class="tabs" role="tablist">${tabs.map(([v, n]) => `<button role="tab" aria-selected="${ui.lektionTab === v}" class="${ui.lektionTab === v ? "on" : ""}" data-a="ltab" data-v="${v}">${n}</button>`).join("")}</div>
+  <div class="tabs" role="tablist">${tabs.map(([v, n]) => `<button role="tab" aria-selected="${ui.lektionTab === v}" class="${ui.lektionTab === v ? "on" : ""}" data-a="ltab" data-v="${v}">${n}</button>`).join("")}${hl({ planung: "planung", material: "material", nach: "nach", publ: "publ" }[ui.lektionTab] || "planung")}</div>
   ${inhalt}`;
 }
 
@@ -613,7 +615,7 @@ function paketVorschau(p) {
 function ansichtErfahrungen() {
   const f = ui.erfFilter;
   const es = liste("erfahrungen", e => !f || e.klasseId === f).sort((a, b) => (b.datum || "").localeCompare(a.datum || ""));
-  return `<h1>Erfahrungen</h1>
+  return `<div class="reihe zwischen"><h1>Erfahrungen</h1>${hl("erfahrungen")}</div>
   <p class="mut">Was in deinem Unterricht funktioniert hat und was nicht. Claude liest diese Liste bei jeder Planung.</p>
   <div class="reihe" style="margin-bottom:14px"><select id="erf-filter" style="width:auto" aria-label="Klasse"><option value="">Alle Klassen</option>${liste("klassen").map(k => `<option value="${esc(k.id)}" ${f === k.id ? "selected" : ""}>${esc(klassenName(k))}</option>`).join("")}</select>
   <button class="klein" data-a="erf-neu">+ Eintrag</button></div>
@@ -626,7 +628,7 @@ function ansichtErfahrungen() {
 function ansichtLernApps() {
   const ps = liste("pakete").sort((a, b) => (b.erstellt || 0) - (a.erstellt || 0));
   const bereit = ps.filter(p => p.status === "bereit");
-  return `<h1>Lern-Apps</h1>
+  return `<div class="reihe zwischen"><h1>Lern-Apps</h1>${hl("lernapps")}</div>
   <section class="held" style="margin-bottom:20px">
     <h2>${bereit.length ? `${bereit.length} Änderung${bereit.length > 1 ? "en warten" : " wartet"} auf die Veröffentlichung` : "Nichts wartet"}</h2>
     <p>Die Lern-Apps liegen auf GitHub. Diese App kann dort nicht selbst schreiben. Veröffentlichen geht so: in Claude Code eine Sitzung mit dem Repo «Workflow» öffnen und <strong>/workflow-app-sync</strong> eingeben. Claude prüft jedes Paket mit den Regeln der Lern-App, fügt es ein, veröffentlicht und setzt hier den Status.</p>
@@ -642,7 +644,7 @@ function ansichtLernApps() {
 
 function ansichtEinstellungen() {
   const e = einst();
-  return `<h1>Einstellungen</h1>
+  return `<div class="reihe zwischen"><h1>Einstellungen</h1>${hl("einstellungen")}</div>
   <div class="zwei">
   <section class="karte"><h2>OneDrive</h2>
     <div class="feld"><label for="e-haupt">Hauptordner</label><input id="e-haupt" data-b="einstellungen|allgemein|hauptordner" value="${esc(e.hauptordner || "Workflow Unterricht")}"></div>

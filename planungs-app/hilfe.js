@@ -1,0 +1,165 @@
+/* Teil 4: Handbuch. Seite #hilfe, Abschnitte direkt erreichbar über #hilfe-<abschnitt>. */
+{
+"use strict";
+const P = window.__P;
+
+const K = (t) => `<kbd style="border:1px solid var(--line);border-radius:4px;padding:0 5px;background:var(--plane2);font:inherit;font-size:.9em">${t}</kbd>`;
+const KAPITEL = [
+  ["start", "Schnellstart", `
+<p>Die App begleitet eine Lektion von der Jahresplanung bis zur Lern-App. Der Ablauf für eine neue Klasse:</p>
+<ol>
+<li><strong>Klasse anlegen:</strong> Übersicht → ${K("+ Klasse / Fach")}. Pro Kombination aus Fach und Klasse ein Eintrag, z. B. «MuI 7a» und «Sport 7a».</li>
+<li><strong>Einstellungen der Klasse:</strong> erster und letzter Schultag, Lektionen pro Wochentag, Ferien. Ohne diese Angaben kann die App keine Termine berechnen.</li>
+<li><strong>Jahresplanung:</strong> Themen, Prüfungen und Wünsche eintragen, dann ${K("Jahresplanung erstellen")}.</li>
+<li><strong>Lektion planen:</strong> Lektion anklicken → Tab «1 Planung» → ${K("Neu planen mit Claude")} oder von Hand.</li>
+<li><strong>Material:</strong> Tab «2 Material» → ${K("Alles erstellen")}: Unterlagen, Präparation und Methodenerklärung.</li>
+<li><strong>Nach der Lektion:</strong> Tab «3 Nachbesprechung» → Gespräch mit Claude → ${K("Zusammenfassen und Planung anpassen")}.</li>
+<li><strong>Veröffentlichen:</strong> Tab «4 Veröffentlichen» → Material in OneDrive, Text für OneNote, Paket für die Lern-App.</li>
+</ol>
+<p>Fast alles lässt sich auch per <a href="#hilfe-sprache">Sprachassistent</a> eintragen.</p>`],
+  ["klassen", "Klassen und Fächer", `
+<p>Eine «Klasse» in der App ist immer Fach + Klasse. Unterrichtest du in der 7a MuI und Sport, legst du zwei Einträge an.</p>
+<ul>
+<li><strong>Einstellungen</strong> (Tab in der Klasse): Fach, Klasse, Schuljahr, Farbe, erster und letzter Schultag, Lektionen pro Wochentag (45′ oder Doppellektion 90′), Ferien und Ausfälle.</li>
+<li><strong>Ferien:</strong> eine Zeile pro Eintrag, z. B. <code>30.01.2027-14.02.2027 Sportferien</code>. Die Ferien des Kantons und der Gemeinde kennt die App nicht: aus dem Schulkalender übernehmen.</li>
+<li><strong>Termine neu berechnen:</strong> nach einer Änderung von Wochentagen oder Ferien. Lektionen mit Inhalt werden verschoben, nicht gelöscht; was nicht mehr Platz hat, wird «fällt aus».</li>
+<li><strong>Notizen zur Klasse:</strong> was Claude beim Planen wissen soll (z. B. «braucht viel Bewegung am Morgen»). Keine Namen von Schülerinnen und Schülern.</li>
+<li><strong>Lern-App verwenden:</strong> ist das Häkchen gesetzt, entstehen für die Klasse Pakete für das Lern-App-Gerüst.</li>
+<li><strong>Klasse löschen</strong> löscht auch alle Lektionen, Themen, Prüfungen und Materialien der Klasse.</li>
+</ul>`],
+  ["jahresplanung", "Jahresplanung", `
+<p>Tab «Jahresplanung» in der Klasse.</p>
+<ul>
+<li>Trage die <strong>Themen</strong> in der gewünschten Reihenfolge ein (mit Lehrmittel oder Kapitel), die <strong>Prüfungen</strong> (Anzahl, ungefähre Termine, Themen) und <strong>weitere Wünsche</strong> (Projektwochen, Schwerpunkte).</li>
+<li>${K("Jahresplanung erstellen")}: Claude verteilt Themen und Prüfungen auf die Termine und legt für jede Lektion ein Grobziel an.</li>
+<li>${K("Nur Termine anlegen")}: leere Lektionen ohne Claude.</li>
+<li>${K("Als Text kopieren")}: die Planung als Liste, z. B. für ein Dokument.</li>
+<li>Jede Lektion kannst du anklicken und einzeln planen. Status: geplant, gehalten, besprochen, fällt aus.</li>
+</ul>`],
+  ["themen", "Themen und Prüfungen", `
+<ul>
+<li>Ein <strong>Thema</strong> ist gleichzeitig ein Kapitel der Lern-App. Kapitel entstehen nach Themen, nicht nach Datum.</li>
+<li>Zu jedem Thema kannst du LP21-Kompetenzen notieren.</li>
+<li>Bei einer <strong>Prüfung</strong> wählst du die geprüften Themen. Nach der Prüfung: ${K("Prüfung geschrieben → Themen in Repetition")}. Die Themen wandern in der Lern-App ins Repetitionskapitel (als Paket, siehe <a href="#hilfe-lernapps">Lern-Apps</a>).</li>
+</ul>`],
+  ["planung", "Lektion planen", `
+<p>Tab «1 Planung» einer Lektion.</p>
+<ul>
+<li><strong>Wünsche an die Planung:</strong> Methode, Sozialform, vorhandenes Material, was in der Klasse los ist. Dann ${K("Neu planen mit Claude")}. Claude berücksichtigt die Jahresplanung, die letzte Nachbesprechung, deine Erfahrungen und den Methodenkatalog.</li>
+<li><strong>Titel, Ziel, Lernziele:</strong> ein Lernziel pro Zeile («Die SuS können …»).</li>
+<li><strong>Ablauf:</strong> Phasen mit Minuten, Inhalt/Auftrag, Sozialform, Methode und Material. Mit ${K("+ Phase")} ergänzen, mit ↑ verschieben, mit ✕ löschen. Die App zeigt die Summe der Minuten im Vergleich zur Lektionsdauer.</li>
+<li><strong>${K("3–5 Methoden vorschlagen")}:</strong> Claude schlägt 3–5 Methoden aus dem <a href="#hilfe-methoden">Methodenkatalog</a> mit Begründung und Ablauf vor. ${K("Übernehmen")} setzt eine Methode in eine bestehende oder neue Phase.</li>
+<li>Alles wird automatisch gespeichert, sobald du ein Feld verlässt.</li>
+</ul>`],
+  ["methoden", "Methodenkatalog", `
+<p>Unter <a href="#einstellungen">Einstellungen</a> → «Methodenkatalog».</p>
+<ul>
+<li>Eine Methode pro Zeile: <code>Name – Kurzbeschreibung</code>. Zeilen ohne «–» sind Überschriften.</li>
+<li>Neue Methoden über die Felder «Neue Methode» und «Kurzbeschreibung» oder direkt in der Liste ergänzen.</li>
+<li>${K("Fehlende Standardmethoden ergänzen")} fügt die Startliste wieder hinzu, ohne deine Einträge zu löschen.</li>
+<li>Claude schlägt nur Methoden aus dieser Liste vor. Die Startliste ist nicht Zeile für Zeile mit der Methodenkartei Oldenburg abgeglichen.</li>
+</ul>`],
+  ["material", "Material, Präparation und Methodenerklärung", `
+<p>Tab «2 Material» einer Lektion. Voraussetzung: Die Lektion hat einen Ablauf.</p>
+<h3>Alles auf einmal</h3>
+<p>Im Kasten «Alles für die Lektion erstellen» ankreuzen, was du brauchst, optional Wünsche eintragen, dann ${K("Alles erstellen")}:</p>
+<ul>
+<li><strong>Unterlagen für die Klasse:</strong> die Materialien, die die Planung vorschlägt und die noch fehlen.</li>
+<li><strong>Präparation:</strong> Rahmen, Lernziele, Voraussetzungen, Verlaufsplanung als Tabelle (Zeit, Phase, Tätigkeit Lehrperson, Tätigkeit Schülerinnen und Schüler, Sozialform/Methode, Material), Differenzierung, Vorbereitung, im Sport Sicherheit, Reserve/Plan B, Hausaufgabe, Beobachtungsschwerpunkte.</li>
+<li><strong>Methodenerklärung:</strong> für jede Methode im Ablauf: worum es geht, Ablauf Schritt für Schritt, Umsetzung in dieser Lektion, Vorbereitung, Stolpersteine, Varianten.</li>
+</ul>
+<p>Präparation und Methodenerklärung sind <strong>nur für dich</strong>: Sie gehen nie in OneDrive der Klasse und nie in die Lern-App. Gibt es schon eine, ersetzt die neue sie; die alte bleibt über «Rückgängig» erhalten.</p>
+<h3>Einzelnes Dokument</h3>
+<p>Art und Titel wählen, Wünsche eintragen, ${K("Mit Claude erstellen")}. Oder ${K("Eigene Datei hinzufügen")} für eigene Word-, PowerPoint- oder PDF-Dateien (sie bleiben bis zum Veröffentlichen nur in diesem Fenster).</p>
+<h3>Anpassen</h3>
+<ul>
+<li>${K("Ansehen")}: Vorschau. Darunter beschreibst du eine Änderung, Claude überarbeitet.</li>
+<li>${K("Bearbeiten")}: von Hand. Titel, Texte, Listen (eine Zeile pro Punkt), Tabellen (erste Zeile = Kopf, Spalten mit <code>|</code> trennen), Aufgaben mit Punkten und Schreiblinien. Abschnitte hinzufügen, löschen (✕), nach oben schieben (↑). ${K("Speichern")} oder ${K("Abbrechen")}.</li>
+<li>${K("Letzte Änderung rückgängig")}: stellt die Fassung vor der letzten Änderung her. Nochmals klicken stellt die Änderung wieder her.</li>
+<li>${K("Lösung dazu erstellen")}: Lösungsblatt zu Arbeitsblättern, Dossiers und weiteren Klassenunterlagen.</li>
+<li>${K("Word")}, ${K("PowerPoint")}, ${K("PDF")}: herunterladen. Präparationen sind im Querformat.</li>
+</ul>`],
+  ["nach", "Nachbesprechung", `
+<p>Tab «3 Nachbesprechung», nachdem du die Lektion gehalten hast.</p>
+<ul>
+<li>${K("Nachbesprechung beginnen")}: Claude geht die Lektion Phase für Phase mit dir durch (wie lief es, wie lange dauerte es, was machst du nächstes Mal anders). Antworten tippen oder diktieren.</li>
+<li>Rechts im <strong>Ergebnis</strong> bewertest du jede Phase (+, ~, −) und trägst die tatsächliche Zeit ein. Claude füllt das beim Zusammenfassen aus; du kannst alles anpassen.</li>
+<li>${K("Zusammenfassen und Planung anpassen")}: Claude schlägt Erfahrungen und Anpassungen der nächsten Lektionen vor. Du übernimmst nur, was du willst.</li>
+<li>Keine Namen von Schülerinnen und Schülern («eine Schülerin», «drei Gruppen»).</li>
+</ul>`],
+  ["publ", "Veröffentlichen", `
+<p>Tab «4 Veröffentlichen».</p>
+<ul>
+<li><strong>OneDrive:</strong> Material ankreuzen, Format wählen, hochladen. Ordner: Hauptordner / Fach Klasse / Thema. Lösungen und Dokumente «nur für dich» sind nicht vorausgewählt bzw. nicht in der Liste. Die Freigabe für die Klasse (Link, nur Ansehen) setzt du einmal in OneDrive auf dem Klassen- oder Themenordner.</li>
+<li><strong>OneNote:</strong> OneNote lässt sich nicht direkt beschreiben. Die App erstellt einen Text mit Zielen und Links; ${K("Kopieren")} und in die Seite der Lektion einfügen.</li>
+<li><strong>Lern-App:</strong> Claude erstellt aus dem, was tatsächlich drankam, Lernkarten, Übungen und eine Sortieraufgabe. Du prüfst die Vorschau und klickst ${K("Für die Lern-App freigeben")}. Dafür braucht die Lektion ein Thema.</li>
+</ul>`],
+  ["lernapps", "Lern-Apps", `
+<ul>
+<li>Verbunden ist nur das <strong>Lern-App-Gerüst</strong> (<a href="https://alexanderweng-prog.github.io/Lernapp-Geruest/" target="_blank" rel="noopener">online ansehen</a>). Die MuI- und die Sporttheorie-App sind nicht verbunden und bleiben unverändert.</li>
+<li>Diese App kann nicht selbst auf GitHub schreiben. Freigegebene Pakete erscheinen unter <a href="#lernapps">Lern-Apps</a>.</li>
+<li>Veröffentlichen: in Claude Code eine Sitzung mit dem Repo «Workflow» öffnen und <code>/workflow-app-sync</code> eingeben. Claude prüft jedes Paket, fügt es ein, veröffentlicht und setzt hier den Status. GitHub Pages braucht danach 1–2 Minuten.</li>
+<li>Bestehende Fragen korrigieren oder Kapitel löschen geht über diese App nicht.</li>
+</ul>`],
+  ["erfahrungen", "Erfahrungen", `
+<ul>
+<li>Was in deinem Unterricht funktioniert hat und was nicht, nach Bereichen (Sozialformen, Methoden, Material, Zeitplanung, Klassen).</li>
+<li>Einträge entstehen bei der Nachbesprechung, über den Sprachassistenten oder mit ${K("+ Eintrag")}.</li>
+<li>Claude liest diese Liste bei jeder Planung. Veraltete Einträge löschen (✕), damit sie die Planung nicht mehr beeinflussen.</li>
+</ul>`],
+  ["sprache", "Sprachassistent", `
+<p>Der gelbe Knopf ${K("🎙 Sprachassistent")} unten rechts ist auf jeder Seite da.</p>
+<ul>
+<li><strong>Am Computer (Chrome, Edge, Claude-Desktop-App):</strong> ${K("🎙 Sprechen")}, reden, ${K("⏹ Fertig")}. Der Text wird automatisch gesendet (abschaltbar).</li>
+<li><strong>Am iPhone/iPad:</strong> Das Diktat der App ist dort nicht verfügbar. Ins Feld tippen, auf der Tastatur das 🎙 Mikrofon antippen, sprechen, ${K("Senden")}.</li>
+<li>Claude weiss, wo du gerade bist. Auf einer Lektion kennt es deren Ablauf und Nachbesprechung, sonst die Klassen und die Lektionen rund um heute.</li>
+<li>Fehlt etwas (welche Lektion, wie viele Minuten, welche Bewertung), fragt Claude nach.</li>
+<li><strong>Nichts wird gespeichert</strong>, bevor du ${K("Übernehmen")} klickst. ${K("Verwerfen")} lässt alles, wie es ist. ${K("Letzte Übernahme rückgängig machen")} stellt den vorherigen Stand her.</li>
+<li>Was geht: Klassen, Themen, Prüfungen, neue Lektionen, Titel, Ziele, Ablauf, Nachbesprechung, Erfahrungen, Material in Auftrag geben. Jahresplanung, «Neu planen» und «Zusammenfassen» laufen über die Knöpfe.</li>
+<li><strong>Vorlesen:</strong> abschaltbar, 🔇 stoppt. Am iPhone mit der Stimme des Geräts; bleibt es stumm, den Lautlos-Schalter prüfen.</li>
+<li>Der Gesprächsverlauf wird nicht gespeichert. ${K("Neues Gespräch")} beginnt von vorn.</li>
+</ul>
+<p><strong>Beispiele:</strong> «Lege eine Klasse Sport 8b an, Montag eine Lektion, Donnerstag Doppellektion.» · «Plane die Lektion: Einstieg 5 Minuten Blitzlicht, dann 25 Minuten Gruppenpuzzle, Sicherung 15 Minuten.» · «Nachbesprechung: Der Einstieg dauerte 8 Minuten und lief gut, die Gruppenarbeit war zu lang.»</p>`],
+  ["einstellungen", "Einstellungen und Daten", `
+<ul>
+<li><strong>OneDrive:</strong> Hauptordner für alle Klassen. Es gilt das Microsoft-Konto, das in claude.ai unter Einstellungen → Connectors mit «Microsoft 365» verbunden ist.</li>
+<li><strong>Methodenkatalog:</strong> siehe <a href="#hilfe-methoden">Methodenkatalog</a>.</li>
+<li><strong>Alles herunterladen:</strong> alle Daten als JSON-Datei, als Sicherung oder für das Repo «Workflow».</li>
+<li>Die Daten liegen bei dieser App in claude.ai und sind privat, solange du die App nicht teilst.</li>
+</ul>`],
+  ["probleme", "Häufige Probleme", `
+<dl>
+<dt><strong>«Claude ist in dieser Ansicht nicht verfügbar»</strong></dt><dd>Die App in claude.ai öffnen (nicht als heruntergeladene Datei) und den Zugriff auf Claude erlauben.</dd>
+<dt><strong>«Claude ist gerade ausgelastet»</strong></dt><dd>Eine Minute warten, dann nochmals.</dd>
+<dt><strong>«Die Antwort war zu lang»</strong></dt><dd>In kleineren Schritten arbeiten: weniger Wünsche auf einmal, ein Dokument statt alle.</dd>
+<dt><strong>Jahresplanung erstellt keine Termine</strong></dt><dd>In den Einstellungen der Klasse fehlen erster/letzter Schultag oder Wochentage.</dd>
+<dt><strong>«Alles erstellen» ist nicht sichtbar</strong></dt><dd>Die Lektion hat noch keinen Ablauf. Zuerst im Tab «1 Planung» planen.</dd>
+<dt><strong>OneDrive-Upload schlägt fehl</strong></dt><dd>In claude.ai den Connector «Microsoft 365» verbinden und den Zugriff in dieser App erlauben.</dd>
+<dt><strong>Kein 🎙-Knopf im Sprachassistenten</strong></dt><dd>Der Browser oder das Gerät bietet das Diktat nicht an (z. B. iPhone). Das Mikrofon der Tastatur verwenden.</dd>
+<dt><strong>Inhalt von Claude stimmt nicht</strong></dt><dd>Claude kann sich irren, besonders bei LP21-Codes und Fachdetails. Wo Claude unsicher ist, steht «prüfen». Alles vor dem Einsatz lesen.</dd>
+</dl>`],
+  ["datenschutz", "Datenschutz", `
+<ul>
+<li><strong>Keine Namen oder Personendaten von Schülerinnen und Schülern</strong> eintragen, auch nicht im Sprachassistenten und in der Nachbesprechung.</li>
+<li>Texte, die du an Claude schickst (Planung, Nachbesprechung, Sprachassistent), werden von Claude verarbeitet.</li>
+<li>Material für die Klasse geht erst nach deinem Klick in OneDrive und erst nach deiner Freigabe in die Lern-App.</li>
+</ul>`],
+];
+window.__HILFE_KAPITEL = KAPITEL.map(([id, t]) => [id, t]);
+
+function ansicht(ziel) {
+  if (ziel) requestAnimationFrame(() => { const el = document.getElementById("h-" + ziel); if (el) el.scrollIntoView({ block: "start" }); });
+  return `<p><button class="klein ghost" data-a="hilfe-zurueck">← zurück</button></p>
+  <h1>Handbuch</h1>
+  <p class="mut">Wie du mit der Unterrichtsplanung arbeitest. Neben den meisten Ansichten führt ein «? Hilfe» direkt zum passenden Abschnitt.</p>
+  <nav class="karte flach" aria-label="Inhalt" style="margin:16px 0 24px"><h2 style="margin-top:0">Inhalt</h2>
+    <ol style="columns:2 220px;margin:0">${KAPITEL.map(([id, t]) => `<li><a href="#hilfe-${id}">${t}</a></li>`).join("")}</ol></nav>
+  ${KAPITEL.map(([id, t, html]) => `<section id="h-${id}" class="hilfe-teil" style="scroll-margin-top:80px;margin-bottom:28px;padding-bottom:12px;border-bottom:1px solid var(--line)">
+    <h2>${t}</h2>${html}<p class="klein-t"><a href="#hilfe">↑ zum Inhalt</a></p></section>`).join("")}`;
+}
+window.__HILFE = ansicht;
+P.aktionen["hilfe-zurueck"] = () => { if (history.length > 1) history.back(); else location.hash = "start"; };
+// Hilfe-Link zum Abschnitt, der zur aktuellen Ansicht passt
+window.__HILFE_LINK = (abschnitt) => `<a class="hilfe-link klein-t" href="#hilfe-${abschnitt}" style="margin-left:auto;align-self:center;white-space:nowrap">? Hilfe</a>`;
+if (location.hash.startsWith("#hilfe")) P.render();
+}
