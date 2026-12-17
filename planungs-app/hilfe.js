@@ -16,7 +16,7 @@ const KAPITEL = [
 <li><strong>Nach der Lektion:</strong> Tab «3 Nachbesprechung» → Gespräch mit Claude → ${K("Zusammenfassen und Planung anpassen")}.</li>
 <li><strong>Veröffentlichen:</strong> Tab «4 Veröffentlichen» → Material in OneDrive, Text für OneNote, Paket für die Lern-App.</li>
 </ol>
-<p>Fast alles lässt sich auch per <a href="#hilfe-sprache">Sprachassistent</a> eintragen.</p>`],
+<p>Fast alles lässt sich auch per <a href="#hilfe-sprache">Gespräch mit Claude</a> eintragen.</p>`],
   ["klassen", "Klassen und Fächer", `
 <p>Eine «Klasse» in der App ist immer Fach + Klasse. Unterrichtest du in der 7a MuI und Sport, legst du zwei Einträge an.</p>
 <ul>
@@ -115,12 +115,14 @@ const KAPITEL = [
   ["erfahrungen", "Erfahrungen", `
 <ul>
 <li>Was in deinem Unterricht funktioniert hat und was nicht, nach Bereichen (Sozialformen, Methoden, Material, Zeitplanung, Klassen).</li>
-<li>Einträge entstehen bei der Nachbesprechung, über den Sprachassistenten oder mit ${K("+ Eintrag")}.</li>
+<li>Einträge entstehen bei der Nachbesprechung, im Gespräch mit Claude oder mit ${K("+ Eintrag")}.</li>
 <li>Claude liest diese Liste bei jeder Planung. Veraltete Einträge löschen (✕), damit sie die Planung nicht mehr beeinflussen.</li>
 </ul>`],
-  ["sprache", "Sprachassistent", `
-<p>Der gelbe Knopf ${K("🎙 Sprachassistent")} unten rechts ist auf jeder Seite da.</p>
+  ["sprache", "Gespräch mit Claude", `
+<p>Der gelbe Knopf ${K("🎙 Mit Claude sprechen")} unten rechts ist auf jeder Seite da. Du kannst dich mit Claude frei über deinen Unterricht unterhalten: Lektionen durchdenken, nach einer schwierigen Stunde reflektieren, Methoden abwägen, Ideen für Material sammeln. Claude kennt deine Klassen, Themen und Lektionen und bezieht sich darauf, gibt ehrliche Einschätzungen und widerspricht auch.</p>
 <ul>
+<li>Die Antwort erscheint laufend und wird Satz für Satz vorgelesen.</li>
+<li>Das Gespräch bleibt gespeichert, auch nach dem Schliessen. ${K("Neues Gespräch")} beginnt von vorn.</li>
 <li><strong>Am Computer (Chrome, Edge, Claude-Desktop-App):</strong> ${K("🎙 Sprechen")}, reden, ${K("⏹ Fertig")}. Der Text wird automatisch gesendet (abschaltbar).</li>
 <li><strong>Am iPhone/iPad:</strong> Die App versucht, die Spracherkennung des iPhones direkt zu nutzen (${K("🎙 Sprechen")} wie am Computer). Lässt die Claude-App das nicht zu, verschwindet der Knopf mit einem Hinweis. Dann: ins Feld tippen, auf der Tastatur das 🎙 Mikrofon antippen, sprechen, ${K("Senden")}.</li>
 <li><strong>Gesprächsmodus</strong> (Häkchen unten im Fenster): Nach jeder Antwort hört die App wieder zu, ohne Tippen. Bei einem Vorschlag genügt «Ja» (übernimmt) oder «Nein» (verwirft). Ob das Gerät das automatische Weiterhören erlaubt, zeigt sich beim Versuch; sonst wieder auf ${K("🎙 Sprechen")} tippen.</li>
@@ -131,7 +133,6 @@ const KAPITEL = [
 <li><strong>Lektion löschen</strong> per Sprache: Claude nennt Datum und Titel, bevor es das Löschen vorschlägt. Hier lässt es sich mit «Rückgängig» wiederherstellen.</li>
 <li>Was geht: Klassen, Themen (mit Lektionen), Prüfungen, neue Lektionen und Lektionen löschen, Titel, Ziele, Ablauf, Nachbesprechung, Erfahrungen, Material in Auftrag geben. Jahresplanung, «Neu planen» und «Zusammenfassen» laufen über die Knöpfe.</li>
 <li><strong>Vorlesen:</strong> abschaltbar, 🔇 stoppt. Am iPhone mit der Stimme des Geräts; bleibt es stumm, den Lautlos-Schalter prüfen.</li>
-<li>Der Gesprächsverlauf wird nicht gespeichert. ${K("Neues Gespräch")} beginnt von vorn.</li>
 </ul>
 <p><strong>Beispiele:</strong> «Lege eine Klasse Sport 8b an, Montag eine Lektion, Donnerstag Doppellektion.» · «Plane die Lektion: Einstieg 5 Minuten Blitzlicht, dann 25 Minuten Gruppenpuzzle, Sicherung 15 Minuten.» · «Nachbesprechung: Der Einstieg dauerte 8 Minuten und lief gut, die Gruppenarbeit war zu lang.»</p>`],
   ["einstellungen", "Einstellungen und Daten", `
@@ -151,13 +152,13 @@ const KAPITEL = [
 <dt><strong>Ein neues Thema bekommt zu wenig Lektionen</strong></dt><dd>Es gibt ab dem Startdatum keine freien Lektionen oder Termine mehr. Früheres Startdatum wählen, Lektionen anderer Themen umstellen (Thema in der Lektion ändern) oder Termine unter «Einstellungen» prüfen.</dd>
 <dt><strong>«Alles erstellen» ist nicht sichtbar</strong></dt><dd>Die Lektion hat noch keinen Ablauf. Zuerst im Tab «1 Planung» planen.</dd>
 <dt><strong>OneDrive-Upload schlägt fehl</strong></dt><dd>In claude.ai den Connector «Microsoft 365» verbinden und den Zugriff in dieser App erlauben.</dd>
-<dt><strong>Kein 🎙-Knopf im Sprachassistenten</strong></dt><dd>Der Browser oder das Gerät bietet das Diktat nicht an (z. B. iPhone). Das Mikrofon der Tastatur verwenden.</dd>
+<dt><strong>Kein 🎙-Knopf im Gesprächsfenster</strong></dt><dd>Der Browser oder das Gerät bietet das Diktat nicht an (z. B. iPhone). Das Mikrofon der Tastatur verwenden.</dd>
 <dt><strong>Inhalt von Claude stimmt nicht</strong></dt><dd>Claude kann sich irren, besonders bei LP21-Codes und Fachdetails. Wo Claude unsicher ist, steht «prüfen». Alles vor dem Einsatz lesen.</dd>
 </dl>`],
   ["datenschutz", "Datenschutz", `
 <ul>
-<li><strong>Keine Namen oder Personendaten von Schülerinnen und Schülern</strong> eintragen, auch nicht im Sprachassistenten und in der Nachbesprechung.</li>
-<li>Texte, die du an Claude schickst (Planung, Nachbesprechung, Sprachassistent), werden von Claude verarbeitet.</li>
+<li><strong>Keine Namen oder Personendaten von Schülerinnen und Schülern</strong> eintragen, auch nicht im Gespräch mit Claude und in der Nachbesprechung.</li>
+<li>Texte, die du an Claude schickst (Planung, Nachbesprechung, Gespräch), werden von Claude verarbeitet.</li>
 <li>Material für die Klasse geht erst nach deinem Klick in OneDrive und erst nach deiner Freigabe in die Lern-App.</li>
 </ul>`],
 ];

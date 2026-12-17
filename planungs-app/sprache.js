@@ -1,4 +1,4 @@
-/* Teil 3: Sprachassistent. Eingaben für Klassen, Themen, Planung und Nachbesprechung im Gespräch,
+/* Teil 3: Gespräch mit Claude (Sprache oder Text). Eingaben für Klassen, Themen, Planung und Nachbesprechung im Gespräch,
    gesprochen (Diktat) oder getippt. Claude fragt nach, wenn etwas fehlt, und schlägt Änderungen vor.
    Nichts wird gespeichert, bevor die Lehrperson «Übernehmen» klickt; jede Übernahme lässt sich rückgängig machen. */
 {
@@ -81,9 +81,9 @@ css.textContent = `
 document.head.append(css);
 
 const knopf = document.createElement("button");
-knopf.id = "sp-knopf"; knopf.type = "button"; knopf.textContent = "🎙 Sprachassistent"; knopf.setAttribute("aria-controls", "sp");
+knopf.id = "sp-knopf"; knopf.type = "button"; knopf.textContent = "🎙 Mit Claude sprechen"; knopf.setAttribute("aria-controls", "sp");
 const panel = document.createElement("aside");
-panel.id = "sp"; panel.hidden = true; panel.setAttribute("aria-label", "Sprachassistent");
+panel.id = "sp"; panel.hidden = true; panel.setAttribute("aria-label", "Gespräch mit Claude");
 document.body.append(knopf, panel);
 
 function ortText() {
@@ -94,9 +94,9 @@ function ortText() {
 }
 function beispiele() {
   const { r } = P.route();
-  if (r === "l") return ["Plane die Lektion: Einstieg 5 Minuten Blitzlicht, dann 20 Minuten Gruppenpuzzle …", "Nachbesprechung: Der Einstieg dauerte 8 Minuten und lief gut …", "Erstelle ein Arbeitsblatt zu den Begriffen."];
-  if (r === "k") return ["Lege das Thema «Internet» an, LP21 MI.2.3.", "Neue Lektion am Freitag, 90 Minuten, Thema Internet.", "Notiz zur Klasse: braucht viel Bewegung am Morgen."];
-  return ["Lege eine neue Klasse an: Sport 8b, Schuljahr 2026/27.", "In der MuI 7a am Montag: Titel «Router und Server».", "Erfahrung: Think-Pair-Share braucht in der 7a mehr Zeit."];
+  if (r === "l") return ["Ich bin unsicher, ob der Einstieg die Klasse wirklich abholt. Was meinst du?", "Die Gruppenarbeit lief heute chaotisch. Lass uns überlegen, woran es lag.", "Plane mit mir die Erarbeitung: Ich habe 25 Minuten."];
+  if (r === "k") return ["Wie würdest du das Thema Energie in dieser Klasse aufbauen?", "Die Klasse ist am Montagmorgen kaum zu motivieren. Hast du Ideen?", "Neues Thema Wasser, ab Februar."];
+  return ["Lass uns über meine Woche sprechen: Was steht an?", "Wie kann ich Feedback von Schülerinnen und Schülern sinnvoll einholen?", "Lege eine neue Klasse an: Sport 8b, Schuljahr 2026/27."];
 }
 function zeichne() {
   knopf.hidden = sp.offen; panel.hidden = !sp.offen;
@@ -106,16 +106,16 @@ function zeichne() {
   const altText = $("#sp-in", panel)?.value ?? "";
   const v = sp.vorschlag;
   panel.innerHTML = `
-  <div class="sp-kopf"><h2>Sprachassistent</h2>
+  <div class="sp-kopf"><h2>Gespräch mit Claude</h2>
     <a class="klein-t" href="#hilfe-sprache">? Hilfe</a>
     <button class="klein ghost" data-sp="neu" ${sp.verlauf.length ? "" : "disabled"}>Neues Gespräch</button>
     <button class="klein ghost" data-sp="zu" aria-label="Schliessen">✕</button></div>
   <div class="sp-ort">Du bist bei: <strong>${esc(ortText())}</strong></div>
   <div class="sp-verlauf" aria-live="polite">
-    ${sp.verlauf.length ? "" : `<p class="mut klein-t">Sag oder tippe, was eingetragen werden soll. Claude fragt nach, wenn etwas fehlt, und zeigt dir die Änderungen, bevor etwas gespeichert wird. Keine Namen von Schülerinnen und Schülern nennen.</p>
+    ${sp.verlauf.length ? "" : `<p class="mut klein-t">Unterhalte dich mit Claude über deinen Unterricht: planen, nachdenken, Ideen entwickeln, Probleme besprechen. Claude kennt deine Klassen und Lektionen. Wenn etwas in die Planung gehört, schlägt Claude es vor; gespeichert wird erst, wenn du «Übernehmen» tippst oder «Ja» sagst. Keine Namen von Schülerinnen und Schülern nennen.</p>
       <p class="klein-t"><strong>Zum Beispiel:</strong></p><ul class="klein-t">${beispiele().map(b => `<li>${esc(b)}</li>`).join("")}</ul>`}
     ${sp.verlauf.map(m => `<div class="sp-m ${m.role === "user" ? "ich" : m.info ? "info" : "ai"}">${esc(m.zeige ?? m.content)}</div>`).join("")}
-    ${sp.busy ? `<div class="sp-m ai"><span class="lade"></span> Claude denkt …</div>` : ""}
+    ${sp.busy ? `<div class="sp-m ai" id="sp-live">${sp.liveAntwort ? esc(sp.liveAntwort) : '<span class="lade"></span> Claude denkt …'}</div>` : ""}
     ${v ? `<div class="sp-vorschlag"><strong>${v.liste.length === 1 ? "Diese Änderung" : `Diese ${v.liste.length} Änderungen`} übernehmen?</strong>
       <ul>${v.liste.map(x => `<li>${esc(x.text)}</li>`).join("")}</ul>
       ${v.fehler.length ? `<p class="klein-t" style="color:var(--schlecht)">Nicht möglich und weggelassen: ${esc(v.fehler.join(" · "))}</p>` : ""}
@@ -144,7 +144,7 @@ function zeichne() {
 let festText = "";
 function eingabeAktualisieren() { const i = $("#sp-in", panel); if (i) i.value = (festText + (sp.live ? (festText ? " " : "") + sp.live : "")).trim(); }
 
-knopf.addEventListener("click", () => { sp.offen = true; zeichne(); $("#sp-in", panel)?.focus(); });
+knopf.addEventListener("click", () => { gespraechLaden(); sp.offen = true; zeichne(); $("#sp-in", panel)?.focus(); });
 window.addEventListener("hashchange", () => { if (sp.offen) setTimeout(zeichne, 0); });
 panel.addEventListener("change", (ev) => { const o = ev.target.dataset.spOpt; if (!o) return; sp[o] = ev.target.checked; localStorage.setItem({ vorlesen: "sp-vorlesen", autoSenden: "sp-auto", freihaendig: "sp-frei" }[o], ev.target.checked ? "1" : "0"); });
 panel.addEventListener("keydown", (ev) => { if (ev.target.id === "sp-in" && ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); stimme.freischalten(); senden(); } if (ev.key === "Escape") { sp.offen = false; zeichne(); knopf.focus(); } });
@@ -156,7 +156,7 @@ panel.addEventListener("click", (ev) => {
   else if (a === "mic") mikrofon();
   else if (a === "senden") { stimme.freischalten(); senden(); }
   else if (a === "still") stimme.stop();
-  else if (a === "neu") { sp.verlauf = []; sp.vorschlag = null; sp.rueckgaengig = null; zeichne(); }
+  else if (a === "neu") { sp.verlauf = []; sp.vorschlag = null; sp.rueckgaengig = null; gespraechSpeichern(); stimme.stop(); zeichne(); }
   else if (a === "ok") uebernehmen();
   else if (a === "nein") { sp.verlauf.push({ role: "user", content: "[Die Lehrperson hat die vorgeschlagenen Änderungen verworfen.]", zeige: "Änderungen verworfen.", info: true }); sp.vorschlag = null; zeichne(); }
   else if (a === "undo") rueckgaengig();
@@ -178,7 +178,7 @@ function mikrofon(auto = false) {
     });
   }
   if (sp.hoert) { d.stop(); return; }
-  stimme.stop();
+  stimme.stop(); if (!auto) stimme.freischalten();
   P.diktatZiel = "sp-in";
   festText = $("#sp-in", panel)?.value.trim() || ""; sp.live = "";
   d.start().catch(e => {
@@ -191,6 +191,24 @@ function vorlesen(text) {
   if (!sp.vorlesen || !text) return Promise.resolve();
   return Promise.resolve(stimme.sprich(String(text).slice(0, 2000)));
 }
+// Satzweise vorlesen, während die Antwort entsteht
+function satzVorleser() {
+  let gesprochen = 0, letzte = Promise.resolve(), aktiv = sp.vorlesen && stimme.da();
+  const sag = (t) => { t = t.trim(); if (!t) return; if (P.tts) { try { letzte = (P.tts.add ? P.tts.add([{ text: t, language: "de" }]) : P.tts.speak(t, { language: "de" })).catch(() => {}); } catch { } } else if (geraet) letzte = stimmeGeraet(t); };
+  return {
+    neu(text) { if (!aktiv) return; const rest = text.slice(gesprochen); const m = rest.match(/^[\s\S]*?[.!?…»](?=\s)/); if (!m) return; const satz = rest.slice(0, m[0].length); if (satz.trim().length < 2) return; gesprochen += satz.length; sag(satz); },
+    ende(text) { if (!aktiv) return Promise.resolve(); sag(text.slice(gesprochen)); gesprochen = text.length; return letzte; }
+  };
+}
+function stimmeGeraet(text) {
+  const u = new SpeechSynthesisUtterance(text); const vs = speechSynthesis.getVoices();
+  u.voice = vs.find(v => v.lang === "de-CH") || vs.find(v => v.lang?.startsWith("de")) || null; u.lang = u.voice?.lang || "de-CH";
+  return new Promise(res => { u.onend = u.onerror = () => res(); speechSynthesis.speak(u); setTimeout(res, 60000); });
+}
+// Das Gespräch bleibt gespeichert (letzte 60 Beiträge), bis «Neues Gespräch»
+function gespraechSpeichern() { speichern("einstellungen", "sprachchat", { verlauf: sp.verlauf.slice(-60) }).catch(() => {}); }
+function gespraechLaden() { if (!sp.geladen && S.einstellungen?.sprachchat?.verlauf && !sp.verlauf.length) { sp.verlauf = structuredClone(S.einstellungen.sprachchat.verlauf); } sp.geladen = true; }
+
 // Gesprächsmodus: nach dem Vorlesen wieder zuhören (ohne Tippen; ob das Gerät das erlaubt, zeigt sich erst beim Versuch)
 function weiterZuhoeren(text) {
   vorlesen(text).then(() => { if (sp.freihaendig && sp.offen && !sp.busy && !sp.hoert && D()) mikrofon(true); });
@@ -239,10 +257,21 @@ function kontext() {
   return teile.join("\n\n");
 }
 
-const ANLEITUNG = () => `Du bist der Sprachassistent in einer Planungs-App für eine Lehrperson (Sekundarstufe I, Thurgau). Die Lehrperson spricht oder tippt; gesprochener Text kann Erkennungsfehler enthalten, deute ihn sinnvoll. Du hilfst, Eingaben zu Klassen, Themen, Lektionsplanung, Nachbesprechung und Erfahrungen in die App zu übertragen.
+const MARKE = "@@ÄNDERUNGEN@@";
+const ANLEITUNG = () => `Du bist Claude, Gesprächspartner einer Lehrperson (Sekundarstufe I, Thurgau; Fächer und Klassen siehe unten) in ihrer Planungs-App. Ihr unterhaltet euch per Sprache; gesprochener Text kann Erkennungsfehler enthalten, deute ihn sinnvoll.
 ${K.REGELN}
 
-So arbeitest du:
+Deine Rolle:
+- Du bist ein erfahrener, ehrlicher Sparringspartner für Unterricht: Didaktik, Methoden, Klassenführung, Fachinhalte, Planung, Reflexion nach einer Lektion, Ideen für Material, auch Persönliches rund um den Beruf. Unterhalte dich wirklich: geh auf das Gesagte ein, denk mit, bring eigene Ideen und Einschätzungen ein, widersprich begründet, wenn du etwas anders siehst, und stelle Rückfragen, die weiterbringen.
+- Sei direkt, keine Floskeln, kein Lob ohne Grund. Kritik ist erwünscht. Wenn du etwas nicht weisst oder unsicher bist, sag das.
+- Sprich natürlich, wie in einem Gespräch: meist 2 bis 6 Sätze, länger nur, wenn die Lehrperson eine Erklärung oder Ausarbeitung will. Keine Aufzählungszeichen, keine Überschriften, kein Markdown, keine ids: der Text wird vorgelesen. Stelle höchstens eine Frage auf einmal.
+- Du kennst den Stand der App (unten). Beziehe dich konkret darauf, wenn es passt («In der Lektion vom Donnerstag hast du …»).
+
+Daten in die App eintragen (Nebenaufgabe):
+- Wenn aus dem Gespräch etwas in die App gehört (Planung, Nachbesprechung, Erfahrung, Thema, Lektion …), schlage es als Änderung vor. Die Lehrperson bestätigt vor dem Speichern, sie kann auch einfach «Ja» sagen. Erwähne den Vorschlag im Gesprächstext kurz («Soll ich das so bei der Lektion eintragen?»).
+- Schlage nichts vor, wenn ihr nur diskutiert oder Ideen sammelt und noch nichts entschieden ist.
+
+Regeln für Änderungen:
 - Ordne jede Aussage dem richtigen Objekt zu (Klasse, Thema, Lektion). Nutze die ids aus dem Kontext. Erfinde nie ids.
 - Fehlt eine nötige Angabe oder ist etwas mehrdeutig (welche Lektion? wie viele Minuten? welche Klasse?), stelle eine kurze Rückfrage. Höchstens zwei Fragen auf einmal. Was schon klar ist, darfst du bereits vorschlagen.
 - Nötig sind: neue Klasse → Fach und Klasse; neue Lektion → Klasse und Datum; Phase → Bezeichnung, Minuten, Sozialform; Nachbesprechung einer Phase → Bewertung (+, ~ oder −) und was beobachtet wurde; Erfahrung → Bereich und Text. Optionale Felder nicht erfragen.
@@ -253,7 +282,6 @@ So arbeitest du:
 - Bei «phasen_setzen» gib immer ALLE Phasen der Lektion in der gewünschten Reihenfolge an, auch unveränderte. Die Summe der Minuten soll zur Lektionsdauer passen; wenn nicht, weise darauf hin.
 - Neue Objekte haben noch keine id. Was sich auf ein neues Objekt bezieht, schlägst du nach der Übernahme in der nächsten Antwort vor.
 - Die Jahresplanung, das Erstellen eines ganzen Lektionsablaufs und das Zusammenfassen der Nachbesprechung laufen über die Knöpfe der App. Erkläre in einem Satz, wo der Knopf ist, statt es selbst zu tun. Material kannst du mit «material_erstellen» in Auftrag geben.
-- «antwort» wird vorgelesen: kurz, gesprochene Sprache, höchstens 3 Sätze, keine Aufzählungszeichen, keine ids.
 
 Mögliche Änderungen («aenderungen»), nur diese Felder:
 {"op":"klasse_neu","fach":"","klasse":"","schuljahr":"","start":"JJJJ-MM-TT","ende":"JJJJ-MM-TT","ferien":"TT.MM.JJJJ-TT.MM.JJJJ Name, eine pro Zeile","tage":[{"tag":1,"dauer":45}],"notiz":""}   (tag: 1=Mo … 5=Fr; dauer 45 oder 90)
@@ -271,9 +299,11 @@ Mögliche Änderungen («aenderungen»), nur diese Felder:
 {"op":"material_erstellen","lektionId":"","art":"${Object.keys(MATERIALARTEN).join("|")}","titel":"","wunsch":""}
 In «felder» nur angeben, was sich ändert. Bei feedback_setzen nur Phasen angeben, zu denen etwas gesagt wurde.
 
-Antworte immer nur mit JSON:
-{"antwort":"…","aenderungen":[…]}
-Bei einer reinen Rückfrage ist «aenderungen» leer.
+Antwortformat: Zuerst dein Gesprächstext als normaler Text. Nur wenn du Änderungen vorschlägst, folgt danach auf einer eigenen Zeile genau ${MARKE} und dann ein JSON-Array mit den Änderungen, z. B.
+Gut, dann nehmen wir den Blitzlicht-Einstieg. Soll ich das so eintragen?
+${MARKE}
+[{"op":"lektion_setzen","lektionId":"…","felder":{"titel":"…"}}]
+Ohne Änderungen: nur der Text, keine Marke.
 
 Aktueller Stand der App:
 ${kontext()}`;
@@ -382,6 +412,7 @@ async function senden() {
   if (!text || sp.busy) return;
   if (!P.sample) return toast("Claude ist in dieser Ansicht nicht verfügbar.");
   if (sp.hoert) { D()?.stop(); }
+  stimme.stop();
   if (sp.vorschlag && JA.test(text)) { i.value = ""; festText = ""; return uebernehmen(); }
   if (sp.vorschlag && NEIN.test(text)) { i.value = ""; festText = ""; sp.verlauf.push({ role: "user", content: "[Die Lehrperson hat die vorgeschlagenen Änderungen verworfen.]", zeige: "Änderungen verworfen.", info: true }); sp.vorschlag = null; zeichne(); return weiterZuhoeren("Verworfen."); }
   // Offener Vorschlag, auf den die Lehrperson nicht reagiert hat, gilt als nicht übernommen
@@ -390,23 +421,38 @@ async function senden() {
   festText = ""; i.value = ""; sp.busy = true; zeichne();
   try {
     // Verlauf für Claude: Hinweise und Nutzertext zusammenführen, damit sich user/assistant abwechseln
-    const msgs = [{ role: "user", content: ANLEITUNG() }, { role: "assistant", content: '{"antwort":"Ich bin bereit.","aenderungen":[]}' }];
-    for (const m of sp.verlauf.slice(-30)) {
+    const msgs = [{ role: "user", content: ANLEITUNG() }, { role: "assistant", content: "Ich bin bereit." }];
+    for (const m of sp.verlauf.slice(-40)) {
       const letzte = msgs.at(-1);
       if (letzte.role === m.role) letzte.content += "\n" + m.content; else msgs.push({ role: m.role, content: m.content });
     }
     if (msgs.at(-1).role !== "user") throw new Error("Interner Fehler im Gesprächsverlauf.");
-    const r = await P.sample(msgs, { cache: false, modelTier: "default" });
-    if (r.truncated) throw new Error("Die Antwort war zu lang. Bitte in kleineren Schritten.");
-    let j; try { j = K.jsonAus(r.text); } catch { j = { antwort: String(r.text || "").trim(), aenderungen: [] }; }
-    const antwort = txt(j.antwort, 2000) || "";
+    const vorleser = satzVorleser();
+    sp.liveAntwort = "";
+    const r = await P.sample(msgs, { cache: false, modelTier: "default", onText: ({ text }) => {
+      const sichtbar = String(text).split("@@")[0];
+      sp.liveAntwort = sichtbar; const el = $("#sp-live", panel); if (el) { el.textContent = sichtbar; const v = $(".sp-verlauf", panel); v.scrollTop = v.scrollHeight; }
+      vorleser.neu(sichtbar);
+    } });
+    sp.liveAntwort = null;
+    const roh = String(r.text || "");
+    let antwort, aend = [];
+    const pos = roh.indexOf(MARKE);
+    if (pos >= 0) { antwort = roh.slice(0, pos).trim(); try { const j = JSON.parse(roh.slice(pos + MARKE.length).trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "")); aend = Array.isArray(j) ? j : (j.aenderungen || []); } catch { aend = null; } }
+    else if (/^\s*\{[\s\S]*"antwort"/.test(roh)) { try { const j = K.jsonAus(roh); antwort = String(j.antwort || ""); aend = j.aenderungen || []; } catch { antwort = roh.trim(); } }
+    else antwort = roh.trim();
+    antwort = antwort.split("@@")[0].trim();
     const liste_ = [], fehler = [];
-    for (const a of Array.isArray(j.aenderungen) ? j.aenderungen.slice(0, 20) : []) { try { liste_.push(pruefe(a)); } catch (e) { fehler.push(typeof e === "string" ? e : fehlerText(e)); } }
-    sp.verlauf.push({ role: "assistant", content: JSON.stringify({ antwort, aenderungen: j.aenderungen || [] }), zeige: antwort || (liste_.length ? "Hier mein Vorschlag:" : "…") });
+    if (aend === null) fehler.push("Claude hat die Änderungen nicht lesbar geliefert");
+    for (const x of Array.isArray(aend) ? aend.slice(0, 20) : []) { try { liste_.push(pruefe(x)); } catch (e) { fehler.push(typeof e === "string" ? e : fehlerText(e)); } }
+    sp.verlauf.push({ role: "assistant", content: antwort + (Array.isArray(aend) && aend.length ? `\n${MARKE}\n${JSON.stringify(aend)}` : ""), zeige: antwort || (liste_.length ? "Hier mein Vorschlag:" : "…") });
     sp.vorschlag = liste_.length ? { liste: liste_, fehler } : null;
     if (!liste_.length && fehler.length) sp.verlauf.push({ role: "user", content: `[Die App konnte die Änderungen nicht verwenden: ${fehler.join("; ")}. Bitte korrigieren oder nachfragen.]`, zeige: "Vorschlag ungültig: " + fehler.join(" · "), info: true });
-    weiterZuhoeren(antwort);
+    gespraechSpeichern();
+    if (r.truncated) toast("Die Antwort war sehr lang und wurde abgeschnitten.");
+    vorleser.ende(antwort).then(() => { if (sp.freihaendig && sp.offen && !sp.busy && !sp.hoert && D()) mikrofon(true); });
   } catch (e) {
+    sp.liveAntwort = null;
     sp.verlauf.pop();
     toast(e?.code === "rate_limited" ? "Claude ist gerade ausgelastet. Bitte gleich nochmals senden." : fehlerText(e));
     sp.busy = false; zeichne(); const i2 = $("#sp-in", panel); if (i2) i2.value = text; return;
