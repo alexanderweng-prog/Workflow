@@ -122,7 +122,8 @@ const KAPITEL = [
 <p>Der gelbe Knopf ${K("🎙 Sprachassistent")} unten rechts ist auf jeder Seite da.</p>
 <ul>
 <li><strong>Am Computer (Chrome, Edge, Claude-Desktop-App):</strong> ${K("🎙 Sprechen")}, reden, ${K("⏹ Fertig")}. Der Text wird automatisch gesendet (abschaltbar).</li>
-<li><strong>Am iPhone/iPad:</strong> Das Diktat der App ist dort nicht verfügbar. Ins Feld tippen, auf der Tastatur das 🎙 Mikrofon antippen, sprechen, ${K("Senden")}.</li>
+<li><strong>Am iPhone/iPad:</strong> Die App versucht, die Spracherkennung des iPhones direkt zu nutzen (${K("🎙 Sprechen")} wie am Computer). Lässt die Claude-App das nicht zu, verschwindet der Knopf mit einem Hinweis. Dann: ins Feld tippen, auf der Tastatur das 🎙 Mikrofon antippen, sprechen, ${K("Senden")}.</li>
+<li><strong>Gesprächsmodus</strong> (Häkchen unten im Fenster): Nach jeder Antwort hört die App wieder zu, ohne Tippen. Bei einem Vorschlag genügt «Ja» (übernimmt) oder «Nein» (verwirft). Ob das Gerät das automatische Weiterhören erlaubt, zeigt sich beim Versuch; sonst wieder auf ${K("🎙 Sprechen")} tippen.</li>
 <li>Claude weiss, wo du gerade bist. Auf einer Lektion kennt es deren Ablauf und Nachbesprechung, sonst die Klassen und die Lektionen rund um heute.</li>
 <li>Fehlt etwas (welche Lektion, wie viele Minuten, welche Bewertung), fragt Claude nach.</li>
 <li><strong>Nichts wird gespeichert</strong>, bevor du ${K("Übernehmen")} klickst. ${K("Verwerfen")} lässt alles, wie es ist. ${K("Letzte Übernahme rückgängig machen")} stellt den vorherigen Stand her.</li>

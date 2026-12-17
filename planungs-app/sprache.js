@@ -7,7 +7,7 @@ const P = window.__P, K = window.__K;
 const { S, render, esc, $, toast, klassenName, lektionenVon, themaVon, fmt, fmtLang, heute, neueId, speichern, liste, methodenKatalog, fehlerText, MATERIALARTEN, BEREICHE } = P;
 
 const sp = { offen: false, verlauf: [], vorschlag: null, rueckgaengig: null, busy: false, hoert: false, live: "",
-  vorlesen: localStorage.getItem("sp-vorlesen") !== "0", autoSenden: localStorage.getItem("sp-auto") !== "0" };
+  vorlesen: localStorage.getItem("sp-vorlesen") !== "0", autoSenden: localStorage.getItem("sp-auto") !== "0", freihaendig: localStorage.getItem("sp-frei") === "1" };
 window.__SP = sp;
 
 // ---------- Vorlesen: Claude-Stimme, sonst die Sprachausgabe des Geräts (iPhone, iPad) ----------
@@ -19,13 +19,39 @@ const stimme = {
   freischalten() { if (P.tts || !geraet || stimme.frei) return; try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); stimme.frei = true; } catch {} },
   sprich(text) {
     if (P.tts) return P.tts.speak(text, { language: "de" }).catch(() => {});
-    if (!geraet) return;
+    if (!geraet) return Promise.resolve();
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text); const vs = speechSynthesis.getVoices();
     u.voice = vs.find(v => v.lang === "de-CH") || vs.find(v => v.lang?.startsWith("de")) || null; u.lang = u.voice?.lang || "de-CH";
-    speechSynthesis.speak(u);
+    return new Promise(res => { u.onend = u.onerror = () => res(); speechSynthesis.speak(u); setTimeout(res, 60000); });
   }
 };
+// ---------- Hören: Diktat der Plattform, sonst Spracherkennung des Browsers (Versuch, z. B. iPhone) ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let browserHoeren = null;
+function browserAdapter() {
+  if (!SR || localStorage.getItem("sp-sr-gesperrt") === "1") return null;
+  const h = { p: [], f: [], s: [] }; let r = null;
+  const zustand = (state, reason) => h.s.forEach(cb => cb({ state, reason }));
+  return { browser: true,
+    onPartial: (cb) => h.p.push(cb), onFinal: (cb) => h.f.push(cb), onState: (cb) => h.s.push(cb),
+    start() { return new Promise((res, rej) => {
+      try {
+        r = new SR(); r.lang = "de-CH"; r.interimResults = true; r.continuous = true;
+        let gestartet = false;
+        r.onstart = () => { gestartet = true; zustand("listening"); res(); };
+        r.onresult = (e) => { let teil = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) h.f.forEach(cb => cb({ text: t.trim() })); else teil += t; } h.p.forEach(cb => cb({ text: teil.trim() })); };
+        r.onerror = (e) => {
+          if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") { localStorage.setItem("sp-sr-gesperrt", "1"); browserHoeren = null; if (!gestartet) rej({ code: "not_granted" }); else toast("Das Mikrofon ist in dieser Ansicht gesperrt. Bitte das Mikrofon der Tastatur verwenden."); }
+          else if (!gestartet) rej({ code: e.error || "fehler" });
+        };
+        r.onend = () => { zustand("idle", "stopped"); r = null; };
+        r.start();
+      } catch (e) { rej({ code: "fehler" }); }
+    }); },
+    stop() { if (r) r.stop(); return Promise.resolve(); } };
+}
+const D = () => P.diktat || (browserHoeren ||= browserAdapter());
 const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 // ---------- Oberfläche ----------
@@ -98,16 +124,17 @@ function zeichne() {
   </div>
   <div class="sp-fuss">
     <label for="sp-in" class="klein-t" style="margin:0">${sp.hoert ? "Ich höre zu … Zum Senden nochmals auf das Mikrofon tippen." : "Deine Nachricht"}</label>
-    <textarea id="sp-in" placeholder="${P.diktat ? "Auf 🎙 tippen und sprechen, oder hier tippen" : iOS ? "Hier tippen oder mit dem Mikrofon der Tastatur sprechen" : "Hier tippen oder die Diktierfunktion deines Geräts nutzen"}"></textarea>
-    ${!P.diktat && iOS ? `<p class="klein-t mut" style="margin:0">Sprechen: ins Feld tippen, dann unten rechts auf der Tastatur das 🎙 Mikrofon. Danach «Senden».</p>` : ""}
+    <textarea id="sp-in" placeholder="${D() ? "Auf 🎙 tippen und sprechen, oder hier tippen" : iOS ? "Hier tippen oder mit dem Mikrofon der Tastatur sprechen" : "Hier tippen oder die Diktierfunktion deines Geräts nutzen"}"></textarea>
+    ${!D() && iOS ? `<p class="klein-t mut" style="margin:0">Sprechen: ins Feld tippen, dann unten rechts auf der Tastatur das 🎙 Mikrofon. Danach «Senden».</p>` : ""}
     <div class="reihe">
-      ${P.diktat ? `<button class="sp-mic ${sp.hoert ? "an" : "akzent"}" data-sp="mic" aria-pressed="${sp.hoert}">${sp.hoert ? "⏹ Fertig" : "🎙 Sprechen"}</button>` : ""}
+      ${D() ? `<button class="sp-mic ${sp.hoert ? "an" : "akzent"}" data-sp="mic" aria-pressed="${sp.hoert}">${sp.hoert ? "⏹ Fertig" : "🎙 Sprechen"}</button>` : ""}
       <button class="pri" data-sp="senden" ${sp.busy ? "disabled" : ""}>Senden</button>
       ${stimme.da() ? `<button class="klein ghost" data-sp="still" aria-label="Vorlesen stoppen">🔇</button>` : ""}
     </div>
     <div class="sp-opt">
       ${stimme.da() ? `<label><input type="checkbox" data-sp-opt="vorlesen" ${sp.vorlesen ? "checked" : ""}> Antworten vorlesen</label>` : ""}
-      ${P.diktat ? `<label><input type="checkbox" data-sp-opt="autoSenden" ${sp.autoSenden ? "checked" : ""}> Nach dem Sprechen automatisch senden</label>` : ""}
+      ${D() ? `<label><input type="checkbox" data-sp-opt="freihaendig" ${sp.freihaendig ? "checked" : ""}> Gesprächsmodus: nach jeder Antwort wieder zuhören, «ja» übernimmt, «nein» verwirft</label>` : ""}
+      ${D() ? `<label><input type="checkbox" data-sp-opt="autoSenden" ${sp.autoSenden ? "checked" : ""}> Nach dem Sprechen automatisch senden</label>` : ""}
     </div>
   </div>`;
   const inp = $("#sp-in", panel); inp.value = sp.hoert ? (altText + (sp.live ? (altText ? " " : "") + sp.live : "")).trim() : altText;
@@ -119,13 +146,13 @@ function eingabeAktualisieren() { const i = $("#sp-in", panel); if (i) i.value =
 
 knopf.addEventListener("click", () => { sp.offen = true; zeichne(); $("#sp-in", panel)?.focus(); });
 window.addEventListener("hashchange", () => { if (sp.offen) setTimeout(zeichne, 0); });
-panel.addEventListener("change", (ev) => { const o = ev.target.dataset.spOpt; if (!o) return; sp[o] = ev.target.checked; localStorage.setItem(o === "vorlesen" ? "sp-vorlesen" : "sp-auto", ev.target.checked ? "1" : "0"); });
+panel.addEventListener("change", (ev) => { const o = ev.target.dataset.spOpt; if (!o) return; sp[o] = ev.target.checked; localStorage.setItem({ vorlesen: "sp-vorlesen", autoSenden: "sp-auto", freihaendig: "sp-frei" }[o], ev.target.checked ? "1" : "0"); });
 panel.addEventListener("keydown", (ev) => { if (ev.target.id === "sp-in" && ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); stimme.freischalten(); senden(); } if (ev.key === "Escape") { sp.offen = false; zeichne(); knopf.focus(); } });
 panel.addEventListener("click", (ev) => {
-  if (ev.target.closest('a[href^="#hilfe"]')) { sp.offen = false; if (sp.hoert) P.diktat?.stop(); setTimeout(zeichne, 0); return; }
+  if (ev.target.closest('a[href^="#hilfe"]')) { sp.offen = false; if (sp.hoert) D()?.stop(); setTimeout(zeichne, 0); return; }
   const b = ev.target.closest("[data-sp]"); if (!b) return;
   const a = b.dataset.sp;
-  if (a === "zu") { sp.offen = false; if (sp.hoert) P.diktat?.stop(); zeichne(); knopf.focus(); }
+  if (a === "zu") { sp.offen = false; if (sp.hoert) D()?.stop(); zeichne(); knopf.focus(); }
   else if (a === "mic") mikrofon();
   else if (a === "senden") { stimme.freischalten(); senden(); }
   else if (a === "still") stimme.stop();
@@ -137,10 +164,10 @@ panel.addEventListener("click", (ev) => {
 
 // ---------- Diktat ----------
 let diktatVerbunden = false;
-function mikrofon() {
-  const d = P.diktat; if (!d) return;
-  if (!diktatVerbunden) {
-    diktatVerbunden = true;
+function mikrofon(auto = false) {
+  const d = D(); if (!d) return;
+  if (diktatVerbunden !== d) {
+    diktatVerbunden = d;
     d.onPartial(({ text }) => { if (P.diktatZiel !== "sp-in") return; sp.live = text; eingabeAktualisieren(); });
     d.onFinal(({ text }) => { if (P.diktatZiel !== "sp-in") return; sp.live = ""; festText = (festText ? festText.trimEnd() + " " : "") + text; eingabeAktualisieren(); });
     d.onState(({ state }) => {
@@ -154,12 +181,21 @@ function mikrofon() {
   stimme.stop();
   P.diktatZiel = "sp-in";
   festText = $("#sp-in", panel)?.value.trim() || ""; sp.live = "";
-  d.start().catch(e => { if (e?.code === "not_granted") toast("Diktieren ist nicht erlaubt. Du kannst tippen."); else if (e?.code !== "dismissed") toast("Diktat konnte nicht starten."); });
+  d.start().catch(e => {
+    if (auto) { if (d.browser && e?.code === "not_granted") { browserHoeren = null; zeichne(); } return; }
+    if (d.browser) { browserHoeren = null; zeichne(); toast(e?.code === "not_granted" ? "Das Mikrofon ist in dieser Ansicht gesperrt. Bitte das Mikrofon der Tastatur verwenden." : "Spracherkennung konnte nicht starten. Bitte das Mikrofon der Tastatur verwenden."); return; }
+    if (e?.code === "not_granted") toast("Diktieren ist nicht erlaubt. Du kannst tippen."); else if (e?.code !== "dismissed") toast("Diktat konnte nicht starten.");
+  });
 }
 function vorlesen(text) {
-  if (!sp.vorlesen || !text) return;
-  stimme.sprich(String(text).slice(0, 2000));
+  if (!sp.vorlesen || !text) return Promise.resolve();
+  return Promise.resolve(stimme.sprich(String(text).slice(0, 2000)));
 }
+// Gesprächsmodus: nach dem Vorlesen wieder zuhören (ohne Tippen; ob das Gerät das erlaubt, zeigt sich erst beim Versuch)
+function weiterZuhoeren(text) {
+  vorlesen(text).then(() => { if (sp.freihaendig && sp.offen && !sp.busy && !sp.hoert && D()) mikrofon(true); });
+}
+const JA = /^(ja|jawohl|genau|ok|okay|passt|übernehmen|übernimm|speichern|einverstanden)\b[\s.!]*$/i, NEIN = /^(nein|verwerfen|abbrechen|nicht übernehmen)\b[\s.!]*$/i;
 
 // ---------- Kontext für Claude ----------
 const kurz = (s, n = 160) => { s = String(s ?? "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n) + "…" : s; };
@@ -345,7 +381,9 @@ async function senden() {
   const i = $("#sp-in", panel); const text = (i?.value || "").trim();
   if (!text || sp.busy) return;
   if (!P.sample) return toast("Claude ist in dieser Ansicht nicht verfügbar.");
-  if (sp.hoert) { P.diktat?.stop(); }
+  if (sp.hoert) { D()?.stop(); }
+  if (sp.vorschlag && JA.test(text)) { i.value = ""; festText = ""; return uebernehmen(); }
+  if (sp.vorschlag && NEIN.test(text)) { i.value = ""; festText = ""; sp.verlauf.push({ role: "user", content: "[Die Lehrperson hat die vorgeschlagenen Änderungen verworfen.]", zeige: "Änderungen verworfen.", info: true }); sp.vorschlag = null; zeichne(); return weiterZuhoeren("Verworfen."); }
   // Offener Vorschlag, auf den die Lehrperson nicht reagiert hat, gilt als nicht übernommen
   if (sp.vorschlag) { sp.verlauf.push({ role: "user", content: "[Die vorgeschlagenen Änderungen wurden nicht übernommen.]", zeige: "Vorschlag nicht übernommen.", info: true }); sp.vorschlag = null; }
   sp.verlauf.push({ role: "user", content: text });
@@ -367,7 +405,7 @@ async function senden() {
     sp.verlauf.push({ role: "assistant", content: JSON.stringify({ antwort, aenderungen: j.aenderungen || [] }), zeige: antwort || (liste_.length ? "Hier mein Vorschlag:" : "…") });
     sp.vorschlag = liste_.length ? { liste: liste_, fehler } : null;
     if (!liste_.length && fehler.length) sp.verlauf.push({ role: "user", content: `[Die App konnte die Änderungen nicht verwenden: ${fehler.join("; ")}. Bitte korrigieren oder nachfragen.]`, zeige: "Vorschlag ungültig: " + fehler.join(" · "), info: true });
-    vorlesen(antwort);
+    weiterZuhoeren(antwort);
   } catch (e) {
     sp.verlauf.pop();
     toast(e?.code === "rate_limited" ? "Claude ist gerade ausgelastet. Bitte gleich nochmals senden." : fehlerText(e));
@@ -442,6 +480,7 @@ async function uebernehmen() {
   render();
   if (ziel && !fehler.length) location.hash = ziel;
   zeichne();
+  weiterZuhoeren(fehler.length ? "Nicht alles hat geklappt. Bitte am Bildschirm nachsehen." : "Übernommen.");
 }
 async function rueckgaengig() {
   const u = sp.rueckgaengig; if (!u) return;
