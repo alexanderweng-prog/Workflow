@@ -281,7 +281,8 @@ Regeln für Änderungen:
 - Wenn die Lehrperson etwas nur erzählt, ohne dass klar ist, ob es gespeichert werden soll, schlage es trotzdem vor: Sie bestätigt ohnehin vor dem Speichern.
 - Bei «phasen_setzen» gib immer ALLE Phasen der Lektion in der gewünschten Reihenfolge an, auch unveränderte. Die Summe der Minuten soll zur Lektionsdauer passen; wenn nicht, weise darauf hin.
 - Neue Objekte haben noch keine id. Was sich auf ein neues Objekt bezieht, schlägst du nach der Übernahme in der nächsten Antwort vor.
-- Die Jahresplanung, das Erstellen eines ganzen Lektionsablaufs und das Zusammenfassen der Nachbesprechung laufen über die Knöpfe der App. Erkläre in einem Satz, wo der Knopf ist, statt es selbst zu tun. Material kannst du mit «material_erstellen» in Auftrag geben.
+- Eine Jahresplanung änderst du mit «jahresplanung_aendern»: Du beschreibst den Wunsch, Claude erstellt daraus einen Entwurf, die App prüft ihn, und die Lehrperson übernimmt ihn in der Zeitleiste. Nichts wird dabei direkt verschoben.
+- Das Erstellen eines ganzen Lektionsablaufs und das Zusammenfassen der Nachbesprechung laufen über die Knöpfe der App. Erkläre in einem Satz, wo der Knopf ist, statt es selbst zu tun. Material kannst du mit «material_erstellen» in Auftrag geben.
 
 Mögliche Änderungen («aenderungen»), nur diese Felder:
 {"op":"klasse_neu","fach":"","klasse":"","schuljahr":"","start":"JJJJ-MM-TT","ende":"JJJJ-MM-TT","ferien":"TT.MM.JJJJ-TT.MM.JJJJ Name, eine pro Zeile","tage":[{"tag":1,"dauer":45}],"notiz":""}   (tag: 1=Mo … 5=Fr; dauer 45 oder 90)
@@ -291,6 +292,7 @@ Mögliche Änderungen («aenderungen»), nur diese Felder:
 {"op":"lektion_loeschen","lektionId":""}   (löscht die Lektion samt Material; nur wenn die Lehrperson es ausdrücklich will)
 {"op":"thema_setzen","themaId":"","felder":{"titel":"","lp21":""}}
 {"op":"pruefung_neu","klasseId":"","titel":"","datum":"JJJJ-MM-TT"}
+{"op":"jahresplanung_aendern","klasseId":"","wunsch":"was anders sein soll, in eigenen Worten"}   (erstellt nur einen Entwurf zum Prüfen; z. B. Thema verschieben, Prüfung später, mehr Puffer)
 {"op":"lektion_neu","klasseId":"","datum":"JJJJ-MM-TT","dauer":45,"titel":"","themaId":""}
 {"op":"lektion_setzen","lektionId":"","felder":{"titel":"","ziel":"","ziele":"ein Ziel pro Zeile","differenzierung":"","hausaufgabe":"","status":"geplant|gehalten|besprochen|ausfall","datum":"","dauer":45,"themaId":"","wunsch":"Wünsche für die Planung"}}
 {"op":"phasen_setzen","lektionId":"","phasen":[{"phase":"Einstieg","minuten":5,"sozialform":"Plenum|Einzelarbeit|Partnerarbeit|Gruppenarbeit|Halbklasse|Stationen|Mannschaften","methode":"","inhalt":"","material":""}]}
@@ -361,6 +363,11 @@ function pruefe(a) {
     const t = S.themen[a.themaId]; if (!t) throw "unbekanntes Thema";
     const f = felderPruefen(a.felder, ["titel", "lp21"]); if (!Object.keys(f).length) throw "keine gültigen Felder";
     return { op, id: a.themaId, felder: f, text: `Thema «${t.titel}»: ${Object.entries(f).map(([x, v]) => `${FELDNAMEN[x]} → ${kurz(v, 80)}`).join("; ")}` };
+  }
+  if (op === "jahresplanung_aendern") {
+    const k = S.klassen[a.klasseId]; if (!k) throw "Jahresplanung ohne gültige Klasse"; const wunsch = txt(a.wunsch, 600); if (!wunsch) throw "Jahresplanung ändern ohne Wunsch";
+    if (!window.__JAHR) throw "Jahresplanung nicht geladen";
+    return { op, id: a.klasseId, wunsch, text: `${klassenName(k)}: Entwurf der Jahresplanung erstellen – «${wunsch}» (du prüfst und übernimmst ihn danach selbst)` };
   }
   if (op === "pruefung_neu") {
     const k = S.klassen[a.klasseId]; if (!k) throw "Prüfung ohne gültige Klasse"; if (!istDatum(a.datum)) throw "Prüfung ohne gültiges Datum";
@@ -494,6 +501,7 @@ async function uebernehmen() {
       }
       else if (x.op === "thema_setzen") { merke("themen", x.id); await speichern("themen", x.id, { ...S.themen[x.id], ...x.felder }); }
       else if (x.op === "pruefung_neu") await neu("pruefungen", x.daten);
+      else if (x.op === "jahresplanung_aendern") { merke("klassen", x.id); await window.__JAHR.ueberarbeiten(x.id, x.wunsch); P.ui.klasseTab = "plan"; ziel = "k-" + x.id; }
       else if (x.op === "lektion_neu") ziel = "l-" + await neu("lektionen", x.daten);
       else if (x.op === "lektion_setzen") { merke("lektionen", x.id); await speichern("lektionen", x.id, { ...S.lektionen[x.id], ...x.felder }); }
       else if (x.op === "phasen_setzen") {

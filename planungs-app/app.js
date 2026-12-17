@@ -244,13 +244,17 @@ function ansichtKlasse(id) {
 
 function klassePlan(id) {
   const k = S.klassen[id];
+  if (k.jpEntwurf && window.__JAHR) return window.__JAHR.entwurfAnsicht(id);
   const ls = lektionenVon(id);
+  const sj = S.einstellungen.schuljahr || {}, kStart = k.start || sj.start, kEnde = k.ende || sj.ende;
   if (!ls.length) return `
     <div class="karte flach">
       <h2>Jahresplanung erstellen</h2>
-      <p>Die Termine rechnet die App aus Schuljahr, Wochentagen und Ferien (unter «Einstellungen»: ${esc(fmt(k.start, false))}${k.start ? k.start.slice(0, 4) : "?"} bis ${esc(fmt(k.ende, false))}${k.ende ? k.ende.slice(0, 4) : "?"}, ${esc((k.tage || []).map(t => TAGE[t.tag] + " " + t.dauer + "′").join(", ") || "keine Wochentage")}).
-      Claude verteilt deine Themen darauf.</p>
-      ${!k.start || !k.ende || !(k.tage || []).length ? `<div class="hinweis">Zuerst unter «Einstellungen» Schuljahresbeginn, -ende und Wochentage eintragen.</div>` : ""}
+      <p>Die Termine rechnet die App aus Schuljahr, Ferienplan und Wochentagen (${esc(fmt(kStart, false))}${kStart ? kStart.slice(0, 4) : "?"} bis ${esc(fmt(kEnde, false))}${kEnde ? kEnde.slice(0, 4) : "?"}, ${esc((k.tage || []).map(t => TAGE[t.tag] + " " + t.dauer + "′").join(", ") || "keine Wochentage")}, ${(sj.ferien || []).length} Einträge im Ferienplan).
+      Claude schlägt die Verteilung vor, die App prüft sie, du passt sie an und übernimmst.</p>
+      ${!(sj.ferien || []).length ? `<div class="hinweis">Noch kein Ferienplan: unter <a href="#einstellungen">Einstellungen → Schuljahr und Ferienplan</a> einmal für alle Klassen hochladen.</div>` : ""}
+      ${!kStart || !kEnde || !(k.tage || []).length ? `<div class="hinweis">Zuerst Schuljahresbeginn und -ende (Einstellungen der App) und die Wochentage (Einstellungen der Klasse) eintragen.</div>` : ""}
+      ${window.__JAHR ? window.__JAHR.abschnittUebersicht(k, id) : ""}
       <div class="feld"><label for="jp-themen">Themen in gewünschter Reihenfolge, mit Lehrmittel oder Kapitel, wenn vorhanden</label>
         <textarea id="jp-themen" rows="6" placeholder="z. B.&#10;Internet: Aufbau, IP-Adresse, Router&#10;Online-Bewertungen&#10;Künstliche Intelligenz&#10;Programmieren mit Scratch">${esc(k.jpThemen || "")}</textarea></div>
       <div class="feld"><label for="jp-pruef">Prüfungen (Anzahl, ungefähre Termine, welche Themen)</label>
@@ -268,6 +272,7 @@ function klassePlan(id) {
     <p class="mut" style="margin:0">${gehalten} von ${ls.filter(l => l.status !== "ausfall").length} Lektionen gehalten · ${liste("themen", t => t.klasseId === id).length} Themen · ${prs.length} Prüfungen</p>
     <div class="reihe"><button class="klein" data-a="lektion-neu">+ Lektion</button><button class="klein" data-a="jp-export">Als Text kopieren</button></div>
   </div>
+  ${window.__JAHR ? window.__JAHR.planKopf(id) : ""}
   ${[...nachKw.entries()].map(([key, arr]) => {
     const pr = prs.filter(p => arr.some(l => kw(l.datum) === kw(p.datum) && l.datum.slice(0, 4) === p.datum.slice(0, 4)));
     return `<div class="woche"><div><strong>KW ${esc(key.split("-")[1] || "")}</strong><br><span class="mut klein-t">${esc(fmt(arr[0].datum, false))}</span></div>
@@ -324,7 +329,7 @@ function klasseEinstellungen(id) {
   <div>
     <div class="feld"><label for="k-ferien">Ferien und Ausfälle (eine Zeile pro Eintrag: TT.MM.JJJJ–TT.MM.JJJJ Bezeichnung)</label>
       <textarea id="k-ferien" rows="7" data-b="klassen|${esc(id)}|ferien" placeholder="04.10.2026-18.10.2026 Herbstferien&#10;24.12.2026-03.01.2027 Weihnachtsferien">${esc(k.ferien || "")}</textarea>
-      <p class="mut klein-t">Die Ferienzeiten des Kantons und der Gemeinde kennt die App nicht. Bitte aus dem Schulkalender übernehmen.</p></div>
+      <p class="mut klein-t">Der Ferienplan für alle Klassen gehört unter <a href="#einstellungen">Einstellungen → Schuljahr und Ferienplan</a>. Hier nur, was zusätzlich nur diese Klasse betrifft (z. B. Lager, Exkursion). Leere Felder «Erster/Letzter Schultag» übernehmen das Schuljahr.</p></div>
     <div class="feld"><label><input type="checkbox" data-a="k-lernapp" ${lernapp(k) ? "checked" : ""}> Lern-App verwenden</label>
       <p class="mut klein-t">Verbunden ist nur das Lern-App-Gerüst (<code>${esc(LERNAPP)}</code>). Die MuI- und die Sporttheorie-App sind nicht verbunden und bleiben unverändert.</p></div>
     <div class="feld"><label for="k-notiz">Notizen zur Klasse (ohne Namen von Schüler/innen)</label><textarea id="k-notiz" data-b="klassen|${esc(id)}|notiz">${esc(k.notiz || "")}</textarea></div>
@@ -652,6 +657,7 @@ function ansichtEinstellungen() {
     <button data-a="od-test" ${ui.busy.odtest ? "disabled" : ""}>${ui.busy.odtest ? '<span class="lade"></span> prüft …' : "Verbindung prüfen"}</button>
     <p class="mut klein-t">Es gilt das Microsoft-Konto, das in claude.ai unter Einstellungen → Connectors mit «Microsoft 365» verbunden ist.</p>
   </section>
+  ${window.__JAHR ? window.__JAHR.karte() : ""}
   <section class="karte" style="grid-column:1/-1"><h2>Methodenkatalog</h2>
     <div class="zwei"><div class="feld"><label for="m-neu-name">Neue Methode</label><input id="m-neu-name" placeholder="z. B. Kugellager mit Bildkarten"></div>
     <div class="feld"><label for="m-neu-text">Kurzbeschreibung</label><input id="m-neu-text" placeholder="Wie läuft sie ab?"></div></div>
@@ -762,12 +768,15 @@ function ferienListe(text) {
   return r;
 }
 function termine(k) {
-  const fer = ferienListe(k.ferien); const out = [];
-  if (!k.start || !k.ende || !(k.tage || []).length) return out;
-  for (let d = k.start; d <= k.ende; d = plusTage(d, 1)) {
+  // Ferienplan des Schuljahrs (für alle Klassen) + Ferien/Ausfälle der Klasse + aufgefangene Ausfälle
+  const sj = S.einstellungen.schuljahr || {};
+  const fer = [...(sj.ferien || []).filter(f => f.von && f.bis), ...ferienListe(k.ferien), ...(k.ausfallTage || []).map(d => ({ von: d, bis: d, name: "Ausfall" }))];
+  const start = k.start || sj.start, ende = k.ende || sj.ende; const out = [];
+  if (!start || !ende || !(k.tage || []).length) return out;
+  for (let d = start; d <= ende; d = plusTage(d, 1)) {
     const tag = alsDatum(d).getDay(); const e = k.tage.find(x => x.tag === tag); if (!e) continue;
     const f = fer.find(x => d >= x.von && d <= x.bis);
-    out.push({ datum: d, dauer: e.dauer, ausfall: f ? f.name : "" });
+    out.push({ datum: d, dauer: e.dauer, ausfall: f ? (f.name || "Ausfall") : "" });
     if (out.length > 400) break;
   }
   return out;
@@ -909,7 +918,7 @@ function dialog(html, ok, okText = "Speichern") {
 }
 
 // Weitere Aktionen (KI, Dateien, OneDrive) folgen in Teil 2.
-window.__P = { S, ui, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, loeschen, STATUS, route };
+window.__P = { S, ui, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, loeschen, STATUS, route };
 
 // ---------- Start ----------
 async function start() {

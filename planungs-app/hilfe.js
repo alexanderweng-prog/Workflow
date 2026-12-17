@@ -21,26 +21,51 @@ const KAPITEL = [
 <p>Eine «Klasse» in der App ist immer Fach + Klasse. Unterrichtest du in der 7a MuI und Sport, legst du zwei Einträge an.</p>
 <ul>
 <li><strong>Einstellungen</strong> (Tab in der Klasse): Fach, Klasse, Schuljahr, Farbe, erster und letzter Schultag, Lektionen pro Wochentag (45′ oder Doppellektion 90′), Ferien und Ausfälle.</li>
-<li><strong>Ferien:</strong> eine Zeile pro Eintrag, z. B. <code>30.01.2027-14.02.2027 Sportferien</code>. Die Ferien des Kantons und der Gemeinde kennt die App nicht: aus dem Schulkalender übernehmen.</li>
+<li><strong>Ferien:</strong> Der Ferienplan für alle Klassen gehört unter <a href="#hilfe-schuljahr">Schuljahr und Ferienplan</a>. In der Klasse nur, was zusätzlich nur sie betrifft, eine Zeile pro Eintrag, z. B. <code>14.06.2027-18.06.2027 Lager</code>.</li>
 <li><strong>Termine neu berechnen:</strong> nach einer Änderung von Wochentagen oder Ferien. Lektionen mit Inhalt werden verschoben, nicht gelöscht; was nicht mehr Platz hat, wird «fällt aus».</li>
 <li><strong>Notizen zur Klasse:</strong> was Claude beim Planen wissen soll (z. B. «braucht viel Bewegung am Morgen»). Keine Namen von Schülerinnen und Schülern.</li>
 <li><strong>Lern-App verwenden:</strong> ist das Häkchen gesetzt, entstehen für die Klasse Pakete für das Lern-App-Gerüst.</li>
 <li><strong>Lektionen löschen …</strong> (Einstellungen der Klasse): nur die noch nicht gehaltenen oder alle Lektionen, auf Wunsch auch Themen und Prüfungen. Material dieser Lektionen wird mitgelöscht.</li>
 <li><strong>Klasse löschen</strong> löscht auch alle Lektionen, Themen, Prüfungen und Materialien der Klasse.</li>
 </ul>`],
-  ["jahresplanung", "Jahresplanung", `
-<p>Tab «Jahresplanung» in der Klasse, solange die Klasse noch keine Lektionen hat.</p>
+  ["schuljahr", "Schuljahr und Ferienplan", `
+<p>Unter <a href="#einstellungen">Einstellungen</a> → «Schuljahr und Ferienplan». Einmal pro Schuljahr, gilt für alle Klassen.</p>
 <ol>
-<li>Trage die <strong>Themen</strong> in der gewünschten Reihenfolge ein (mit Lehrmittel oder Kapitel), die <strong>Prüfungen</strong> (Anzahl, ungefähre Termine, Themen) und <strong>weitere Wünsche</strong>.</li>
-<li>${K("Weiter: Lektionen pro Thema")}: Claude schätzt für jedes Thema, wie viele Lektionen es braucht, begründet die Zahl und stellt Rückfragen, wo etwas unklar ist (z. B. Lehrmittel, Schwerpunkt).</li>
-<li>Passe die Zahlen in der Tabelle an. Gezählt wird in Lektionen à 45′, eine Doppellektion zählt 2. Die App zeigt, wie viele Lektionen verfügbar sind und wie viele als Puffer bleiben. Reicht die Zeit nicht, ist ${K("Jahresplanung erstellen")} gesperrt, bis du die Zahlen reduzierst. Rückfragen beantwortest du unter «Themen» oder «Weitere Wünsche» und klickst ${K("Nochmals schätzen lassen")}.</li>
-<li>${K("Jahresplanung erstellen")}: Die App verteilt die Themen genau mit deinen Zahlen auf die Termine, in deiner Reihenfolge. Übrige Lektionen werden gleichmässig als «Puffer/Repetition» nach den Themen eingeplant. Claude schreibt ein Ziel pro Lektion und setzt die Prüfungen.</li>
+<li>Den Ferienplan deiner Schulgemeinde als <strong>PDF</strong> oder <strong>Foto</strong> wählen, oder den Text einfügen. ${K("Mit Claude auslesen")}.</li>
+<li>Claude liest Ferien, Feiertage, besondere Tage (Projektwoche, Sporttag, Lager, Weiterbildung) und Zeugnistermine aus. Was unklar war, steht unter «Unsicher».</li>
+<li><strong>Prüfen</strong>, dann ${K("Übernehmen (ersetzt die Liste unten)")} oder ${K("Nur ergänzen")}. Danach lässt sich jede Zeile von Hand ändern, löschen oder ergänzen.</li>
 </ol>
+<ul>
+<li><strong>Art:</strong> «Ferien» trennen die Jahresplanung in Abschnitte. Feiertage und besondere Tage fallen nur aus.</li>
+<li><strong>Zeugnistermine:</strong> der erste gilt als Semesterende. Ohne Eintrag rechnet die App mit dem 31. Januar.</li>
+<li><strong>Puffer in %:</strong> wie viele Lektionen Claude als Reserve einplanen soll (Standard 12 %).</li>
+<li>Erster und letzter Schultag gelten für alle Klassen, solange eine Klasse keine eigenen Daten hat. Ferien in den Einstellungen einer Klasse (z. B. Lager) kommen zusätzlich dazu.</li>
+<li>Die Datei geht nur an Claude und wird nicht gespeichert. Gescannte PDFs werden als Bild gelesen. Daten aus Fotos immer kontrollieren.</li>
+</ul>`],
+  ["jahresplanung", "Jahresplanung", `
+<p>Tab «Jahresplanung» in der Klasse. Zuerst den <a href="#hilfe-schuljahr">Ferienplan</a> erfassen. Die App zeigt dann die <strong>Abschnitte zwischen den Ferien</strong> mit der Anzahl Lektionen (à 45′, Doppellektion = 2).</p>
+<ol>
+<li><strong>Themen</strong> in der gewünschten Reihenfolge eintragen (mit Lehrmittel oder Kapitel), dazu Prüfungswünsche und weitere Wünsche (Schwerpunkte, feste Reihenfolge, Jahreszeit).</li>
+<li>${K("Weiter: Lektionen pro Thema")}: Claude schätzt die Lektionen pro Thema, begründet sie und stellt Rückfragen. Die Antworten schreibst du direkt unter die Fragen; sie fliessen in ${K("Nochmals schätzen lassen")} und in den Vorschlag ein. Zahlen anpassen.</li>
+<li>${K("Jahresplanung vorschlagen")}: Claude verteilt Blöcke auf die Abschnitte: Themen, Puffer (mit Grund), Prüfungen, Besprechungen, bei langen Themen über die Ferien eine Sicherung davor und einen Wiedereinstieg danach.</li>
+<li>Die <strong>App prüft</strong> den Vorschlag und zeigt das Ergebnis oben: zu viele Lektionen in einem Abschnitt, weniger als 2 Prüfungen pro Semester, Prüfung als erste Lektion nach den Ferien, Besprechung fehlt oder liegt nach dem Zeugnis, zu wenig Puffer, Themen über die Ferien ohne Wiedereinstieg, Prüfungsdichte (gleiche Klasse in einem anderen Fach in derselben Woche, viele Prüfungen zum Korrigieren). Bei Fehlern fragt die App Claude einmal automatisch nach. Die Hinweise sind Hinweise: Verschoben wird nichts von selbst.</li>
+<li><strong>Zeitleiste bearbeiten:</strong> pro Block ${K("−")} ${K("+")} (Lektionen), ${K("↑")} ${K("↓")} (verschieben, auch in den Abschnitt davor oder danach), ${K("✕")} (entfernen). Pro Abschnitt ${K("+ Puffer")}, ${K("+ Prüfung")}, ${K("+ Besprechung")} oder ein Thema, eine Sicherung oder einen Wiedereinstieg hinzufügen. Bei Prüfungen Titel und geprüfte Themen wählen.</li>
+<li>Oder unter «Was soll anders sein?» in eigenen Worten schreiben und ${K("Mit Claude überarbeiten")}.</li>
+<li>${K("Übernehmen …")}: Die Vorschau zeigt, wie viele Lektionen neu entstehen, verschoben oder gelöscht werden. Erst jetzt wird gespeichert.</li>
+</ol>
+<h3>Im Nachhinein ändern</h3>
+<ul>
+<li>${K("Jahresplanung bearbeiten")} (oben in der Jahresplanung) macht aus den Lektionen ab heute wieder eine Zeitleiste. Gleich bearbeiten wie oben, oder ${K("Claude neu verteilen lassen")}.</li>
+<li><strong>Gehaltene Lektionen bleiben fest.</strong> Lektionen mit Planung, Material oder Nachbesprechung wandern mit ihrem Thema an den neuen Termin. Leere Lektionen ohne Platz werden gelöscht; Lektionen mit Inhalt ohne Platz werden nur als «fällt aus» markiert. Geplante Prüfungen wandern mit.</li>
+<li>Vor jedem Übernehmen macht die App eine <strong>Sicherung</strong> (die letzten drei). ${K("Vorherige Jahresplanung wiederherstellen")} holt Daten, Themen-Zuteilung und Prüfungen zurück. Planung und Material bleiben, wie sie sind.</li>
+<li><strong>Ausfall:</strong> Setzt du eine Lektion auf «fällt aus», erscheint ${K("Mit Puffer auffangen")}. Die Lektion wird am nächsten Termin nachgeholt, die folgenden rücken nach bis zum nächsten Puffer vor den Ferien, der dafür entfällt. Verschiebt sich dabei eine Prüfung, sagt es die App vorher.</li>
+<li>Per <a href="#hilfe-sprache">Gespräch</a>: «Verschieb die Prüfung zu Internet nach die Herbstferien» erstellt einen Entwurf, den du in der Zeitleiste prüfst und übernimmst.</li>
+<li>${K("Übersicht nach Abschnitten")}: aufklappbar, zeigt die Blöcke ab heute.</li>
+</ul>
 <ul>
 <li>${K("Nur Termine anlegen")}: leere Lektionen ohne Claude.</li>
 <li>${K("Als Text kopieren")}: die Planung als Liste, z. B. für ein Dokument.</li>
-<li>Status einer Lektion: geplant, gehalten, besprochen, fällt aus.</li>
-<li>Neu beginnen: Einstellungen der Klasse → ${K("Lektionen löschen …")} mit «Auch Themen und Prüfungen löschen». Danach erscheint die Jahresplanung wieder.</li>
+<li>Neu beginnen: Einstellungen der Klasse → ${K("Lektionen löschen …")} mit «Auch Themen und Prüfungen löschen».</li>
 </ul>`],
   ["themen", "Themen und Prüfungen", `
 <ul>
@@ -131,12 +156,13 @@ const KAPITEL = [
 <li><strong>Nichts wird gespeichert</strong>, bevor du ${K("Übernehmen")} klickst. ${K("Verwerfen")} lässt alles, wie es ist. ${K("Letzte Übernahme rückgängig machen")} stellt den vorherigen Stand her.</li>
 <li><strong>Neues Thema:</strong> Claude fragt, wie viele Lektionen es braucht, und nennt einen Vorschlag. Nach «Übernehmen» teilt die App die Lektionen zu wie bei ${K("+ Thema")}.</li>
 <li><strong>Lektion löschen</strong> per Sprache: Claude nennt Datum und Titel, bevor es das Löschen vorschlägt. Hier lässt es sich mit «Rückgängig» wiederherstellen.</li>
-<li>Was geht: Klassen, Themen (mit Lektionen), Prüfungen, neue Lektionen und Lektionen löschen, Titel, Ziele, Ablauf, Nachbesprechung, Erfahrungen, Material in Auftrag geben. Jahresplanung, «Neu planen» und «Zusammenfassen» laufen über die Knöpfe.</li>
+<li>Was geht: Klassen, Themen (mit Lektionen), Prüfungen, neue Lektionen und Lektionen löschen, Titel, Ziele, Ablauf, Nachbesprechung, Erfahrungen, Material in Auftrag geben, Jahresplanung als Entwurf ändern (übernehmen musst du in der Zeitleiste). «Neu planen» und «Zusammenfassen» laufen über die Knöpfe.</li>
 <li><strong>Vorlesen:</strong> abschaltbar, 🔇 stoppt. Am iPhone mit der Stimme des Geräts; bleibt es stumm, den Lautlos-Schalter prüfen.</li>
 </ul>
 <p><strong>Beispiele:</strong> «Lege eine Klasse Sport 8b an, Montag eine Lektion, Donnerstag Doppellektion.» · «Plane die Lektion: Einstieg 5 Minuten Blitzlicht, dann 25 Minuten Gruppenpuzzle, Sicherung 15 Minuten.» · «Nachbesprechung: Der Einstieg dauerte 8 Minuten und lief gut, die Gruppenarbeit war zu lang.»</p>`],
   ["einstellungen", "Einstellungen und Daten", `
 <ul>
+<li><strong>Schuljahr und Ferienplan:</strong> siehe <a href="#hilfe-schuljahr">Schuljahr und Ferienplan</a>.</li>
 <li><strong>OneDrive:</strong> Hauptordner für alle Klassen. Es gilt das Microsoft-Konto, das in claude.ai unter Einstellungen → Connectors mit «Microsoft 365» verbunden ist.</li>
 <li><strong>Methodenkatalog:</strong> siehe <a href="#hilfe-methoden">Methodenkatalog</a>.</li>
 <li><strong>Alles herunterladen:</strong> alle Daten als JSON-Datei, als Sicherung oder für das Repo «Workflow».</li>
@@ -147,7 +173,8 @@ const KAPITEL = [
 <dt><strong>«Claude ist in dieser Ansicht nicht verfügbar»</strong></dt><dd>Die App in claude.ai öffnen (nicht als heruntergeladene Datei) und den Zugriff auf Claude erlauben.</dd>
 <dt><strong>«Claude ist gerade ausgelastet»</strong></dt><dd>Eine Minute warten, dann nochmals.</dd>
 <dt><strong>«Die Antwort war zu lang»</strong></dt><dd>In kleineren Schritten arbeiten: weniger Wünsche auf einmal, ein Dokument statt alle.</dd>
-<dt><strong>Jahresplanung erstellt keine Termine</strong></dt><dd>In den Einstellungen der Klasse fehlen erster/letzter Schultag oder Wochentage.</dd>
+<dt><strong>Jahresplanung erstellt keine Termine</strong></dt><dd>Es fehlen erster/letzter Schultag (Schuljahr oder Klasse) oder die Wochentage der Klasse.</dd>
+<dt><strong>Das PDF des Ferienplans lässt sich nicht lesen</strong></dt><dd>Ein Foto (Screenshot) des Plans wählen oder den Text einfügen.</dd>
 <dt><strong>Die Jahresplanung ist nicht mehr sichtbar</strong></dt><dd>Sie erscheint nur, solange die Klasse keine Lektionen hat. Einstellungen der Klasse → «Lektionen löschen …».</dd>
 <dt><strong>Ein neues Thema bekommt zu wenig Lektionen</strong></dt><dd>Es gibt ab dem Startdatum keine freien Lektionen oder Termine mehr. Früheres Startdatum wählen, Lektionen anderer Themen umstellen (Thema in der Lektion ändern) oder Termine unter «Einstellungen» prüfen.</dd>
 <dt><strong>«Alles erstellen» ist nicht sichtbar</strong></dt><dd>Die Lektion hat noch keinen Ablauf. Zuerst im Tab «1 Planung» planen.</dd>

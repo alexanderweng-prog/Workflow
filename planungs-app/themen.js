@@ -7,6 +7,7 @@ const { frage, beschaeftigt, REGELN, erfahrungenText, klasseText } = K;
 
 // Lektionen werden in 45-Minuten-Einheiten gezählt: eine Doppellektion zählt 2.
 const einheiten = (dauer) => Math.max(1, Math.round((+dauer || 45) / 45));
+const startVon = (k) => [heute(), k.start || (S.einstellungen.schuljahr || {}).start || ""].sort().at(-1);
 const istPuffer = (l) => /puffer|repetition|reserve/i.test(l.ziel || "") && !(l.phasen || []).length && !l.titel;
 
 // ---------- Lektionen löschen ----------
@@ -54,10 +55,10 @@ aktionen["lektionen-alle-weg"] = () => {
 // ---------- Claude: wie viele Lektionen braucht ein Thema? ----------
 async function schaetzen(kid, themenText, zusatz = "") {
   const k = S.klassen[kid];
-  const verf = termine(k).filter(s => !s.ausfall).reduce((s, x) => s + einheiten(x.dauer), 0);
+  const verf = termine(k).filter(s => !s.ausfall && s.datum >= startVon(k)).reduce((s, x) => s + einheiten(x.dauer), 0), pz = +((S.einstellungen.schuljahr || {}).puffer ?? 12);
   const r = await frage(`Eine Lehrperson plant Themen. Schätze für jedes Thema, wie viele Lektionen à 45 Minuten es braucht (eine Doppellektion zählt 2). ${REGELN}
 ${klasseText(k)}
-Verfügbar im Schuljahr: ${verf || "unbekannt"} Lektionen à 45′ (ohne Ferien). Plane etwa jede sechste Lektion als Puffer/Repetition ein, zähle diese aber NICHT zu den Themen.
+Verfügbar ab heute bis Schuljahresende: ${verf || "unbekannt"} Lektionen à 45′ (ohne Ferien). Davon gehen etwa ${pz} % als Puffer und pro Semester mindestens 2 Prüfungen mit Besprechung ab; zähle diese NICHT zu den Themen.
 Themen:
 ${themenText}
 ${zusatz}
@@ -77,20 +78,23 @@ function jpSchritt(k, kid) {
   const knopfSchaetzen = `<button class="${s ? "" : "pri"}" data-a="jp-schaetzen" ${ui.busy.jps ? "disabled" : ""}>${ui.busy.jps ? '<span class="lade"></span> Claude schätzt …' : s ? "Nochmals schätzen lassen" : "Weiter: Lektionen pro Thema"}</button>`;
   if (!s) return `<p class="mut klein-t">Claude schätzt zuerst, wie viele Lektionen jedes Thema braucht, und fragt nach, wo etwas unklar ist. Du passt die Zahlen an, dann verteilt die App die Themen auf die Termine.</p>
     <div class="reihe">${knopfSchaetzen}<button data-a="jp-leer">Nur Termine anlegen</button></div>`;
-  const verf = termine(k).filter(x => !x.ausfall).reduce((a, x) => a + einheiten(x.dauer), 0);
+  const verf = termine(k).filter(x => !x.ausfall && x.datum >= startVon(k)).reduce((a, x) => a + einheiten(x.dauer), 0), pz = +((S.einstellungen.schuljahr || {}).puffer ?? 12);
   const summe = s.themen.reduce((a, t) => a + (Math.round(+t.lektionen) || 0), 0);
   const rest = verf - summe;
   return `<h3 style="margin-top:18px">Wie viele Lektionen pro Thema?</h3>
     <p class="mut klein-t">Vorschlag von Claude. Zahlen in Lektionen à 45′ (Doppellektion = 2). Passe sie an; die Reihenfolge ist die der Planung.</p>
-    ${s.fragen.length ? `<div class="hinweis"><strong>Rückfragen von Claude:</strong><ul style="margin:4px 0 0">${s.fragen.map(f => `<li>${esc(f)}</li>`).join("")}</ul><span class="klein-t">Antworten unter «Themen» oder «Weitere Wünsche» ergänzen und «Nochmals schätzen lassen».</span></div>` : ""}
+    ${s.fragen.length ? `<div class="hinweis"><strong>Rückfragen von Claude</strong> <span class="klein-t">(Antworten fliessen in die nächste Schätzung und in den Vorschlag ein)</span>
+      ${s.fragen.map((f, i) => `<div class="feld" style="margin:6px 0"><label for="jp-a${i}">${esc(f)}</label><input id="jp-a${i}" data-b="klassen|${esc(kid)}|jpSchaetzung.antworten.${i}" value="${esc(s.antworten?.[i] || "")}"></div>`).join("")}</div>` : ""}
     <table class="stack"><thead><tr><th>Thema</th><th>Lektionen</th><th>Begründung / Frage von Claude</th><th></th></tr></thead><tbody>
     ${s.themen.map((t, i) => `<tr><td><input data-b="klassen|${esc(kid)}|jpSchaetzung.themen.${i}.titel" value="${esc(t.titel)}" aria-label="Thema"></td>
       <td><input type="number" min="1" max="200" style="max-width:90px" data-b="klassen|${esc(kid)}|jpSchaetzung.themen.${i}.lektionen" value="${esc(t.lektionen)}" aria-label="Lektionen für ${esc(t.titel)}"></td>
-      <td class="klein-t">${esc(t.begruendung)}${t.frage ? `<br><strong>Frage:</strong> ${esc(t.frage)}` : ""}</td>
+      <td class="klein-t">${esc(t.begruendung)}${t.frage ? `<br><strong>Frage:</strong> ${esc(t.frage)}<input data-b="klassen|${esc(kid)}|jpSchaetzung.themen.${i}.antwort" value="${esc(t.antwort || "")}" placeholder="Antwort" aria-label="Antwort auf die Frage zu ${esc(t.titel)}" style="margin-top:4px">` : ""}</td>
       <td><button class="klein ghost" data-a="jp-th-weg" data-v="${i}" aria-label="Thema entfernen">✕</button></td></tr>`).join("")}
     </tbody></table>
-    <p><strong>${summe}</strong> Lektionen für Themen, <strong>${verf}</strong> verfügbar · ${rest >= 0 ? `${rest} bleiben als Puffer/Repetition` : `<span style="color:var(--schlecht)">es fehlen ${-rest} Lektionen: Zahlen reduzieren oder Themen streichen</span>`}</p>
-    <div class="reihe"><button class="pri" data-a="jp-ki" ${ui.busy.jp || rest < 0 ? "disabled" : ""}>${ui.busy.jp ? '<span class="lade"></span> Claude plant …' : "Jahresplanung erstellen"}</button>${knopfSchaetzen}<button data-a="jp-leer">Nur Termine anlegen</button></div>`;
+    <p><strong>${summe}</strong> Lektionen für Themen, <strong>${verf}</strong> verfügbar · ${rest >= 0 ? `${rest} bleiben für Puffer, Prüfungen und Besprechungen (Ziel Puffer: ${pz} % ≈ ${Math.round(verf * pz / 100)})` : `<span style="color:var(--schlecht)">es fehlen ${-rest} Lektionen: Zahlen reduzieren oder Themen streichen</span>`}</p>
+    ${rest >= 0 && rest < Math.round(verf * pz / 100) ? `<div class="hinweis">Es bleibt wenig Platz für Puffer und Prüfungen. Claude wird Themen kürzen müssen oder sagt, was nicht passt.</div>` : ""}
+    <div class="reihe"><button class="pri" data-a="jv-vorschlag" ${ui.busy.jp ? "disabled" : ""}>${ui.busy.jp ? '<span class="lade"></span> Claude plant …' : "Jahresplanung vorschlagen"}</button>${knopfSchaetzen}<button data-a="jp-leer">Nur Termine anlegen</button></div>
+    <p class="mut klein-t">Claude legt Themen, Puffer, Prüfungen (mind. 2 pro Semester) und Besprechungen in die Abschnitte zwischen den Ferien. Die App prüft den Vorschlag; gespeichert wird erst mit «Übernehmen».</p>`;
 }
 aktionen["jp-th-weg"] = async (el) => { const kid = route().id, k = structuredClone(S.klassen[kid]); k.jpSchaetzung.themen.splice(+el.dataset.v, 1); await speichern("klassen", kid, k); render(); };
 const jpEingabe = () => ({ jpThemen: $("#jp-themen")?.value ?? "", jpPruef: $("#jp-pruef")?.value ?? "", jpWunsch: $("#jp-wunsch")?.value ?? "" });
@@ -99,57 +103,12 @@ aktionen["jp-schaetzen"] = () => { const e = jpEingabe(); return beschaeftigt("j
   await speichern("klassen", kid, k);
   if (!termine(k).filter(s => !s.ausfall).length) throw new Error("Keine Termine: Schuljahr und Wochentage unter «Einstellungen» eintragen.");
   if (!k.jpThemen.trim()) throw new Error("Bitte Themen eintragen.");
-  const s = await schaetzen(kid, k.jpThemen, `Prüfungen: ${k.jpPruef || "(keine Angabe)"}\nWünsche: ${k.jpWunsch || "(keine)"}`);
+  const alt = k.jpSchaetzung, antw = [...(alt?.fragen || []).map((q, i) => alt.antworten?.[i] ? `${q} → ${alt.antworten[i]}` : ""), ...(alt?.themen || []).map(t => t.frage && t.antwort ? `${t.titel}: ${t.frage} → ${t.antwort}` : "")].filter(Boolean);
+  const s = await schaetzen(kid, k.jpThemen, `Prüfungen: ${k.jpPruef || "(keine Angabe)"}\nWünsche: ${k.jpWunsch || "(keine)"}${antw.length ? "\nAntworten der Lehrperson auf deine Rückfragen:\n" + antw.join("\n") : ""}`);
   await speichern("klassen", kid, { ...S.klassen[kid], jpSchaetzung: s });
 }); };
 
-// Feste Zuteilung: Themen der Reihe nach, Puffer gleichmässig nach den Themen, Rest am Schluss
-function zuteilen(slots, themen) {
-  const frei = slots.map((s, i) => ({ ...s, i })).filter(s => !s.ausfall);
-  const verf = frei.reduce((a, s) => a + einheiten(s.dauer), 0), summe = themen.reduce((a, t) => a + t.lektionen, 0);
-  const puffer = Math.max(0, verf - summe), proThema = Math.floor(puffer / Math.max(1, themen.length));
-  const out = new Map(); let p = 0;
-  const nimm = (kap, n, istP) => { let rest = n; while (rest > 0 && p < frei.length) { const s = frei[p++]; out.set(s.i, { kapitelId: kap, puffer: istP }); rest -= einheiten(s.dauer); } };
-  for (const t of themen) { nimm(t.kapitelId, t.lektionen, false); nimm(t.kapitelId, proThema, true); }
-  while (p < frei.length) { const s = frei[p++]; out.set(s.i, { kapitelId: themen.at(-1)?.kapitelId || "", puffer: true }); }
-  return out;
-}
-aktionen["jp-ki"] = () => { const e = jpEingabe(); return beschaeftigt("jp", async () => {
-  const kid = route().id; const k = { ...S.klassen[kid], ...e };
-  await speichern("klassen", kid, k);
-  const slots = termine(k);
-  const s = k.jpSchaetzung; if (!s?.themen?.length) throw new Error("Zuerst «Weiter: Lektionen pro Thema».");
-  const themen = s.themen.map(t => ({ ...t, lektionen: Math.max(1, Math.round(+t.lektionen || 1)), kapitelId: P.slug(t.kapitelId || t.titel) }));
-  const verf = slots.filter(x => !x.ausfall).reduce((a, x) => a + einheiten(x.dauer), 0), summe = themen.reduce((a, t) => a + t.lektionen, 0);
-  if (summe > verf) throw new Error(`Es fehlen ${summe - verf} Lektionen. Bitte Zahlen reduzieren.`);
-  const plan = zuteilen(slots, themen);
-  const r = await frage(`Du erstellst eine Jahresplanung. Die Verteilung der Themen auf die Lektionen ist FEST vorgegeben, ändere sie nicht. ${REGELN}
-${klasseText(k)}
-Themen (kapitelId: Titel, Lektionen à 45′):
-${themen.map(t => `${t.kapitelId}: ${t.titel} (${t.lektionen})`).join("\n")}
-Prüfungen: ${k.jpPruef || "(keine Angabe)"}
-Wünsche: ${k.jpWunsch || "(keine)"}
-Erfahrungen:
-${erfahrungenText(kid)}
-Lektionen (Index i; Datum; Dauer; kapitelId; P = Puffer/Repetition):
-${slots.map((x, i) => x.ausfall ? null : `${i}; ${x.datum}; ${x.dauer}; ${plan.get(i)?.kapitelId || ""}${plan.get(i)?.puffer ? "; P" : ""}`).filter(Boolean).join("\n")}
-Aufgabe: Schreibe für jede Lektion ein kurzes Ziel in sinnvoller Abfolge innerhalb des Themas (Doppellektionen mehr Inhalt; Puffer-Lektionen: «Puffer/Repetition: …»). Setze die Prüfungen auf passende Lektionen (Index, möglichst Ende eines Themas) und nenne ihre Themen. Ergänze LP21-Codes, wenn sicher, sonst «prüfen».
-Antworte nur mit JSON:
-{"plan":[{"i":0,"ziel":"..."}],"themen":[{"kapitelId":"...","lp21":"..."}],"pruefungen":[{"titel":"...","i":0,"themen":["kapitelId"]}],"hinweise":"kurz, nur wenn nötig"}`, { tier: "complex" });
-  const ziele = new Map((r.plan || []).map(x => [+x.i, String(x.ziel || "")]));
-  const lp = new Map((r.themen || []).map(x => [x.kapitelId, x.lp21]));
-  const tids = new Map(); let reihe = liste("themen", t => t.klasseId === kid).length;
-  for (const t of themen) { const tid = neueId(); tids.set(t.kapitelId, tid); await speichern("themen", tid, { klasseId: kid, titel: t.titel, kapitelId: t.kapitelId, lp21: lp.get(t.kapitelId) || t.lp21 || "", reihe: ++reihe, geplant: t.lektionen }); }
-  let nr = 0;
-  for (let i = 0; i < slots.length; i++) {
-    const x = slots[i]; if (x.ausfall) continue; const z = plan.get(i) || {};
-    await speichern("lektionen", neueId(), { klasseId: kid, datum: x.datum, dauer: x.dauer, nr: ++nr, themaId: tids.get(z.kapitelId) || "", ziel: ziele.get(i) || (z.puffer ? "Puffer/Repetition" : ""), status: "geplant", erstellt: Date.now() });
-  }
-  for (const p of r.pruefungen || []) { const x = slots[p.i]; if (!x || x.ausfall) continue; await speichern("pruefungen", neueId(), { klasseId: kid, titel: p.titel || "Prüfung", datum: x.datum, themen: (p.themen || []).map(y => tids.get(y)).filter(Boolean), status: "geplant" }); }
-  await speichern("klassen", kid, { ...S.klassen[kid], jpSchaetzung: null });
-  if (r.hinweise) setTimeout(() => dialog(`<h2>Hinweis von Claude</h2><p>${esc(r.hinweise)}</p>`, null), 50);
-  toast(`${nr} Lektionen und ${themen.length} Themen geplant.`);
-}); };
+// Die Verteilung auf die Termine macht jahr.js (Jahresplanung v2).
 
 // ---------- Ein Thema auf Lektionen verteilen (nach der Jahresplanung) ----------
 function freiePlaetze(kid, ab) {
@@ -183,7 +142,7 @@ Antworte nur mit JSON: {"ziele":[{"id":"...","ziel":"..."}]}`);
 
 function themaDialog(kid, tid) {
   const t = tid ? S.themen[tid] : null, k = S.klassen[kid];
-  const start = [heute(), k.start || ""].sort().at(-1);
+  const start = startVon(k);
   const f = freiePlaetze(kid, start);
   const bisher = tid ? lektionenVon(kid).filter(l => l.themaId === tid).reduce((a, l) => a + einheiten(l.dauer), 0) : 0;
   dialog(`<h2>${t ? `Lektionen für «${esc(t.titel)}» verteilen` : "Neues Thema"}</h2>
@@ -231,5 +190,5 @@ aktionen["tn-schaetzen"] = async (el) => {
   finally { el.disabled = false; }
 };
 
-window.__TH = { jpSchritt, verteilen, zieleSchreiben, lektionLoeschen, einheiten, freiePlaetze };
+window.__TH = { jpSchritt, verteilen, zieleSchreiben, lektionLoeschen, einheiten, freiePlaetze, istPuffer, schaetzen };
 }

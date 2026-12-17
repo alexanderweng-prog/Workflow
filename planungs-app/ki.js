@@ -13,10 +13,10 @@ function jsonAus(text) {
   if (a < 0 || b < a) throw new Error("Claude hat keine auswertbare Antwort geliefert.");
   return JSON.parse(t.slice(a, b + 1));
 }
-async function frage(prompt, { tier = "default" } = {}) {
+async function frage(prompt, { tier = "default", bilder = [] } = {}) {
   if (!P.sample) throw new Error("Claude ist in dieser Ansicht nicht verfügbar.");
   let r;
-  try { r = await P.sample(prompt, { modelTier: tier }); }
+  try { r = await P.sample(prompt, { modelTier: tier, ...(bilder.length ? { images: bilder } : {}) }); }
   catch (e) { if (e.code === "not_granted") throw new Error("Claude-Zugriff wurde nicht erlaubt."); if (e.code === "rate_limited") throw new Error("Claude ist gerade ausgelastet. Bitte in einer Minute nochmals."); throw e; }
   if (r.truncated) throw new Error("Die Antwort war zu lang und wurde abgeschnitten. Bitte mit weniger Inhalt nochmals versuchen.");
   return jsonAus(r.text);

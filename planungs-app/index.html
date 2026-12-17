@@ -87,6 +87,15 @@ dialog::backdrop{background:rgb(0 0 0 / .45)}
 @media (prefers-reduced-motion:reduce){.lade{animation:none}}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.woche{grid-template-columns:1fr}}
+.jv-abschnitt{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0;background:var(--bg)}
+.jv-balken{display:flex;gap:2px;height:22px;margin:8px 0;border-radius:4px;overflow:hidden}
+.jv-balken span{display:flex;align-items:center;justify-content:center;font-size:12px;min-width:3px;border-radius:2px}
+.jv-liste{list-style:none;margin:0;padding:0}
+.jv-block{border-inline-start:4px solid var(--line);padding:6px 10px;margin:4px 0;background:var(--plane2);border-radius:4px}
+.jv-zeugnis{font-size:13px;font-weight:600;padding:2px 10px;margin:4px 0;border-top:2px dotted var(--ink)}
+.jv-meldungen{margin:4px 0 0;padding-inline-start:0;list-style:none}.jv-meldungen li{margin:2px 0}
+.jv-meldungen li span{display:inline-block;width:1.4em;font-weight:700}
+.jv-meldungen .fehler span{color:var(--schlecht)}.jv-meldungen .warnung span{color:var(--mittel)}.jv-meldungen .info span{color:var(--mut)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -106,6 +115,7 @@ pre,.scroll{overflow-x:auto}
 <script src="app.js"></script>
 <script src="ki.js"></script>
 <script src="themen.js"></script>
+<script src="jahr.js"></script>
 <script src="sprache.js"></script>
 <script src="hilfe.js"></script>
 </body>
