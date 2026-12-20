@@ -415,6 +415,7 @@ function zeitleiste(kid, e, { bearbeiten }) {
     return `<section class="jv-abschnitt"><div class="reihe zwischen"><h3 style="margin:0">Abschnitt ${a.nr} · ${esc(kurz(a.von))}–${esc(kurz(a.bis))}</h3>
       <span class="klein-t mut">${a.einheiten} Lektionen${a.nach ? " · nach den " + esc(a.nach) : ""}${a.vor ? " · vor den " + esc(a.vor) : ""}</span></div>
       ${balken(a)}
+      ${bearbeiten && (a.bloecke.length || a.zuviel) ? `<div class="reihe klein-t" style="margin-bottom:4px">${a.zuviel ? `<span style="color:var(--schlecht)">${a.zuviel} Lektionen haben keinen Platz.</span><button class="klein" data-a="jv-ueberzaehlig" data-s="${s}">Überzähliges entfernen</button>` : ""}${a.bloecke.length ? `<button class="klein ghost" data-a="jv-leeren" data-s="${s}">Abschnitt leeren</button>` : ""}</div>` : ""}
       <ol class="jv-liste">${a.bloecke.map((b, i) => {
         const n = b.n, d0 = b.slots[0]?.datum, d1 = b.slots.at(-1)?.datum;
         const z = zMark.filter(x => d0 && x < d0 && !(a.bloecke[i - 1]?.slots.at(-1)?.datum >= x)).map(x => `<li class="jv-zeugnis">📄 Zeugnis ${esc(kurz(x))}</li>`).join("");
@@ -437,6 +438,16 @@ function zeitleiste(kid, e, { bearbeiten }) {
     </section>`;
   }).join("") + (bel.ueber.length ? `<div class="hinweis">Nach Schuljahresende ohne Termin: ${bel.ueber.map(b => esc(blockName(e, b))).join(", ")}</div>` : "");
 }
+aktionen["jv-leeren"] = (el) => aendern(e => { e.abschnitte[+el.dataset.s].bloecke = []; });
+aktionen["jv-ueberzaehlig"] = (el) => { const kid = route().id, s = +el.dataset.s, seg = belegen(kid, S.klassen[kid].jpEntwurf).abschnitte[s];
+  return aendern(e => { const bl = e.abschnitte[s].bloecke; seg.bloecke.forEach(b => { if (!b.n) bl[b.i] = null; else if (b.n < b.lektionen && b.typ !== "pruefung") bl[b.i].lektionen = b.n; }); }); };
+aktionen["jv-themen-auf"] = () => { ui.jvThemenOffen = !ui.jvThemenOffen; render(); };
+aktionen["jv-thema-weg"] = (el) => { const kap = el.dataset.v; ui.jvThemenOffen = true; return aendern(e => {
+  e.themen = e.themen.filter(t => t.kapitelId !== kap);
+  e.abschnitte.forEach(a => { a.bloecke = a.bloecke.filter(b => !(THEMATYP.has(b.typ) && b.kapitelId === kap)); a.bloecke.forEach(b => { if (b.themen) b.themen = b.themen.filter(x => x !== kap); }); });
+}); };
+aktionen["jv-thema-neu"] = () => { const titel = $("#jv-neu-titel")?.value.trim(), n = Math.max(1, Math.min(60, Math.round(+$("#jv-neu-n")?.value || 0))); if (!titel) return toast("Bitte einen Titel eingeben."); ui.jvThemenOffen = true;
+  return aendern(e => { let kap = P.slug(titel); while (e.themen.some(t => t.kapitelId === kap)) kap += "-2"; e.themen.push({ kapitelId: kap, titel, lektionen: n, lp21: "" }); }); };
 aktionen["jv-pthema"] = (el) => aendern(e => { const [s, i] = si(el), b = e.abschnitte[s].bloecke[i]; const set = new Set(b.themen || []); el.checked ? set.add(el.dataset.v) : set.delete(el.dataset.v); b.themen = [...set]; });
 
 function meldungen(m) {
@@ -451,7 +462,12 @@ function entwurfAnsicht(kid) {
   return `<div class="karte flach"><div class="reihe zwischen"><h2 style="margin:0">${e.quelle === "bestand" ? "Jahresplanung bearbeiten" : "Vorschlag Jahresplanung"}</h2>
     <span class="klein-t mut">ab ${esc(fmtLang(e.ab))} · noch nicht übernommen</span></div>
     ${e.begruendung ? `<p><strong>Claude:</strong> ${esc(e.begruendung)}</p>` : ""}
-    <p class="klein-t mut">Themen (geschätzte Lektionen): ${summe || "–"}${e.quelle === "bestand" ? ". Gehaltene Lektionen sind fest und erscheinen hier nicht." : ""}</p>
+    <details class="jv-themen" ${ui.jvThemenOffen ? "open" : ""}><summary data-a="jv-themen-auf"><strong>Themen im Entwurf</strong> <span class="klein-t mut">${summe || "–"}</span></summary>
+      <ul class="jv-liste">${e.themen.map(t => `<li class="jv-block reihe zwischen"><span><strong>${esc(t.titel)}</strong> <span class="klein-t mut">geschätzt ${t.lektionen} L.</span></span>
+        <button class="klein" data-a="jv-thema-weg" data-v="${esc(t.kapitelId)}" aria-label="${esc(t.titel)} aus dem Entwurf entfernen">✕ Entfernen</button></li>`).join("")}</ul>
+      <div class="reihe klein-t"><input id="jv-neu-titel" placeholder="Neues Thema" style="max-width:240px" aria-label="Titel des neuen Themas"><input id="jv-neu-n" type="number" min="1" max="60" placeholder="Lekt." style="max-width:90px" aria-label="Lektionen"><button class="klein" data-a="jv-thema-neu">+ Thema</button></div>
+      <p class="klein-t mut">Ein neues Thema steht danach in der Auswahl jedes Abschnitts («+ hinzufügen»). Entfernen nimmt alle seine Blöcke aus dem Entwurf; beim Übernehmen werden leere Lektionen dieses Themas gelöscht, solche mit Inhalt als «fällt aus» markiert. Das Thema selbst bleibt unter «Themen & Prüfungen».</p></details>
+    ${e.quelle === "bestand" ? `<p class="klein-t mut">Gehaltene Lektionen sind fest und erscheinen hier nicht.</p>` : ""}
     ${meldungen(m)}
     ${zeitleiste(kid, e, { bearbeiten: !b })}
     <div class="feld" style="margin-top:14px"><label for="jv-wunsch">Was soll anders sein? (Claude überarbeitet den Entwurf)</label>
