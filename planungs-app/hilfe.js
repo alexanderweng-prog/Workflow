@@ -120,7 +120,7 @@ const KAPITEL = [
 <p>Statt eines Arbeitsblatts auf Papier löst die Klasse ein Blatt in der Lern-App. Du siehst danach pro Aufgabe, was gut und was schlecht ging, und kannst die Aufgaben mit Claude anpassen.</p>
 <ol>
 <li><strong>Voraussetzung:</strong> Die Klasse hat einen Klassencode, und die Geräte haben den Link einmal geöffnet (siehe <a href="#hilfe-auswertung">Lern-App-Auswertung</a>).</li>
-<li><strong>Erstellen:</strong> Lektion → Tab «2 Material» → «Digitales Arbeitsblatt»: Auswertung wählen, dann ${K("Arbeitsblatt mit Claude erstellen")} (aus Ziel und Ablauf der Lektion) oder ${K("Leer anlegen")}.</li>
+<li><strong>Erstellen:</strong> Lektion → Tab «2 Material» → «Digitales Arbeitsblatt»: ${K("Arbeitsblatt mit Claude erstellen")} (aus Ziel und Ablauf der Lektion) oder ${K("Leer anlegen")}.</li>
 <li><strong>Prüfen und bearbeiten:</strong> Jede Aufgabe lässt sich ändern, verschieben (↑ ↓) und löschen (✕). Claude kann sich irren: Lösungen immer kontrollieren.</li>
 <li><strong>Freigeben:</strong> ${K("Freigeben")}. Das Blatt erscheint in der Lern-App unter «Arbeitsblätter». ${K("Zurückziehen")} blendet es aus; Abgaben bleiben.</li>
 <li><strong>Auswerten:</strong> Tab «Auswertung» → ${K("Abgaben laden")}. Pro Aufgabe: Anteil der Punkte, Lösung, häufige falsche Antworten. Offene Antworten bewertest du hier.</li>
@@ -134,12 +134,12 @@ const KAPITEL = [
 <li><strong>Zahl:</strong> richtige Zahl, Toleranz (±) und Einheit. Komma und Punkt sind beide erlaubt.</li>
 <li><strong>Offene Antwort:</strong> Musterlösung bzw. Kriterien eintragen. ${K("Mit Claude vorkorrigieren")} schlägt Punkte mit Begründung vor; ${K("Alle Vorschläge übernehmen")} trägt sie ein. Du kannst jede Zahl ändern. Der Text der Lernenden geht dabei an Claude.</li>
 </ul>
-<h3>Anonym oder mit Nummer</h3>
+<h3>Anonym</h3>
 <ul>
-<li><strong>Anonym:</strong> nur Ergebnisse pro Aufgabe. Datenschutzrechtlich die einfachere Variante.</li>
-<li><strong>Mit Nummer:</strong> Die Lernenden geben ihre Nummer aus der Klassenliste ein (1–60), nie einen Namen. Du siehst eine Tabelle pro Nummer; ${K("Ergebnisse kopieren (für Excel)")} kopiert sie als Tabelle. Pro Nummer zählt die letzte Abgabe. Die Zuordnung Nummer → Name hast nur du. Auch das sind Personendaten: vorher mit der Schulleitung klären.</li>
-<li>Die Nummer wird nicht geprüft: Wer eine falsche Nummer eingibt, erscheint unter dieser. Für eine Prüfung mit Noten ist das Blatt deshalb nur unter Aufsicht geeignet.</li>
-<li>«Nach der Abgabe Lösungen und Punkte zeigen»: Die Lernenden sehen nach dem Abgeben die Lösungen. Bei einer Lernkontrolle, die andere später noch lösen, ausschalten.</li>
+<li>Arbeitsblätter sind immer anonym: kein Name, keine Nummer, kein Login. Du siehst, wie die Klasse pro Aufgabe abgeschnitten hat, nicht wer was geantwortet hat.</li>
+<li>Für eine Note pro Person eignet sich das Blatt deshalb nicht; es ist eine formative Lernkontrolle.</li>
+<li>«Nach der Abgabe Lösungen und Punkte zeigen»: Die Lernenden sehen nach dem Abgeben ihre Punkte und die Lösungen. Bei einem Blatt, das andere später noch lösen, ausschalten.</li>
+<li>Offene Antworten: Schreibt jemand seinen Namen in eine Antwort, ist sie nicht mehr anonym. Beim Vorkorrigieren geht der Text an Claude.</li>
 </ul>
 <h3>Versionen</h3>
 <p>Änderst du ein freigegebenes Blatt, gibst du es als neue Version frei. Ältere Abgaben werden mit der Version ausgewertet, für die sie abgegeben wurden. Die Übersicht pro Aufgabe zeigt nur die aktuelle Version.</p>`],
@@ -236,7 +236,7 @@ const KAPITEL = [
 <li><strong>Keine Namen oder Personendaten von Schülerinnen und Schülern</strong> eintragen, auch nicht im Gespräch mit Claude und in der Nachbesprechung.</li>
 <li>Texte, die du an Claude schickst (Planung, Nachbesprechung, Gespräch), werden von Claude verarbeitet.</li>
 <li>Material für die Klasse geht erst nach deinem Klick in OneDrive und erst nach deiner Freigabe in die Lern-App.</li>
-<li><strong>Digitale Arbeitsblätter mit Nummer</strong> sind pseudonym, also Personendaten. Offene Antworten gehen beim Vorkorrigieren an Claude. Siehe <a href="#hilfe-arbeitsblatt">Digitale Arbeitsblätter</a>.</li>
+<li><strong>Digitale Arbeitsblätter</strong> sind anonym. Offene Antworten gehen beim Vorkorrigieren an Claude. Siehe <a href="#hilfe-arbeitsblatt">Digitale Arbeitsblätter</a>.</li>
 <li><strong>Lern-App-Auswertung:</strong> anonym, aber eine Datenbearbeitung bei einem Anbieter ausserhalb der Schule (Supabase, Irland). Vor dem Einsatz mit der Schulleitung klären. Bei kleinen Klassen und wenigen Geräten lassen sich Ergebnisse unter Umständen einzelnen Lernenden zuordnen. Details: <a href="#hilfe-auswertung">Lern-App-Auswertung</a>.</li>
 </ul>`],
 ];

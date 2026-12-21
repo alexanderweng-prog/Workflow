@@ -16,8 +16,7 @@ Supabase-Projekt «NuT Gaming» (EU, Irland). Tabellen `lernapp_klassen`, `lerna
 Supabase-Tabellen `lernapp_blaetter` (mit Lösungen, für Lernende nicht lesbar) und `lernapp_abgaben`; Lernende nutzen nur die Funktionen `lernapp_blaetter_liste` (ohne Lösungen) und `lernapp_abgeben`.
 - [ ] Lern-App-Gerüst Version 14 hochladen (lokal gespeichert, wartet auf Freigabe).
 - [ ] Erster echter Durchgang mit einer Klasse (bisher nur mit nachgebauter Gegenstelle getestet).
-- [ ] Modus «mit Nummer»: Datenschutz mit der Schulleitung klären (pseudonym = Personendaten).
-- Bekannt: Die Nummer wird nicht geprüft; falsche Nummern sind möglich. Für benotete Prüfungen nur unter Aufsicht.
+- Arbeitsblätter sind nur anonym (Entscheid 21.12.2026: keine Nummern/Pseudonyme). Keine Einzelergebnisse, keine Noten.
 - Bekannt: Lückentext verlangt exakte Schreibweise (ohne Gross-/Kleinschreibung); Tippfehler geben 0 Punkte.
 - Bekannt: Bewertungen offener Antworten liegen in der Planungs-App, nicht in Supabase.
 

@@ -111,8 +111,7 @@ function karte(lid) {
     <div class="reihe zwischen"><h2>Digitales Arbeitsblatt (Lernkontrolle)</h2>${window.__HILFE_LINK ? window.__HILFE_LINK("arbeitsblatt") : ""}</div>
     <p class="klein-t">Die Klasse löst es in der Lern-App. Geschlossene Aufgaben korrigiert die App, offene korrigierst du hier (Claude kann vorkorrigieren).</p>
     ${bs.map(b => `<p><a href="#b-${esc(b.id)}"><strong>${esc(b.titel || "Arbeitsblatt")}</strong></a> · ${(b.aufgaben || []).length} Aufgaben · <span class="chip">${esc(status(b))}</span></p>`).join("")}
-    <div class="zwei"><div class="feld"><label for="bl-wunsch">Wünsche an Claude (optional)</label><input id="bl-wunsch" placeholder="z. B. 8 Aufgaben, 2 offene, eine Zahlenaufgabe"></div>
-    <div class="feld"><label for="bl-modus">Auswertung</label><select id="bl-modus"><option value="anonym">anonym (nur pro Aufgabe)</option><option value="nummer">mit Nummer aus der Klassenliste</option></select></div></div>
+    <div class="feld"><label for="bl-wunsch">Wünsche an Claude (optional)</label><input id="bl-wunsch" placeholder="z. B. 8 Aufgaben, 2 offene, eine Zahlenaufgabe"></div>
     <div class="reihe"><button class="pri" data-a="bl-ki" ${ui.busy.blatt ? "disabled" : ""}>${ui.busy.blatt ? '<span class="lade"></span> Claude erstellt …' : "Arbeitsblatt mit Claude erstellen"}</button><button data-a="bl-neu">Leer anlegen</button></div>
   </section>`;
 }
@@ -133,10 +132,9 @@ function editor(bid, k) {
   const ok = au.length && fehler.every(f => !f);
   const anp = ui.blAnp?.[bid];
   return `<div class="karte">
-    <div class="zwei"><div class="feld"><label for="bl-titel">Titel</label><input id="bl-titel" data-b="blaetter|${esc(bid)}|titel" value="${esc(b.titel || "")}"></div>
-    <div class="feld"><label for="bl-mod">Auswertung</label><select id="bl-mod" data-b="blaetter|${esc(bid)}|modus"><option value="anonym" ${b.modus !== "nummer" ? "selected" : ""}>anonym (nur pro Aufgabe)</option><option value="nummer" ${b.modus === "nummer" ? "selected" : ""}>mit Nummer aus der Klassenliste</option></select></div></div>
+    <div class="feld"><label for="bl-titel">Titel</label><input id="bl-titel" data-b="blaetter|${esc(bid)}|titel" value="${esc(b.titel || "")}"></div>
     <label class="reihe" style="color:inherit"><input type="checkbox" style="width:auto" data-a="bl-feedback" ${b.feedback ? "checked" : ""}> Nach der Abgabe Lösungen und Punkte zeigen</label>
-    <p class="mut klein-t">${b.modus === "nummer" ? "Die Lernenden geben ihre Nummer aus der Klassenliste ein, keinen Namen. Die Zuordnung Nummer → Name hast nur du (z. B. auf Papier). Das sind trotzdem Personendaten: vorher mit der Schulleitung klären." : "Ohne Nummer siehst du nur, wie die Klasse pro Aufgabe abgeschnitten hat."}</p>
+    <p class="mut klein-t">Anonym: Du siehst, wie die Klasse pro Aufgabe abgeschnitten hat, nicht wer was geantwortet hat.</p>
   </div>
   ${anp ? anpassungAnsicht(bid, anp) : ""}
   ${au.map((a, i) => aufgabeKarte(bid, a, i, fehler[i], au.length)).join("")}
@@ -184,9 +182,7 @@ function berechnen(b, d) {
     const pkt = pub.map((p, i) => { const r = bewerte(p, loes[i], (z.antworten || [])[i]); if (r.offen) { const v = bw["i" + i]; r.p = v == null || v === "" ? null : Math.max(0, Math.min(r.max, Number(v))); } return r; });
     return { ...z, pub, loes, pkt, total: pkt.reduce((s, r) => s + (r.p || 0), 0), max: pkt.reduce((s, r) => s + r.max, 0), offen: pkt.filter(r => r.offen && r.p == null).length };
   });
-  // pro Nummer zählt die letzte Abgabe
-  let zaehlen = abg;
-  if (b.modus === "nummer") { const m = new Map(); for (const a of abg) if (a.nummer != null) m.set(a.nummer, a); zaehlen = [...m.values()].sort((x, y) => x.nummer - y.nummer); }
+  const zaehlen = abg;
   const aktuell = teileV(b.version || 1);
   const proAufgabe = aktuell.pub.map((p, i) => {
     const rs = zaehlen.filter(a => a.version === (b.version || 1)).map(a => ({ r: a.pkt[i], x: (a.antworten || [])[i], a }));
@@ -214,10 +210,9 @@ function auswertung(bid) {
   const maxT = r.zaehlen[0]?.max || 0;
   const schnitt = r.zaehlen.length ? Math.round(10 * r.zaehlen.reduce((s, a) => s + a.total, 0) / r.zaehlen.length) / 10 : 0;
   return kopf + `
-  <div class="karte"><p><strong>${r.abg.length} ${r.abg.length === 1 ? "Abgabe" : "Abgaben"}</strong>${b.modus === "nummer" ? ` von ${r.zaehlen.length} Nummern (pro Nummer zählt die letzte)` : ""} · Durchschnitt ${schnitt} von ${maxT} Punkten${offeneTotal ? ` · <strong>${offeneTotal} offene Antworten noch nicht bewertet</strong>` : ""}</p>
+  <div class="karte"><p><strong>${r.abg.length} ${r.abg.length === 1 ? "Abgabe" : "Abgaben"}</strong> · Durchschnitt ${schnitt} von ${maxT} Punkten${offeneTotal ? ` · <strong>${offeneTotal} offene Antworten noch nicht bewertet</strong>` : ""}</p>
     ${nAlt ? `<p class="mut klein-t">${nAlt} Abgaben stammen von einer früheren Version. Die Aufgabenübersicht zeigt nur Version ${v}.</p>` : ""}
-    <div class="reihe"><button class="klein" data-a="bl-anpassen" ${ui.busy["bla" + bid] ? "disabled" : ""}>${ui.busy["bla" + bid] ? "Claude passt an …" : "Aufgaben anpassen mit Claude"}</button>
-    ${b.modus === "nummer" ? `<button class="klein" data-a="bl-tabelle">Ergebnisse kopieren (für Excel)</button>` : ""}</div>
+    <div class="reihe"><button class="klein" data-a="bl-anpassen" ${ui.busy["bla" + bid] ? "disabled" : ""}>${ui.busy["bla" + bid] ? "Claude passt an …" : "Aufgaben anpassen mit Claude"}</button></div>
     <div class="feld" style="margin-top:8px"><label for="bl-anp-wunsch">Wunsch für die Anpassung (optional)</label><input id="bl-anp-wunsch" placeholder="z. B. schwierige Aufgaben vereinfachen, 3 Übungsaufgaben zu Aufgabe 2 ergänzen"></div></div>
   <h2>Pro Aufgabe</h2>
   ${r.proAufgabe.map((o, i) => `<article class="karte bl-ergebnis ${o.quote != null && o.quote < 50 ? "au-schwach" : ""}" style="margin-bottom:10px">
@@ -226,10 +221,7 @@ function auswertung(bid) {
     <p class="klein-t">Lösung: ${esc(loesungText(o.p, o.l))}</p>
     ${o.falsch.length ? `<p class="klein-t">Häufig falsch: ${o.falsch.map(([t, n]) => `«${esc(t)}» (${n}×)`).join(", ")}</p>` : ""}
     ${o.offen ? offenListe(bid, i, o, kv[i]) : ""}
-  </article>`).join("")}
-  ${b.modus === "nummer" ? `<h2>Pro Nummer</h2><div class="tabelle-wrap"><table class="au-tabelle"><thead><tr><th>Nr.</th><th>Punkte</th>${[...Array(Math.max(0, ...r.zaehlen.map(a => a.pkt.length))).keys()].map(i => `<th>${i + 1}</th>`).join("")}<th>Abgaben</th><th>Version</th></tr></thead><tbody>
-    ${r.zaehlen.map(a => `<tr><td>${a.nummer}</td><td><strong>${a.total}</strong> / ${a.max}${a.offen ? " *" : ""}</td>${a.pkt.map(x => `<td>${x.p == null ? "?" : x.p}</td>`).join("")}${"<td></td>".repeat(Math.max(0, ...r.zaehlen.map(z => z.pkt.length)) - a.pkt.length)}<td>${r.abg.filter(z => z.nummer === a.nummer).length}</td><td>${a.version}</td></tr>`).join("")}
-    </tbody></table></div><p class="mut klein-t">* offene Antworten noch nicht bewertet. Version der Abgabe beachten, falls du das Blatt geändert hast.</p>` : ""}`;
+  </article>`).join("")}`;
 }
 
 function offenListe(bid, i, o, vorschlag) {
@@ -238,7 +230,7 @@ function offenListe(bid, i, o, vorschlag) {
     <div class="reihe" style="margin:8px 0"><button class="klein" data-a="bl-korr" data-i="${i}" ${ui.busy["blk" + bid + i] ? "disabled" : ""}>${ui.busy["blk" + bid + i] ? "Claude korrigiert vor …" : "Mit Claude vorkorrigieren"}</button>
     ${vorschlag ? `<button class="klein pri" data-a="bl-korr-ueb" data-i="${i}">Alle Vorschläge übernehmen</button>` : ""}</div>
     ${o.offen.map(x => { const v = vorschlag?.[x.a.id]; const wert = ((b.bewertung || {})["a" + x.a.id] || {})["i" + i];
-      return `<div class="bl-offen"><p>${b.modus === "nummer" && x.a.nummer != null ? `<strong>Nr. ${x.a.nummer}:</strong> ` : ""}${esc(antwortText(o.p, x.x))}</p>
+      return `<div class="bl-offen"><p>${esc(antwortText(o.p, x.x))}</p>
       <div class="reihe"><label class="klein-t" for="bw-${x.a.id}-${i}">Punkte</label><input id="bw-${x.a.id}-${i}" type="number" min="0" max="${o.p.punkte}" step="0.5" style="width:90px" data-b="blaetter|${esc(bid)}|bewertung.a${x.a.id}.i${i}" value="${esc(wert ?? "")}">
       ${v ? `<span class="klein-t mut">Claude: ${esc(v.punkte)} P – ${esc(v.grund)}</span>` : ""}</div></div>`; }).join("")}
   </details>`;
@@ -270,12 +262,11 @@ const FORMAT = `Aufgabenformat (JSON), Felder je nach typ:
 
 aktionen["bl-neu"] = async () => {
   const lid = bidAkt(), l = S.lektionen[lid]; const id = neueId();
-  await speichern("blaetter", id, { lektionId: lid, klasseId: l.klasseId, titel: "Arbeitsblatt " + P.fmt(l.datum, false), modus: document.getElementById("bl-modus")?.value === "nummer" ? "nummer" : "anonym", feedback: true, aufgaben: [], erstellt: Date.now() });
+  await speichern("blaetter", id, { lektionId: lid, klasseId: l.klasseId, titel: "Arbeitsblatt " + P.fmt(l.datum, false), modus: "anonym", feedback: true, aufgaben: [], erstellt: Date.now() });
   ui.blTab = "aufgaben"; location.hash = "b-" + id;
 };
 aktionen["bl-ki"] = () => {
   const wunsch = document.getElementById("bl-wunsch")?.value.trim() || "";
-  const modus = document.getElementById("bl-modus")?.value === "nummer" ? "nummer" : "anonym";
   return window.__K.beschaeftigt("blatt", async () => {
   const lid = bidAkt(), l = S.lektionen[lid], k = S.klassen[l.klasseId], K = window.__K;
   const r = await K.frage(`Erstelle ein digitales Arbeitsblatt zur Lernkontrolle für diese Lektion. Die Lernenden lösen es am Gerät; geschlossene Aufgaben werden automatisch korrigiert.
@@ -289,7 +280,7 @@ Antworte nur mit JSON: {"titel":"...","aufgaben":[...]}`);
   const aufgaben = (r.aufgaben || []).slice(0, 40).map(gespeichert);
   if (!aufgaben.length) throw new Error("Claude hat keine Aufgaben geliefert.");
   const id = neueId();
-  await speichern("blaetter", id, { lektionId: lid, klasseId: l.klasseId, titel: String(r.titel || "Arbeitsblatt").slice(0, 120), modus, feedback: modus === "anonym", aufgaben, erstellt: Date.now() });
+  await speichern("blaetter", id, { lektionId: lid, klasseId: l.klasseId, titel: String(r.titel || "Arbeitsblatt").slice(0, 120), modus: "anonym", feedback: true, aufgaben, erstellt: Date.now() });
   ui.blTab = "aufgaben"; location.hash = "b-" + id;
   toast("Arbeitsblatt erstellt. Bitte alle Aufgaben und Lösungen prüfen.");
   });
@@ -310,7 +301,7 @@ aktionen["bl-freigeben"] = async () => {
   const bid = bidAkt(), b = S.blaetter[bid], k = S.klassen[b.klasseId];
   if (!k?.lernCode) return toast("Zuerst einen Klassencode erstellen.");
   const { pub, loes } = teilen(b.aufgaben || []);
-  const mod = b.modus === "nummer" ? "nummer" : "anonym";
+  const mod = "anonym";
   ui.busy["blf" + bid] = true; render();
   try {
     let id = b.supabaseId, version = b.version || 1;
@@ -348,8 +339,8 @@ aktionen["bl-laden"] = async () => {
   const bid = bidAkt(), b = S.blaetter[bid]; if (!UUID_RE.test(String(b.supabaseId))) return;
   ui.busy["bll" + bid] = true; render();
   try {
-    const zeilen = (await sql(`select id, version, nummer, antworten, datum from public.lernapp_abgaben where blatt = ${q(b.supabaseId)} order by id limit 3000`))
-      .map(z => ({ id: Number(z.id), version: Number(z.version) || 1, nummer: z.nummer == null ? null : Number(z.nummer), antworten: Array.isArray(z.antworten) ? z.antworten : (() => { try { return JSON.parse(z.antworten); } catch { return []; } })(), datum: String(z.datum || "") }));
+    const zeilen = (await sql(`select id, version, antworten, datum from public.lernapp_abgaben where blatt = ${q(b.supabaseId)} order by id limit 3000`))
+      .map(z => ({ id: Number(z.id), version: Number(z.version) || 1, antworten: Array.isArray(z.antworten) ? z.antworten : (() => { try { return JSON.parse(z.antworten); } catch { return []; } })(), datum: String(z.datum || "") }));
     (ui.blAbg ||= {})[bid] = { zeilen, zeit: new Date().toLocaleString("de-CH", { dateStyle: "short", timeStyle: "short" }) };
   } catch (e) { toast(e.message, 6000); }
   finally { ui.busy["bll" + bid] = false; render(); }
@@ -380,12 +371,6 @@ Antworte nur mit JSON: {"bewertungen":[{"id":123,"punkte":1.5,"grund":"..."}]}`)
 aktionen["bl-korr-ueb"] = (el) => {
   const bid = bidAkt(), i = +el.dataset.i, m = ui.blKorr?.[bid]?.[i]; if (!m) return;
   return aendern(bid, b => { b.bewertung ||= {}; for (const [id, v] of Object.entries(m)) { (b.bewertung["a" + id] ||= {})["i" + i] = v.punkte; } });
-};
-aktionen["bl-tabelle"] = () => {
-  const bid = bidAkt(), b = S.blaetter[bid], d = ui.blAbg?.[bid]; if (!d) return;
-  const r = berechnen(b, d);
-  const zeilen = [["Nr", "Punkte", "Max", ...[...Array(Math.max(0, ...r.zaehlen.map(a => a.pkt.length))).keys()].map(i => "A" + (i + 1)), "Version"].join("\t"), ...r.zaehlen.map(a => { const n = Math.max(0, ...r.zaehlen.map(z => z.pkt.length)); return [a.nummer, a.total, a.max, ...a.pkt.map(x => x.p == null ? "" : x.p), ...Array(n - a.pkt.length).fill(""), a.version].join("\t"); })];
-  kopieren(zeilen.join("\n"));
 };
 
 aktionen["bl-anpassen"] = async () => {
