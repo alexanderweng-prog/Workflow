@@ -5,14 +5,12 @@
 ### Lern-App: anonyme Auswertung pro Aufgabe (geplant, noch nicht gebaut)
 Ziel: Pro Klasse und Kapitel sehen, wie viele Versuche einer Aufgabe richtig waren, damit der Unterricht angepasst werden kann. Formativ, nicht summativ.
 
-1. **Zuerst testen:** Darf die Planungs-App (Artifact in claude.ai) den eigenen Server per HTTPS erreichen?
-   - Auf dem eigenen Server eine Testadresse einrichten, die eine kurze Antwort gibt und Anfragen von fremden Seiten erlaubt (CORS).
-   - In der Planungs-App einen Testknopf einbauen, der diese Adresse aufruft.
-   - In der Claude-App (Computer und iPhone) drücken: kommt eine Antwort oder wird die Verbindung blockiert?
-2. **Wenn der Test klappt:** alles auf dem eigenen Server (Daten bleiben bei mir).
-   - Endpunkt «Ergebnis senden» (nur einfügen) und «Auswertung lesen» (nur für die Planungs-App, geschützt).
-   - Kleine Datenbank, automatische Backups, Server muss dauernd laufen.
-3. **Wenn nicht:** Ausweichlösung Supabase (EU-Region, vorhandener Account), Lesen über den Supabase-Connector – auch das vorher prüfen.
+1. **Entscheid (21.12.2026): Supabase** (EU-Region), nicht der eigene Server.
+   - Lern-App schreibt per Supabase-REST mit öffentlichem Schlüssel; Regeln erlauben nur Einfügen, kein Lesen.
+   - Planungs-App liest über den Supabase-Connector (Artifact-Capability `mcp`, Werkzeug `execute_sql`). Achtung: Dieses Werkzeug kann beliebiges SQL ausführen; die App ruft nur eine Lese-Funktion auf.
+   - Offen: welches Supabase-Projekt (bestehend oder neu).
+2. Vor dem Bau prüfen: Funktioniert der Connector-Aufruf aus der Planungs-App in der Claude-App (Computer und iPhone)?
+3. Schutz gegen Missbrauch: gültige Klassencodes, Grössen- und Ratenbegrenzung.
 4. Gespeichert wird nur: Klassencode, Kapitel, Aufgabe, richtig/falsch, erster/wiederholter Versuch, Datum. Keine Namen, kein Login, keine Geräte-Kennung.
 5. Lern-App-Gerüst: Senden nur mit gesetztem Klassencode, Hinweis an die Lernenden.
 6. Planungs-App: Klassencode pro Klasse, Auswertung pro Thema (schwächste Aufgaben zuerst, Verlauf), «Mit Claude auswerten» → Vorschläge für die nächste Lektion.
