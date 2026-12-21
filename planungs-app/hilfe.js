@@ -138,6 +138,25 @@ const KAPITEL = [
 <li>Veröffentlichen: in Claude Code eine Sitzung mit dem Repo «Workflow» öffnen und <code>/workflow-app-sync</code> eingeben. Claude prüft jedes Paket, fügt es ein, veröffentlicht und setzt hier den Status. GitHub Pages braucht danach 1–2 Minuten.</li>
 <li>Bestehende Fragen korrigieren oder Kapitel löschen geht über diese App nicht.</li>
 </ul>`],
+  ["auswertung", "Lern-App-Auswertung", `
+<p>Die Lern-App kann anonym melden, welche Aufgaben richtig oder falsch gelöst wurden. So siehst du pro Thema, wo die Klasse Mühe hat. Die Ergebnisse sind <strong>formativ</strong>: freiwillig, unbeaufsichtigt, mehrere Versuche möglich. Sie zeigen Tendenzen und ersetzen keine Prüfung.</p>
+<ol>
+<li><strong>Einmal:</strong> In claude.ai den Connector «Supabase» verbinden und in dieser App den Zugriff erlauben.</li>
+<li>Klasse → Tab «Lern-App-Auswertung» (nur bei Klassen mit «Lern-App verwenden») → ${K("Klassencode erstellen")}.</li>
+<li>${K("Link kopieren")} und der Klasse geben, z. B. als QR-Code oder in OneNote. Jedes Gerät öffnet die Lern-App einmal mit diesem Link. Danach meldet es die Ergebnisse, auch wenn die Lern-App später ohne Link geöffnet wird.</li>
+<li>${K("Laden")} zeigt pro Kapitel den Anteil richtiger Antworten und pro Aufgabe die Versuche, «richtig» und «1. Versuch richtig». Schwächste Kapitel und Aufgaben stehen zuoberst.</li>
+<li>${K("Mit Claude auswerten")}: Claude nennt Schwachstellen, vermutet Ursachen und schlägt Massnahmen für die nächste Lektion vor. ${K("Als Erfahrung speichern")} legt das Ergebnis unter Erfahrungen ab, damit Claude es beim Planen berücksichtigt.</li>
+</ol>
+<ul>
+<li><strong>Gespeichert</strong> werden nur: Klassencode, Kapitel, Aufgabe (Text), Art der Aufgabe, Modus (Üben, Spielen, Probetest), richtig/falsch, erster Versuch auf diesem Gerät ja/nein, Datum. Keine Namen, kein Login, keine Geräte-Kennung, keine Uhrzeit.</li>
+<li>Ausgewertet werden Auswahl-, Mehrfach- und Zuordnungsaufgaben. Offene Antworten (Selbstbewertung) und das Sortier-Rennen nicht.</li>
+<li>«1. Versuch» zählt pro Gerät. Wer auf zwei Geräten übt oder den Browser-Speicher löscht, zählt erneut als erster Versuch.</li>
+<li>Bei weniger als 5 Versuchen ist eine Aufgabe grau: Die Quote ist dann Zufall.</li>
+<li>Die Lern-App zeigt den Lernenden unten einen Hinweis, dass anonym ausgewertet wird. Mit <code>?klasse=aus</code> am Ende der Adresse hört ein Gerät auf zu senden.</li>
+<li>${K("Code deaktivieren …")}: Die Lern-App kann für diese Klasse nichts mehr senden. Die bisherigen Daten bleiben in Supabase, sind aber in der App nicht mehr sichtbar.</li>
+<li>Gespeichert wird im Supabase-Projekt «NuT Gaming» (Rechenzentrum in Irland). Lernende können dort nur Ergebnisse einfügen, nichts lesen. Lesen kann nur, wer Zugang zu deinem Supabase-Konto hat.</li>
+<li>Im Gratis-Plan pausiert Supabase ein Projekt nach rund einer Woche ohne Nutzung. Dann gehen keine Ergebnisse ein, bis du es im Supabase-Dashboard wieder startest.</li>
+</ul>`],
   ["erfahrungen", "Erfahrungen", `
 <ul>
 <li>Was in deinem Unterricht funktioniert hat und was nicht, nach Bereichen (Sozialformen, Methoden, Material, Zeitplanung, Klassen).</li>
@@ -180,6 +199,8 @@ const KAPITEL = [
 <dt><strong>Ein neues Thema bekommt zu wenig Lektionen</strong></dt><dd>Es gibt ab dem Startdatum keine freien Lektionen oder Termine mehr. Früheres Startdatum wählen, Lektionen anderer Themen umstellen (Thema in der Lektion ändern) oder Termine unter «Einstellungen» prüfen.</dd>
 <dt><strong>«Alles erstellen» ist nicht sichtbar</strong></dt><dd>Die Lektion hat noch keinen Ablauf. Zuerst im Tab «1 Planung» planen.</dd>
 <dt><strong>OneDrive-Upload schlägt fehl</strong></dt><dd>In claude.ai den Connector «Microsoft 365» verbinden und den Zugriff in dieser App erlauben.</dd>
+<dt><strong>Lern-App-Auswertung: «Supabase-Connector ist nicht verbunden»</strong></dt><dd>In claude.ai unter Einstellungen → Connectors «Supabase» verbinden und den Zugriff in dieser App erlauben.</dd>
+<dt><strong>Lern-App-Auswertung: keine neuen Ergebnisse</strong></dt><dd>Prüfen: Haben die Geräte den Link mit Klassencode geöffnet? Ist das Supabase-Projekt pausiert (Supabase-Dashboard)? Ergebnisse werden gesammelt und alle paar Antworten oder beim Verlassen der App gesendet.</dd>
 <dt><strong>Kein 🎙-Knopf im Gesprächsfenster</strong></dt><dd>Der Browser oder das Gerät bietet das Diktat nicht an (z. B. iPhone). Das Mikrofon der Tastatur verwenden.</dd>
 <dt><strong>Inhalt von Claude stimmt nicht</strong></dt><dd>Claude kann sich irren, besonders bei LP21-Codes und Fachdetails. Wo Claude unsicher ist, steht «prüfen». Alles vor dem Einsatz lesen.</dd>
 </dl>`],
@@ -188,6 +209,7 @@ const KAPITEL = [
 <li><strong>Keine Namen oder Personendaten von Schülerinnen und Schülern</strong> eintragen, auch nicht im Gespräch mit Claude und in der Nachbesprechung.</li>
 <li>Texte, die du an Claude schickst (Planung, Nachbesprechung, Gespräch), werden von Claude verarbeitet.</li>
 <li>Material für die Klasse geht erst nach deinem Klick in OneDrive und erst nach deiner Freigabe in die Lern-App.</li>
+<li><strong>Lern-App-Auswertung:</strong> anonym, aber eine Datenbearbeitung bei einem Anbieter ausserhalb der Schule (Supabase, Irland). Vor dem Einsatz mit der Schulleitung klären. Bei kleinen Klassen und wenigen Geräten lassen sich Ergebnisse unter Umständen einzelnen Lernenden zuordnen. Details: <a href="#hilfe-auswertung">Lern-App-Auswertung</a>.</li>
 </ul>`],
 ];
 window.__HILFE_KAPITEL = KAPITEL.map(([id, t]) => [id, t]);

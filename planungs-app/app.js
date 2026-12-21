@@ -1,5 +1,5 @@
 /* Unterrichtsplanung – Planungs-App
-   Daten: db (Artifact-Datenbank). KI: sample. OneDrive: mcp (Microsoft 365). Dateien: docx, pptxgenjs, jspdf (lib/). */
+   Daten: db (Artifact-Datenbank). KI: sample. OneDrive: mcp (Microsoft 365). Lern-App-Auswertung: mcp (Supabase). Dateien: docx, pptxgenjs, jspdf (lib/). */
 {
 "use strict";
 
@@ -231,14 +231,16 @@ function klassenKarte(k) {
 // ---------- Ansicht: Klasse ----------
 function ansichtKlasse(id) {
   const k = S.klassen[id];
-  const tabs = [["plan", "Jahresplanung"], ["themen", "Themen & Prüfungen"], ["einst", "Einstellungen"]];
+  const tabs = [["plan", "Jahresplanung"], ["themen", "Themen & Prüfungen"], ...(lernapp(k) && window.__AUSW ? [["ausw", "Lern-App-Auswertung"]] : []), ["einst", "Einstellungen"]];
+  if (ui.klasseTab === "ausw" && !(lernapp(k) && window.__AUSW)) ui.klasseTab = "plan";
   let inhalt = "";
   if (ui.klasseTab === "themen") inhalt = klasseThemen(id);
+  else if (ui.klasseTab === "ausw") inhalt = window.__AUSW.ansicht(id);
   else if (ui.klasseTab === "einst") inhalt = klasseEinstellungen(id);
   else inhalt = klassePlan(id);
   return `<p class="klein-t"><a href="#start">← Übersicht</a></p>
   <div class="reihe zwischen"><h1 style="border-inline-start:10px solid ${esc(farbe(k))};padding-inline-start:12px">${esc(klassenName(k))}</h1><span class="mut">${esc(k.schuljahr || "")}</span></div>
-  <div class="tabs" role="tablist">${tabs.map(([t, n]) => `<button role="tab" aria-selected="${ui.klasseTab === t}" class="${ui.klasseTab === t ? "on" : ""}" data-a="ktab" data-v="${t}">${n}</button>`).join("")}${hl({ plan: "jahresplanung", themen: "themen", einst: "klassen" }[ui.klasseTab] || "klassen")}</div>
+  <div class="tabs" role="tablist">${tabs.map(([t, n]) => `<button role="tab" aria-selected="${ui.klasseTab === t}" class="${ui.klasseTab === t ? "on" : ""}" data-a="ktab" data-v="${t}">${n}</button>`).join("")}${hl({ plan: "jahresplanung", themen: "themen", ausw: "auswertung", einst: "klassen" }[ui.klasseTab] || "klassen")}</div>
   ${inhalt}`;
 }
 

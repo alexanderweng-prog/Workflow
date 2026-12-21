@@ -49,7 +49,8 @@ label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
 .chip.geplant{background:var(--plane)}.chip.gehalten{background:light-dark(#e3efe6,#21382a)}.chip.besprochen{background:var(--acc);color:var(--acc-ink)}
 .chip.ausfall{background:transparent;border:1px dashed var(--line)}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:8px 0 18px;overflow-x:auto}
-.tabs button{border:0;border-radius:6px 6px 0 0;padding:10px 14px;min-height:44px;white-space:nowrap}
+.tabs button{border:0;border-radius:6px 6px 0 0;padding:10px 14px;min-height:44px;white-space:nowrap;flex-shrink:0}
+@media (max-width:640px){.tabs{flex-wrap:wrap;overflow-x:visible}.tabs button{padding:10px 10px}}
 .tabs button.on{background:var(--ink);color:var(--bg)}
 table{border-collapse:collapse;width:100%}
 th,td{text-align:start;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -96,6 +97,17 @@ pre,.scroll{overflow-x:auto}
 .jv-meldungen{margin:4px 0 0;padding-inline-start:0;list-style:none}.jv-meldungen li{margin:2px 0}
 .jv-meldungen li span{display:inline-block;width:1.4em;font-weight:700}
 .jv-meldungen .fehler span{color:var(--schlecht)}.jv-meldungen .warnung span{color:var(--mittel)}.jv-meldungen .info span{color:var(--mut)}
+.au-kapitel{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}
+.au-kapitel summary{cursor:pointer;min-height:32px}
+.au-tabelle{width:100%;border-collapse:collapse;font-size:.92em}
+.au-tabelle th,.au-tabelle td{text-align:left;padding:6px;border-top:1px solid var(--line);vertical-align:top}
+.au-tabelle td:nth-child(n+2){white-space:nowrap}
+.au-balken{display:inline-block;width:48px;height:8px;border-radius:4px;margin-inline-end:6px;background:linear-gradient(90deg,var(--ok,#2e7d32) var(--q),var(--line) var(--q))}
+.au-schwach td:first-child{font-weight:600}
+.au-wenig{opacity:.6}
+.tabelle-wrap{overflow-x:auto}
+@media (max-width:640px){.au-balken{display:none}.au-tabelle{font-size:.86em}.au-tabelle th,.au-tabelle td{padding:5px 4px}}
+.au-ki ul{margin:6px 0 10px 18px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -116,6 +128,7 @@ pre,.scroll{overflow-x:auto}
 <script src="ki.js"></script>
 <script src="themen.js"></script>
 <script src="jahr.js"></script>
+<script src="auswertung.js"></script>
 <script src="sprache.js"></script>
 <script src="hilfe.js"></script>
 </body>

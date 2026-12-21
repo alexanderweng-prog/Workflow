@@ -2,19 +2,15 @@
 
 ## Als Nächstes
 
-### Lern-App: anonyme Auswertung pro Aufgabe (geplant, noch nicht gebaut)
-Ziel: Pro Klasse und Kapitel sehen, wie viele Versuche einer Aufgabe richtig waren, damit der Unterricht angepasst werden kann. Formativ, nicht summativ.
-
-1. **Entscheid (21.12.2026): Supabase** (EU-Region), nicht der eigene Server.
-   - Lern-App schreibt per Supabase-REST mit öffentlichem Schlüssel; Regeln erlauben nur Einfügen, kein Lesen.
-   - Planungs-App liest über den Supabase-Connector (Artifact-Capability `mcp`, Werkzeug `execute_sql`). Achtung: Dieses Werkzeug kann beliebiges SQL ausführen; die App ruft nur eine Lese-Funktion auf.
-   - Offen: welches Supabase-Projekt (bestehend oder neu).
-2. Vor dem Bau prüfen: Funktioniert der Connector-Aufruf aus der Planungs-App in der Claude-App (Computer und iPhone)?
-3. Schutz gegen Missbrauch: gültige Klassencodes, Grössen- und Ratenbegrenzung.
-4. Gespeichert wird nur: Klassencode, Kapitel, Aufgabe, richtig/falsch, erster/wiederholter Versuch, Datum. Keine Namen, kein Login, keine Geräte-Kennung.
-5. Lern-App-Gerüst: Senden nur mit gesetztem Klassencode, Hinweis an die Lernenden.
-6. Planungs-App: Klassencode pro Klasse, Auswertung pro Thema (schwächste Aufgaben zuerst, Verlauf), «Mit Claude auswerten» → Vorschläge für die nächste Lektion.
-7. Datenschutz mit der Schulleitung bzw. den Vorgaben der Gemeinde klären.
+### Lern-App: anonyme Auswertung pro Aufgabe (gebaut 21.12.2026, noch nicht live)
+Supabase-Projekt «NuT Gaming» (EU, Irland). Tabellen `lernapp_klassen`, `lernapp_antworten`, Funktion `lernapp_auswertung`. Lernende dürfen nur einfügen (mit aktivem Klassencode, max. 3000 pro Klasse und Tag), nichts lesen. Die alten Tabellen `players`, `challenge_results` sind unberührt.
+- [ ] Lern-App-Gerüst hochladen (lokal gespeichert, wartet auf Freigabe).
+- [ ] In der Claude-App prüfen: Supabase-Connector aus der Planungs-App (Computer und iPhone). Ungetestet.
+- [ ] Erster echter Durchgang: Code erstellen, mit Link üben, Ergebnisse laden. Bisher nur mit nachgebauter Gegenstelle getestet.
+- [ ] Datenschutz mit der Schulleitung bzw. den Vorgaben der Gemeinde klären.
+- Bekannt: Das Connector-Werkzeug `execute_sql` darf in der Planungs-App beliebiges SQL ausführen; die App nutzt nur Einfügen/Deaktivieren von Codes und die Lese-Funktion.
+- Bekannt: Im Gratis-Plan pausiert Supabase ein Projekt nach rund einer Woche ohne Nutzung; dann gehen keine Ergebnisse ein.
+- Bekannt: «Erster Versuch» zählt pro Gerät und Browser.
 
 ### Mit echten Daten testen
 - Ferienplan der Schulgemeinde hochladen (PDF lesen in claude.ai ungeprüft; sonst Foto/Text).
