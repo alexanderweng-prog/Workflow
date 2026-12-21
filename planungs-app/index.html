@@ -108,6 +108,9 @@ pre,.scroll{overflow-x:auto}
 .tabelle-wrap{overflow-x:auto}
 @media (max-width:640px){.au-balken{display:none}.au-tabelle{font-size:.86em}.au-tabelle th,.au-tabelle td{padding:5px 4px}}
 .au-ki ul{margin:6px 0 10px 18px}
+.bl-offen{border-top:1px solid var(--line);padding:8px 0}
+.bl-offen p{margin:0 0 6px;white-space:pre-wrap}
+.bl-ergebnis .au-balken{display:block;margin:4px 0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -129,6 +132,7 @@ pre,.scroll{overflow-x:auto}
 <script src="themen.js"></script>
 <script src="jahr.js"></script>
 <script src="auswertung.js"></script>
+<script src="blatt.js"></script>
 <script src="sprache.js"></script>
 <script src="hilfe.js"></script>
 </body>

@@ -166,5 +166,5 @@ aktionen["au-erf"] = async () => {
   toast("Als Erfahrung gespeichert. Claude berücksichtigt sie beim Planen.");
 };
 
-window.__AUSW = { ansicht, laden };
+window.__AUSW = { ansicht, laden, sql };
 }

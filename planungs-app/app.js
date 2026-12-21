@@ -110,7 +110,7 @@ const LERNAPP = "alexanderweng-prog/Lernapp-Geruest";
 const lernapp = (k) => (k && !k.lernappAus) ? LERNAPP : "";
 
 // ---------- Daten ----------
-const KOLL = ["klassen", "themen", "pruefungen", "lektionen", "material", "erfahrungen", "pakete", "einstellungen"];
+const KOLL = ["klassen", "themen", "pruefungen", "lektionen", "material", "erfahrungen", "pakete", "einstellungen", "blaetter"];
 const S = Object.fromEntries(KOLL.map(k => [k, {}]));
 const geladen = new Set();
 let db = null, sample = null, mcp = null, downloads = null, diktat = null, tts = null;
@@ -155,13 +155,14 @@ function route() { const h = location.hash.slice(1) || "start"; const m = h.matc
 
 function render() {
   const { r, id } = route();
-  $$("#nav a").forEach(a => a.classList.toggle("on", a.dataset.r === r || (r === "k" || r === "l") && a.dataset.r === "start"));
+  $$("#nav a").forEach(a => a.classList.toggle("on", a.dataset.r === r || (r === "k" || r === "l" || r === "b") && a.dataset.r === "start"));
   const app = $("#app");
   let html;
   try {
     if (!db && !dbFehler) html = `<p class="mut">Daten werden geladen …</p>`;
     else if (r === "k" && S.klassen[id]) html = ansichtKlasse(id);
     else if (r === "l" && S.lektionen[id]) html = ansichtLektion(id);
+    else if (r === "b" && S.blaetter[id] && window.__BLATT) html = window.__BLATT.ansicht(id);
     else if (r === "erfahrungen") html = ansichtErfahrungen();
     else if (r === "lernapps") html = ansichtLernApps();
     else if (r === "einstellungen") html = ansichtEinstellungen();
@@ -438,6 +439,7 @@ function lektionMaterial(id) {
     <button class="pri" data-a="alles-ki" ${ui.busy.alles ? "disabled" : ""}>${ui.busy.alles ? '<span class="lade"></span> ' + esc(ui.allesStatus || "Claude erstellt …") : "Alles erstellen"}</button>
     <p class="mut klein-t">Präparation und Methodenerklärung sind nur für dich: Sie gehen nicht in OneDrive der Klasse und nicht in die Lern-App.</p>` : `<p class="mut">Zuerst im Tab «Planung» den Ablauf erstellen. Daraus entstehen Unterlagen, Präparation und Methodenerklärung.</p>`}
   </section>
+  ${window.__BLATT ? window.__BLATT.karte(id) : ""}
   <div class="karte flach" style="margin-bottom:18px">
     <h2>Einzelnes Dokument erstellen</h2>
     ${vorschlaege.length ? `<p class="klein-t">Vorschläge aus der Planung: ${vorschlaege.map((v, i) => `<button class="klein" data-a="mat-vorschlag" data-v="${i}">${esc(MATERIALARTEN[v.art] || v.art)}: ${esc(v.titel)}</button>`).join(" ")}</p>` : ""}
@@ -756,7 +758,7 @@ aktionen["klasse-neu"] = () => dialog(`<h2>Klasse / Fach anlegen</h2>
   ui.klasseTab = "einst"; location.hash = "k-" + id;
 });
 aktionen["klasse-weg"] = () => { const id = route().id; dialog(`<h2>${esc(klassenName(S.klassen[id]))} löschen?</h2><p>Alle Lektionen, Themen, Prüfungen und Materialien dieser Klasse werden gelöscht.</p>`, async () => {
-  for (const koll of ["lektionen", "themen", "pruefungen", "material"]) for (const x of liste(koll, x => x.klasseId === id)) await loeschen(koll, x.id);
+  for (const koll of ["lektionen", "themen", "pruefungen", "material", "blaetter"]) for (const x of liste(koll, x => x.klasseId === id)) await loeschen(koll, x.id);
   await loeschen("klassen", id); location.hash = "start"; }, "Löschen"); };
 
 // Termine
