@@ -502,7 +502,44 @@ async function alsPdf(m) {
   }
   return doc.output("blob");
 }
-async function datei(m, f) { if (f === "docx") return alsDocx(m); if (f === "pptx") return alsPptx(m); return alsPdf(m); }
+// Präsentation als eine HTML-Datei: läuft offline in jedem Browser (Computer, Tablet, Handy), ohne Notizen der Lehrperson
+function alsHtml(m) {
+  const i = m.inhalt || {};
+  const e = (v) => sauber(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const folien = [`<section class="titel"><h1>${e(i.titel || m.titel)}</h1>${i.untertitel ? `<p class="unter">${e(i.untertitel)}</p>` : ""}<p class="kopf">${e(kopf(m))}</p></section>`,
+    ...(i.folien || []).map(f => `<section><h2>${e(f.titel)}</h2>${(f.punkte || []).length ? `<ul>${f.punkte.map(x => `<li>${e(x)}</li>`).join("")}</ul>` : ""}</section>`)];
+  const html = `<!DOCTYPE html>
+<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${e(i.titel || m.titel)}</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#111;font-family:Arial,Helvetica,sans-serif;color:#111}
+main{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+section{display:none;background:#fff;width:min(100vw,177.78vh);height:min(56.25vw,100vh);padding:5% 6%;flex-direction:column;justify-content:flex-start;overflow:auto;font-size:min(2.6vw,4.6vh)}
+section.an{display:flex}
+section.titel{justify-content:center;border-left:2.2em solid #ffe600}
+h1{font-size:2.6em;margin:0 0 .4em;line-height:1.1}h2{font-size:1.9em;margin:0 0 .3em;line-height:1.15}
+h2::after{content:"";display:block;width:3.2em;height:.18em;background:#ffe600;margin-top:.35em}
+.unter{font-size:1.2em;color:#555;margin:0}.kopf{font-size:.6em;color:#777;margin-top:3em}
+ul{margin:.6em 0 0;padding-left:1.2em}li{margin:.45em 0;line-height:1.3}
+nav{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:999px;color:#fff;font-size:15px;opacity:.85}
+nav button{font:inherit;background:#ffe600;color:#111;border:0;border-radius:999px;min-width:44px;min-height:44px;padding:0 14px;cursor:pointer}
+nav button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media print{body{background:#fff}main{position:static;display:block}nav{display:none}section{display:flex;width:100%;height:auto;min-height:95vh;page-break-after:always;font-size:20pt}}
+</style></head><body>
+<main id="f" aria-live="polite">${folien.join("\n")}</main>
+<nav aria-label="Folien"><button id="z" aria-label="Vorherige Folie">←</button><span id="n"></span><button id="w" aria-label="Nächste Folie">→</button><button id="v" aria-label="Vollbild">⛶</button></nav>
+<script>
+(function(){var s=document.querySelectorAll("section"),i=0,m=location.hash.match(/^#(\\d+)$/);if(m)i=Math.min(s.length-1,Math.max(0,m[1]-1));
+function zeige(n){i=Math.max(0,Math.min(s.length-1,n));s.forEach(function(x,k){x.classList.toggle("an",k===i)});document.getElementById("n").textContent=(i+1)+" / "+s.length;history.replaceState(null,"","#"+(i+1))}
+document.getElementById("z").onclick=function(){zeige(i-1)};document.getElementById("w").onclick=function(){zeige(i+1)};
+document.getElementById("v").onclick=function(){var d=document;if(d.fullscreenElement)d.exitFullscreen();else if(d.documentElement.requestFullscreen)d.documentElement.requestFullscreen()};
+document.addEventListener("keydown",function(e){if(["ArrowRight","PageDown"," ","Enter"].indexOf(e.key)>=0&&e.target.tagName!=="BUTTON"){e.preventDefault();zeige(i+1)}else if(["ArrowLeft","PageUp","Backspace"].indexOf(e.key)>=0){e.preventDefault();zeige(i-1)}else if(e.key==="Home")zeige(0);else if(e.key==="End")zeige(s.length-1)});
+var x0=null;document.addEventListener("touchstart",function(e){x0=e.touches[0].clientX},{passive:true});document.addEventListener("touchend",function(e){if(x0===null)return;var d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50)zeige(i+(d<0?1:-1));x0=null});
+zeige(i)})();
+</script></body></html>`;
+  return new Blob([html], { type: "text/html" });
+}
+async function datei(m, f) { if (f === "docx") return alsDocx(m); if (f === "pptx") return alsPptx(m); if (f === "html") return alsHtml(m); return alsPdf(m); }
 window.__K = { datei, dateiname, erstelleMaterial, jsonAus, REGELN, erfahrungenText, klasseText, frage, beschaeftigt, phasenText, pruefeFrage };
 
 // ---------- OneDrive ----------
@@ -559,7 +596,7 @@ async function themenordner(l) {
   if (!tt.onedriveId || tt.onedriveKlasse !== kk.onedriveId) { const o = await unterordner(e.driveId, kk.onedriveId, t.titel.replace(/[\\/:*?"<>|]+/g, "-")); tt = { ...S.themen[tid], onedriveId: o.id, onedriveUrl: o.webUrl || "", onedriveKlasse: kk.onedriveId }; await speichern("themen", tid, tt); }
   return { driveId: e.driveId, id: tt.onedriveId, webUrl: tt.onedriveUrl };
 }
-const MIME = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
+const MIME = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", html: "text/html" };
 async function blobBase64(b) { const buf = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s); }
 async function hochladen(ordner, name, blob, ersetzen) {
   const typ = MIME[name.split(".").pop().toLowerCase()] || blob.type || "application/octet-stream";

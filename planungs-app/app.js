@@ -462,7 +462,7 @@ function materialKarte(m) {
   const i = m.inhalt || {};
   return `<article class="karte" style="margin-bottom:14px">
     <div class="reihe zwischen"><div><span class="chip ${NUR_LP.has(m.art) ? "besprochen" : ""}">${esc(MATERIALARTEN[m.art] || m.art || "Datei")}</span> <strong>${esc(m.titel)}</strong>${NUR_LP.has(m.art) ? ` <span class="mut klein-t">nur für dich</span>` : ""}${m.onedriveUrl && /^https:\/\//.test(m.onedriveUrl) ? ` · <a href="${esc(m.onedriveUrl)}" class="klein-t">in OneDrive</a>` : ""}</div>
-    <div class="reihe">${praes ? `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="pptx">PowerPoint</button>` : `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="docx">Word</button>`}
+    <div class="reihe">${praes ? `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="pptx">PowerPoint</button><button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="html">HTML</button>` : `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="docx">Word</button>`}
       <button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="pdf">PDF</button>
       <button class="klein" data-a="mat-zeigen" data-id="${esc(m.id)}">${ui.offen === m.id ? "Zuklappen" : "Ansehen"}</button>
       ${m.inhalt ? `<button class="klein" data-a="mat-edit" data-id="${esc(m.id)}">Bearbeiten</button>` : ""}
@@ -579,7 +579,7 @@ function lektionPubl(id) {
     ${ms.length || eig.length ? `<fieldset style="border:0;padding:0">
       <legend class="klein-t mut">Was soll für die Klasse in OneDrive?</legend>
       ${ms.map(m => `<div class="reihe" style="margin:6px 0"><label class="reihe" style="color:inherit;margin:0;flex:1"><input type="checkbox" style="width:auto" data-pub="${esc(m.id)}" ${m.art !== "loesung" ? "checked" : ""}> ${esc(MATERIALARTEN[m.art] || m.art)}: ${esc(m.titel)}</label>
-        <select data-pubfmt="${esc(m.id)}" style="width:auto" aria-label="Format">${m.art === "praesentation" ? `<option value="pdf">PDF</option><option value="pptx">PowerPoint</option>` : `<option value="pdf">PDF</option><option value="docx">Word</option>`}</select>
+        <select data-pubfmt="${esc(m.id)}" style="width:auto" aria-label="Format">${m.art === "praesentation" ? `<option value="pdf">PDF</option><option value="pptx">PowerPoint</option><option value="html">HTML (Browser)</option>` : `<option value="pdf">PDF</option><option value="docx">Word</option>`}</select>
         ${m.onedriveUrl ? `<span class="chip gehalten">hochgeladen</span>` : ""}</div>`).join("")}
       ${eig.map((f, i) => `<label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" data-pubeigen="${i}" checked> ${esc(f.name)}</label>`).join("")}
       <label class="reihe" style="color:inherit;margin:10px 0"><input type="checkbox" style="width:auto" id="pub-ersetzen"> Vorhandene Dateien mit gleichem Namen ersetzen</label>
