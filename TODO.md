@@ -20,7 +20,7 @@ Im Tab «3 Unterricht» einen zweiten Bildschirm für die Schülerinnen und Sch�
 - Technik Apple TV: Apple TV hat keinen Browser, das Bild kommt per AirPlay von einem Gerät. Vom Mac geht der Beamer als separater Bildschirm. Reine Bildschirmsynchronisierung (iPhone, iPad) würde den privaten Bildschirm zeigen; dann braucht es ein zweites Gerät für die Beamer-Seite.
 - Vor dem Bauen klären:
   - [ ] Am Mac testen: Apple TV als separater Bildschirm (nicht synchronisiert), Beamer-Seite im Vollbild.
-  - [ ] Bilder der Sozialformen: Stil festlegen, zuerst ein Probe-Bildschirm zur Abnahme.
+  - [ ] Probe-Bildschirm abnehmen (22.12.2026 als eigenes privates Artifact «Probe Beamer-Bildschirm» gebaut, mit Beispieldaten, nicht mit der Planungs-App verbunden): Aufbau, Bilder der Sozialformen, Werkzeuge.
 
 ### Lern-App: anonyme Auswertung pro Aufgabe (gebaut und online seit 21.12.2026)
 Supabase-Projekt «NuT Gaming» (EU, Irland). Tabellen `lernapp_klassen`, `lernapp_antworten`, Funktion `lernapp_auswertung`. Lernende dürfen nur einfügen (mit aktivem Klassencode, max. 3000 pro Klasse und Tag), nichts lesen. Die alten Tabellen `players`, `challenge_results` sind unberührt.
