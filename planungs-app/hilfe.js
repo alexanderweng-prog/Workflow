@@ -115,7 +115,7 @@ const KAPITEL = [
 <li>${K("Letzte Änderung rückgängig")}: stellt die Fassung vor der letzten Änderung her. Nochmals klicken stellt die Änderung wieder her.</li>
 <li>${K("Lösung dazu erstellen")}: Lösungsblatt zu Arbeitsblättern, Dossiers und weiteren Klassenunterlagen.</li>
 <li>${K("Word")}, ${K("PowerPoint")}, ${K("PDF")}: herunterladen. Präparationen sind im Querformat.</li>
-<li>${K("HTML")} (nur Präsentationen): eine einzige Datei, die in jedem Browser läuft, auch auf Handy und Tablet und ohne Internet. Weiter mit Pfeiltaste, Leertaste, Wischen oder den Knöpfen unten; ⛶ für Vollbild. Die Notizen für die Lehrperson sind nicht drin. Auch beim Hochladen in OneDrive wählbar. Hinweis: OneDrive zeigt HTML-Dateien oft nur als Text an; zum Ansehen herunterladen und im Browser öffnen.</li>
+<li>${K("HTML")} (nur Präsentationen): eine einzige Datei, die in jedem Browser läuft, auch auf Handy und Tablet und ohne Internet. Weiter mit Pfeiltaste, Leertaste, Wischen oder den Knöpfen unten; ⛶ für Vollbild. Die Notizen für die Lehrperson sind nicht drin. Auch beim Hochladen in OneDrive wählbar. Ob OneDrive HTML-Dateien direkt als Präsentation anzeigt, ist ungeprüft; sicher geht: herunterladen und im Browser öffnen.</li>
 </ul>`],
   ["lerninhalt", "Lern-App für die Lektion (vor dem Unterricht)", `
 <p>Damit die Klasse schon in der Lektion mit der Lern-App arbeiten kann, erstellst du die Inhalte vorher.</p>
