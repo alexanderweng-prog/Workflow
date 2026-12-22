@@ -34,7 +34,10 @@ Entscheid Alex 22.12.2026: Variante 1. Alles wird in der Planungs-App freigegebe
 - Pro Kapitel in der Planungs-App einstellbar: «aktuell» oder «Repetition». «Prüfung geschrieben → Themen in Repetition» setzt das direkt in Supabase statt über ein Paket.
 - Wegfallen bzw. umbauen: Knopf «Fürs GitHub-Archiv freigeben», Ansicht «Lern-Apps» (Pakete), Typ `archivieren`, Skill `workflow-app-sync`, Hinweise im Handbuch.
 - Offen:
-  - Nächtliche Sicherungskopie der Inhalte nach GitHub (nur Sicherung, nicht zum Veröffentlichen): ja oder nein?
+  - Nächtliche Sicherungskopie nach GitHub: ja (Entscheid Alex 22.12.2026). Nur Sicherung, nicht zum Veröffentlichen.
+    - Ablauf: GitHub-Zeitplan (Action) holt jede Nacht die Inhalte aus Supabase und speichert sie als JSON. Braucht einen Supabase-Schlüssel als GitHub-Secret.
+    - Achtung: Workflow und Lernapp-Geruest sind öffentlich. Arbeitsblätter mit Lösungen und Abgaben (offene Antworten können Namen enthalten) dürfen dort nicht hin. Vorschlag: eigenes privates Repo nur für die Sicherung.
+    - Offen: Was wird gesichert (nur Lern-App-Inhalte oder auch Arbeitsblätter und Abgaben)? Wiederherstellen von Hand oder per Knopf?
   - Wie gross darf eine Klasse an Inhalten werden (heute max. 200 Lektionen pro Abfrage)?
 - Bekannt: Pausiert Supabase, bekommen neue Geräte nichts; Geräte, die die App schon geöffnet haben, behalten den letzten Stand.
 
