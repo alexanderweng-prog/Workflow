@@ -2,6 +2,16 @@
 
 ## Als Nächstes
 
+### Idee: zweiter Bildschirm im Unterricht (Wunsch Alex 22.12.2026, noch nicht gebaut)
+Im Tab «3 Unterricht» einen zweiten Bildschirm für die Schülerinnen und Schüler öffnen (Beamer oder Wandbildschirm). Alex legt Unterrichtsmaterialien darauf, sein eigener Bildschirm mit Freigaben und Notizen bleibt privat.
+- Mögliche Inhalte: Folien (von Alex weitergeschaltet), Arbeitsblatt, Merkblatt, Auftrag, QR-Code, Timer, Anzahl Abgaben, einzelne Lösung.
+- Mögliche Technik: eigene Seite der Lern-App mit eigenem Link, gesteuert über Supabase wie die Seite der Klasse. Vorteil: läuft auch auf einem anderen Gerät als dem von Alex. Nachteil: braucht Internet, Wechsel verzögert.
+- Vor dem Bauen klären:
+  - [ ] Nur Beamer, oder sollen die Geräte der Klasse dasselbe Bild zeigen?
+  - [ ] Womit wird projiziert (Laptop mit erweitertem Bildschirm, Apple TV, eigener Rechner am Beamer)?
+  - [ ] Ein Inhalt aufs Mal oder mehrere nebeneinander (z. B. Auftrag und Timer)?
+  - [ ] Darf auf dem Bildschirm etwas stehen, das für die Geräte der Klasse noch gesperrt ist?
+
 ### Lern-App: anonyme Auswertung pro Aufgabe (gebaut und online seit 21.12.2026)
 Supabase-Projekt «NuT Gaming» (EU, Irland). Tabellen `lernapp_klassen`, `lernapp_antworten`, Funktion `lernapp_auswertung`. Lernende dürfen nur einfügen (mit aktivem Klassencode, max. 3000 pro Klasse und Tag), nichts lesen. Die alten Tabellen `players`, `challenge_results` sind unberührt.
 - [x] Lern-App-Gerüst hochgeladen (Version 13).
