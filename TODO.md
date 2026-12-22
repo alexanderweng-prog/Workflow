@@ -8,10 +8,18 @@ Im Tab «3 Unterricht» einen zweiten Bildschirm für die Schülerinnen und Sch�
 - Mögliche Technik: eigene Seite der Lern-App mit eigenem Link, gesteuert über Supabase wie die Seite der Klasse. Vorteil: läuft auch auf einem anderen Gerät als dem von Alex. Nachteil: braucht Internet, Wechsel verzögert.
 - Entscheid Alex 22.12.2026: Der Beamer zeigt immer, was Alex auswählt. Auf den Geräten der Klasse erscheint ein Knopf «Mitschauen»; das Bild wechselt dort nie von selbst, damit niemand aus einem Arbeitsblatt gerissen wird.
 - Vor dem Bauen testen: Verzögerung beim Weiterschalten von Folien. Heute fragen die Geräte alle 5 Sekunden; schneller ginge es wohl mit einer Live-Verbindung über Supabase (Gratisplan und Schul-WLAN mit ganzer Klasse ungeprüft).
+- Entscheide Alex 22.12.2026:
+  - Projiziert wird über Apple TV.
+  - Eine Oberfläche mit mehreren Teilen gleichzeitig: Material gross, daneben Werkzeuge.
+  - Auf dem Beamer darf auch stehen, was für die Geräte der Klasse noch gesperrt ist. «Mitschauen» zeigt Gesperrtes nicht, sondern nur Freigegebenes (Vorschlag, noch zu bestätigen).
+- Gewünschte Werkzeuge: Timer, Ampel, Bild der Sozialform (Einzel-, Partner-, Gruppenarbeit, Plenum), Anzeige Stillarbeit / Redezeit.
+- Vorschläge für weitere Werkzeuge (Auswahl offen): Uhrzeit und Ende der Phase, Ablauf der Lektion mit aktueller Phase, Auftrag gross, QR-Code, Anzahl Abgaben, Zufallsgruppen und Zufallsnummer (nur Nummern, keine Namen), Materialliste («Das brauchst du»), Notizfeld.
+- Idee: Sozialform und Timer aus der Phase der Planung vorschlagen, Alex ändert mit einem Tipp.
+- Technik Apple TV: Apple TV hat keinen Browser, das Bild kommt per AirPlay von einem Gerät. Vom Mac geht der Beamer als separater Bildschirm. Reine Bildschirmsynchronisierung (iPhone, iPad) würde den privaten Bildschirm zeigen; dann braucht es ein zweites Gerät für die Beamer-Seite.
 - Vor dem Bauen klären:
-  - [ ] Womit wird projiziert (Laptop mit erweitertem Bildschirm, Apple TV, eigener Rechner am Beamer)?
-  - [ ] Ein Inhalt aufs Mal oder mehrere nebeneinander (z. B. Auftrag und Timer)?
-  - [ ] Darf auf dem Bildschirm etwas stehen, das für die Geräte der Klasse noch gesperrt ist?
+  - [ ] Welches Gerät ist mit dem Apple TV verbunden (Mac, iPad, iPhone)?
+  - [ ] Welche zusätzlichen Werkzeuge?
+  - [ ] Bilder der Sozialformen: Stil festlegen, zuerst ein Probe-Bildschirm zur Abnahme.
 
 ### Lern-App: anonyme Auswertung pro Aufgabe (gebaut und online seit 21.12.2026)
 Supabase-Projekt «NuT Gaming» (EU, Irland). Tabellen `lernapp_klassen`, `lernapp_antworten`, Funktion `lernapp_auswertung`. Lernende dürfen nur einfügen (mit aktivem Klassencode, max. 3000 pro Klasse und Tag), nichts lesen. Die alten Tabellen `players`, `challenge_results` sind unberührt.
