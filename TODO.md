@@ -40,8 +40,8 @@ Entscheid Alex 22.12.2026: alles in der Planungs-App freigeben, kein `/workflow-
 ### Nächtliche Sicherung (gebaut 22.12.2026, noch nicht eingerichtet)
 Alles (Klassen, Kapitel, Inhalte, Arbeitsblätter mit Lösungen, Abgaben, Antworten) jede Nacht in ein privates Repo. Vorlage: `vorlagen/lernapp-sicherung/` (GitHub Action + `sichern.mjs`). Supabase-Funktion `lernapp_sicherung(t)` gibt die Daten nur mit dem Schlüssel heraus; gespeichert ist nur dessen SHA-256.
 - [x] Privates Repo `alexanderweng-prog/Sicherung-Workflow-App` angelegt, Sicherung eingespielt (22.12.2026).
-- [ ] Planungs-App → Einstellungen → Sicherung → Schlüssel erstellen, auf GitHub als Secret `LERNAPP_SICHERUNG` eintragen (Alex).
-- [ ] Einmal von Hand starten (Actions → Sicherung → Run workflow) und prüfen.
+- [x] Schlüssel erstellt und als Secret eingetragen (22.12.2026).
+- [x] Erster Lauf 22.12.2026 erfolgreich (noch 0 Datensätze, weil noch keine Klasse angelegt ist). Mit echten Daten nochmals prüfen.
 - Offen: Wie lange Abgaben und Antworten aufbewahren (Datenschutz mit der Schule klären). Wiederherstellen: von Hand mit Claude.
 - Unklar: Ob der nächtliche Abruf Supabase vor dem Pausieren bewahrt.
 
