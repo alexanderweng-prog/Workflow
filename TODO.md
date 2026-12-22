@@ -27,6 +27,30 @@ Lektion → «2 Material» → «Lern-App für diese Lektion»: Claude erstellt,
 - Bekannt: Neue Inhalte erscheinen beim nächsten Öffnen der Lern-App (oder nach einigen Sekunden auf der Startseite), nicht mitten in einer Übung.
 - Bekannt: Die «Repetition nach der Prüfung» wirkt nur auf Kapitel im GitHub-Archiv, nicht auf reine Supabase-Inhalte.
 
+### Idee (noch nicht bauen): Lektionsseite per QR-Code mit Phasen-Freigabe
+Wunsch Alex 22.12.2026. Erst planen, dann bauen.
+- Pro Lektion eine HTML-Seite mit allen Unterlagen (Präsentation, Arbeitsblätter, Lern-App-Inhalte, Zusatzaufgaben für Schnelle).
+- Die Planungs-App erzeugt einen QR-Code zur Seite und legt ihn in die PowerPoint (erste Folie).
+- Die Unterlagen sind nach Unterrichtsphasen gegliedert. Alex schaltet die nächste Phase per Knopf für alle frei (z. B. Präsentation → Arbeitsblatt → Ergänzungen → nächste Phase).
+- Gesperrte Inhalte erst nach der Freigabe vom Server liefern, nicht nur ausblenden (sonst sind sie im Quelltext sichtbar).
+- Offene Fragen:
+  - Wo drückt Alex den Knopf (Planungs-App auf dem iPhone, eigene Lehrer-Seite)?
+  - Wie schnell müssen die Geräte reagieren (alle paar Sekunden abfragen oder Live-Verbindung)?
+  - Sieht Alex, wer fertig ist (nur anonym als Anzahl)?
+  - Wie ist das WLAN im Schulzimmer?
+- Baut auf dem Vorhandenen auf: Klassencode, Supabase, Freigaben aus der Planungs-App, digitale Arbeitsblätter.
+
+### Frage (offen): Supabase oder eigener Server
+- Supabase pausiert Gratis-Projekte nach rund einer Woche ohne Nutzung; in den Ferien ist das sicher der Fall. Ein pausiertes Projekt muss von Hand wieder gestartet werden.
+- Möglichkeiten:
+  1. Supabase-Bezahlplan (pausiert nicht).
+  2. Regelmässiger automatischer Aufruf, damit das Projekt aktiv bleibt (Graubereich, Wirkung unsicher).
+  3. Eigener Server: Datenschutz in der Schweiz besser kontrollierbar. Aber Wartung, Updates, Sicherungen und HTTPS liegen bei Alex.
+- Klären vor einem Umzug:
+  - Was für ein Server ist es (Webhosting oder eigener Rechner/VPS)?
+  - Kann das Planungs-App-Artifact einen eigenen Server überhaupt erreichen? Heute läuft das über den Supabase-Connector. Ungeprüft.
+  - Was verlangen Schule und Gemeinde beim Datenschutz?
+
 ### Mit echten Daten testen
 - Ferienplan der Schulgemeinde hochladen (PDF lesen in claude.ai ungeprüft; sonst Foto/Text).
 - Jahresplanung für eine Klasse vorschlagen, anpassen, übernehmen.
