@@ -45,18 +45,37 @@ Alles (Klassen, Kapitel, Inhalte, Arbeitsblätter mit Lösungen, Abgaben, Antwor
 - Offen: Wie lange Abgaben und Antworten aufbewahren (Datenschutz mit der Schule klären). Wiederherstellen: von Hand mit Claude.
 - Unklar: Ob der nächtliche Abruf Supabase vor dem Pausieren bewahrt.
 
-### Idee (noch nicht bauen): Lektionsseite per QR-Code mit Phasen-Freigabe
-Wunsch Alex 22.12.2026. Erst planen, dann bauen.
-- Pro Lektion eine HTML-Seite mit allen Unterlagen (Präsentation, Arbeitsblätter, Lern-App-Inhalte, Zusatzaufgaben für Schnelle).
-- Die Planungs-App erzeugt einen QR-Code zur Seite und legt ihn in die PowerPoint (erste Folie).
-- Die Unterlagen sind nach Unterrichtsphasen gegliedert. Alex schaltet die nächste Phase per Knopf für alle frei (z. B. Präsentation → Arbeitsblatt → Ergänzungen → nächste Phase).
-- Gesperrte Inhalte erst nach der Freigabe vom Server liefern, nicht nur ausblenden (sonst sind sie im Quelltext sichtbar).
+### Design der Unterlagen und HTML (gebaut 22.12.2026)
+Word, PowerPoint, PDF und HTML folgen dem Halingen-Design (`planungs-app/design.js`): Farbe und Titelschrift pro Thema, Logo, Mindestschrift. HTML gibt es für alle Unterlagen.
+- [ ] Alex: in echtem Word und PowerPoint ansehen (geprüft nur mit LibreOffice).
+- [ ] Stil-Pool (Retro, Schulheft-Kritzel, Comic, Blaupause) ist noch nicht eingebaut. Laut Vorgabe zuerst Probe-Blätter, die Alex abnimmt.
+- Bekannt: Das PDF nutzt Ersatzschriften (Times/Helvetica) und schreibt H₂O als H2O.
+- Bekannt: Die App liest die Design-Skills nicht selbst; geänderte Vorgaben muss Claude in `design.js` nachführen.
+
+### Idee (noch nicht bauen): Unterrichtsbereich mit laufender Freigabe (QR-Code)
+Wunsch Alex 22.12.2026, am selben Tag präzisiert. Erst planen, dann bauen.
+
+Ablauf im Unterricht:
+1. Die Lernenden scannen den QR-Code (oder öffnen den Link) und sind in der Unterrichtslektion.
+2. Alex öffnet in der Planungs-App einen eigenen Bereich «Unterricht» zur Lektion. Dort steht alles Material mit einem Schalter: freigegeben oder gesperrt.
+3. Alex gibt die Sachen nach und nach frei; die Seite der Lernenden aktualisiert sich.
+
+Freigeben lassen sich einzeln: Präsentation, Arbeitsblätter, Informationsblätter, Arbeitsaufträge, Aufgaben, Lern-App-Inhalte, Zusatzaufgaben für Schnelle, Hausaufgaben (falls es welche gibt).
+- Die Unterlagen erscheinen als HTML (Export für alle Unterlagen vorhanden seit 22.12.2026).
+- Material nach Unterrichtsphasen gliedern; zusätzlich ein Knopf für die ganze nächste Phase.
+- Die Planungs-App erzeugt den QR-Code und legt ihn in die erste Folie.
+- Gesperrte Inhalte erst nach der Freigabe vom Server liefern, nicht nur ausblenden (sonst sind sie im Quelltext sichtbar). Lösungen und Unterlagen nur für die Lehrperson nie anbieten, ausser Alex gibt eine Lösung ausdrücklich frei.
+- «Einloggen» = Link/QR-Code ohne Konto und ohne Namen (passt zum Entscheid: nur anonym).
 - Offene Fragen:
-  - Wo drückt Alex den Knopf (Planungs-App auf dem iPhone, eigene Lehrer-Seite)?
+  - Ein QR-Code pro Lektion oder ein fester pro Klasse, der immer die aktuelle Lektion zeigt?
+  - Bleibt das Freigegebene nach der Lektion sichtbar (Hausaufgaben, Nachholen), und wie lange?
+  - Lässt sich eine Freigabe zurücknehmen?
+  - Eigene Seite oder Teil der Lern-App?
+  - Schaltet Alex am iPhone oder am Computer? Die Supabase-Verbindung am iPhone ist noch ungetestet.
   - Wie schnell müssen die Geräte reagieren (alle paar Sekunden abfragen oder Live-Verbindung)?
-  - Sieht Alex, wer fertig ist (nur anonym als Anzahl)?
+  - Sieht Alex, wie viele fertig sind (nur anonym als Anzahl)?
   - Wie ist das WLAN im Schulzimmer?
-- Baut auf dem Vorhandenen auf: Klassencode, Supabase, Freigaben aus der Planungs-App, digitale Arbeitsblätter.
+- Baut auf dem Vorhandenen auf: Klassencode, Supabase, Freigaben aus der Planungs-App, digitale Arbeitsblätter, HTML-Export.
 
 ### Frage (offen): Supabase oder eigener Server
 - Supabase pausiert Gratis-Projekte nach rund einer Woche ohne Nutzung; in den Ferien ist das sicher der Fall. Ein pausiertes Projekt muss von Hand wieder gestartet werden.

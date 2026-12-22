@@ -450,6 +450,7 @@ function lektionMaterial(id) {
     <label class="btn" style="margin:0;color:inherit">Eigene Datei hinzufügen<input type="file" data-a="mat-datei" multiple hidden></label></div>
     <p class="mut klein-t">Eigene Dateien (Word, PowerPoint, PDF …) werden beim Veröffentlichen in OneDrive hochgeladen. Bis dahin bleiben sie nur in diesem Fenster.</p>
   </div>
+  ${window.__D ? window.__D.karte(id) : ""}
   ${ms.length ? ms.map(m => materialKarte(m)).join("") : `<p class="mut">Noch kein Material.</p>`}
   ${eigeneDateien(id).length ? `<h3>Eigene Dateien (noch nicht hochgeladen)</h3><ul>${eigeneDateien(id).map(f => `<li>${esc(f.name)} (${Math.round(f.size / 1024)} KB)</li>`).join("")}</ul>` : ""}`;
 }
@@ -461,7 +462,7 @@ function materialKarte(m) {
   const i = m.inhalt || {};
   return `<article class="karte" style="margin-bottom:14px">
     <div class="reihe zwischen"><div><span class="chip ${NUR_LP.has(m.art) ? "besprochen" : ""}">${esc(MATERIALARTEN[m.art] || m.art || "Datei")}</span> <strong>${esc(m.titel)}</strong>${NUR_LP.has(m.art) ? ` <span class="mut klein-t">nur für dich</span>` : ""}${m.onedriveUrl && /^https:\/\//.test(m.onedriveUrl) ? ` · <a href="${esc(m.onedriveUrl)}" class="klein-t">in OneDrive</a>` : ""}</div>
-    <div class="reihe">${praes ? `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="pptx">PowerPoint</button><button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="html">HTML</button>` : `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="docx">Word</button>`}
+    <div class="reihe">${praes ? `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="pptx">PowerPoint</button><button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="html">HTML</button>` : `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="docx">Word</button><button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="html">HTML</button>`}
       <button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="pdf">PDF</button>
       <button class="klein" data-a="mat-zeigen" data-id="${esc(m.id)}">${ui.offen === m.id ? "Zuklappen" : "Ansehen"}</button>
       ${m.inhalt ? `<button class="klein" data-a="mat-edit" data-id="${esc(m.id)}">Bearbeiten</button>` : ""}
@@ -475,7 +476,7 @@ function materialKarte(m) {
   </article>`;
 }
 const fmtZeit = (t) => t ? new Date(t).toLocaleString("de-CH", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
-const ABSCHNITT_TYPEN = { text: "Text", liste: "Liste", merke: "Merke", tabelle: "Tabelle", aufgabe: "Aufgabe" };
+const ABSCHNITT_TYPEN = { text: "Text", liste: "Liste", merke: "Merke", tabelle: "Tabelle", formel: "Formel", aufgabe: "Aufgabe" };
 // Editor: arbeitet auf ui.entwurf (Kopie des Inhalts), gespeichert wird erst mit «Speichern»
 function editor(m) {
   const d = ui.entwurf || {}, praes = m.art === "praesentation";
@@ -483,7 +484,9 @@ function editor(m) {
   const knopf = (i, n) => `<div class="reihe" style="gap:4px"><button class="klein ghost" data-a="ed-hoch" data-v="${i}" ${i ? "" : "disabled"} aria-label="nach oben">↑</button><button class="klein ghost" data-a="ed-weg" data-v="${i}" aria-label="entfernen">✕</button></div>`;
   const teile = praes
     ? (d.folien || []).map((s, i) => `<fieldset class="ed-teil"><div class="reihe zwischen"><strong>Folie ${i + 1}</strong>${knopf(i)}</div>
-        ${f(`folien.${i}.titel`, s.titel, "einzeilig", "Titel")}${f(`folien.${i}.punkte`, (s.punkte || []).join("\n"), "zeilen", "Punkte (eine Zeile pro Punkt)", 4)}${f(`folien.${i}.notiz`, s.notiz, "text", "Sprechernotiz")}</fieldset>`).join("")
+        ${f(`folien.${i}.titel`, s.titel, "einzeilig", "Titel")}
+        <div class="reihe"><div class="feld"><label for="ed-lay-${i}">Aufbau</label><select id="ed-lay-${i}" data-ed="folien.${i}.layout" style="width:auto">${[["liste", "Aufzählung"], ["zahl", "Grosse Zahl"], ["ablauf", "Ablauf mit Pfeilen (2–5 Punkte)"]].map(([v, n]) => `<option value="${v}" ${(s.layout || "liste") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>${f(`folien.${i}.zahl`, s.zahl, "einzeilig", "Grosse Zahl oder Kernbegriff (nur für «Grosse Zahl»)")}</div>
+        ${f(`folien.${i}.punkte`, (s.punkte || []).join("\n"), "zeilen", "Punkte (eine Zeile pro Punkt)", 4)}${f(`folien.${i}.notiz`, s.notiz, "text", "Sprechernotiz")}</fieldset>`).join("")
     : (d.abschnitte || []).map((x, i) => `<fieldset class="ed-teil"><div class="reihe zwischen"><strong>${esc(ABSCHNITT_TYPEN[x.typ] || "Text")}</strong>${knopf(i)}</div>
         ${x.typ !== "merke" && x.typ !== "aufgabe" ? f(`abschnitte.${i}.ueberschrift`, x.ueberschrift, "einzeilig", "Überschrift") : ""}
         ${x.typ === "liste" ? f(`abschnitte.${i}.punkte`, (x.punkte || []).join("\n"), "zeilen", "Punkte (eine Zeile pro Punkt)", 5)
@@ -510,7 +513,7 @@ function dokVorschau(d) {
   }).join("")}</div>`;
 }
 function folienVorschau(d) {
-  return `<div class="raster">${[{ titel: d.titel, punkte: d.untertitel ? [d.untertitel] : [] }, ...(d.folien || [])].map((f, i) => `<div class="folie"><span class="mut klein-t">${i + 1}</span><h4>${esc(f.titel)}</h4><ul class="klein-t">${(f.punkte || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+  return `<div class="raster">${[{ titel: d.titel, punkte: d.untertitel ? [d.untertitel] : [] }, ...(d.folien || [])].map((f, i) => `<div class="folie"><span class="mut klein-t">${i + 1}</span><h4>${esc(f.titel)}</h4>${f.layout === "zahl" && f.zahl ? `<p style="font-size:28px;font-weight:700;margin:0">${esc(f.zahl)}</p>` : ""}<ul class="klein-t">${(f.punkte || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`).join("")}</div>`;
 }
 
 function lektionNach(id) {
@@ -577,7 +580,7 @@ function lektionPubl(id) {
     ${ms.length || eig.length ? `<fieldset style="border:0;padding:0">
       <legend class="klein-t mut">Was soll für die Klasse in OneDrive?</legend>
       ${ms.map(m => `<div class="reihe" style="margin:6px 0"><label class="reihe" style="color:inherit;margin:0;flex:1"><input type="checkbox" style="width:auto" data-pub="${esc(m.id)}" ${m.art !== "loesung" ? "checked" : ""}> ${esc(MATERIALARTEN[m.art] || m.art)}: ${esc(m.titel)}</label>
-        <select data-pubfmt="${esc(m.id)}" style="width:auto" aria-label="Format">${m.art === "praesentation" ? `<option value="pdf">PDF</option><option value="pptx">PowerPoint</option><option value="html">HTML (Browser)</option>` : `<option value="pdf">PDF</option><option value="docx">Word</option>`}</select>
+        <select data-pubfmt="${esc(m.id)}" style="width:auto" aria-label="Format">${m.art === "praesentation" ? `<option value="pdf">PDF</option><option value="pptx">PowerPoint</option><option value="html">HTML (Browser)</option>` : `<option value="pdf">PDF</option><option value="docx">Word</option><option value="html">HTML (Browser)</option>`}</select>
         ${m.onedriveUrl ? `<span class="chip gehalten">hochgeladen</span>` : ""}</div>`).join("")}
       ${eig.map((f, i) => `<label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" data-pubeigen="${i}" checked> ${esc(f.name)}</label>`).join("")}
       <label class="reihe" style="color:inherit;margin:10px 0"><input type="checkbox" style="width:auto" id="pub-ersetzen"> Vorhandene Dateien mit gleichem Namen ersetzen</label>

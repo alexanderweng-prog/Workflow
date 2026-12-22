@@ -24,7 +24,8 @@ Entwurf Alex zeigen und bereinigen, bevor Material entsteht.
 Nur was der Ablauf braucht. Formate:
 - Arbeitsblatt / Dossier / Lösung: .docx (Skill `anthropic-skills:docx`), auf Wunsch zusätzlich PDF (Skill `anthropic-skills:pdf`).
 - Präsentation: .pptx (Skill `anthropic-skills:pptx`); für Schüler/innen zusätzlich als PDF.
-- Gestaltung: Skill `halingen-unterricht-design`, wenn vorhanden.
+- Gestaltung: immer Skills `halingen-unterricht-design` und `halingen-design-variation` laden und einhalten (Farbe und Schriftpaar pro Thema, Logo). Fehlen sie, Alex das sagen.
+- Jede Unterlage auf Wunsch auch als HTML (eine Datei).
 - Dateinamen: `<JJJJ-MM-TT> <Thema> <Art>.<ext>`. Ablage: `faecher/<fach>-<klasse>/material/<kapitel-id>/`.
 - Inhalte fachlich prüfen. Unsichere Fakten markieren und Alex sagen.
 Material­tabelle in der Lektionsdatei ausfüllen (für wen, wird veröffentlicht ja/nein/nach der Lektion).

@@ -5,7 +5,7 @@ const P = window.__P;
 const { S, ui, aktionen, speichern, liste, render, esc, $, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, einst, methodenKatalog, fehlerText, eigene, eigeneDateien, MATERIALARTEN, NUR_LP, BEREICHE } = P;
 
 // ---------- KI ----------
-const REGELN = `Regeln: Schreibe Schweizer Hochdeutsch (nie ß, immer ss; Anführungszeichen «»). Zielgruppe: Sekundarstufe I im Kanton Thurgau, Lehrplan 21. Keine Namen oder Personendaten von Schülerinnen und Schülern. Kurze, klare Sätze, keine Floskeln. Wenn du etwas nicht sicher weisst (z. B. einen LP21-Code), schreibe «prüfen» statt zu raten.`;
+const REGELN = `Regeln: Schreibe Schweizer Hochdeutsch (nie ß, immer ss; Anführungszeichen «»). In Unterlagen für die Klasse Du-Form, Aufträge als klare Imperative (Beschreibe, Erkläre, Ordne zu). Keine Emojis. Zielgruppe: Sekundarstufe I im Kanton Thurgau, Lehrplan 21. Keine Namen oder Personendaten von Schülerinnen und Schülern. Kurze, klare Sätze, keine Floskeln. Wenn du etwas nicht sicher weisst (z. B. einen LP21-Code), schreibe «prüfen» statt zu raten.`;
 
 function jsonAus(text) {
   const t = String(text || "").replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
@@ -103,15 +103,16 @@ const SCHEMA_DOK = `{"titel":"...","untertitel":"...","abschnitte":[
  {"typ":"text","ueberschrift":"...","text":"..."},
  {"typ":"liste","ueberschrift":"...","punkte":["..."]},
  {"typ":"merke","text":"..."},
+ {"typ":"formel","text":"nur wenn das Thema eine Formel oder Gleichung braucht"},
  {"typ":"tabelle","kopf":["..."],"zeilen":[["..."]]},
  {"typ":"aufgabe","text":"Auftrag","optionen":["nur bei Ankreuzaufgaben"],"linien":3,"punkte":2,"loesung":"nur bei Lösungen"}]}`;
-const SCHEMA_PRAES = `{"titel":"...","untertitel":"...","folien":[{"titel":"...","punkte":["kurz, höchstens 5 pro Folie"],"notiz":"Sprechernotiz für die Lehrperson"}]}`;
+const SCHEMA_PRAES = `{"titel":"...","untertitel":"...","folien":[{"titel":"...","punkte":["kurz, höchstens 5 pro Folie"],"notiz":"Sprechernotiz für die Lehrperson"},{"titel":"...","layout":"zahl","zahl":"100 °C","punkte":["was die Zahl bedeutet"]},{"titel":"...","layout":"ablauf","punkte":["Schritt 1","Schritt 2","Schritt 3"]}]}`;
 function materialKontext(l) {
   const k = S.klassen[l.klasseId], t = themaVon(l);
   return `${klasseText(k)}\nLektion: ${l.titel || ""} (${fmtLang(l.datum)}). Thema: ${t?.titel || ""}.\nLernziele:\n${l.ziele || l.ziel || ""}\nAblauf:\n${phasenText(l)}`;
 }
 function materialAuftrag(art, l) {
-  if (art === "praesentation") return "5 bis 10 Folien, wenig Text pro Folie, Sprechernotizen für die Lehrperson.";
+  if (art === "praesentation") return `5 bis 10 Folien, wenig Text pro Folie, Sprechernotizen für die Lehrperson. Mindestens zwei Folien haben einen anderen Aufbau als eine Aufzählung: "layout":"zahl" (eine grosse, fachlich sichere Zahl oder ein Kernbegriff im Feld "zahl", höchstens 8 Zeichen, dazu 1–3 kurze Punkte) oder "layout":"ablauf" (3–5 Kästchen mit Pfeilen für Schritte, Ursache und Wirkung oder Zeitfolge, pro Kästchen höchstens 8 Wörter).`;
   if (art === "dossier") return "Ein Dossier mit mehreren Teilen: Theorie, Beispiele, Aufgaben, Merksätze. 3 bis 6 Seiten.";
   if (art === "postenblatt") return "Pro Posten ein Abschnitt (Überschrift «Posten 1: …») mit klarem Auftrag und Material.";
   if (art === "merkblatt") return "Eine Seite: das Wichtigste zum Nachschlagen, mit Merksätzen.";
@@ -364,150 +365,9 @@ function dateiname(m, fmtX) {
   const l = S.lektionen[m.lektionId];
   return `${l?.datum || heute()} ${String(m.titel || "Material").replace(/[\\/:*?"<>|]+/g, "-").slice(0, 80)}.${fmtX}`;
 }
-function kopf(m) { const l = S.lektionen[m.lektionId] || {}, k = S.klassen[m.klasseId] || {}; return `${klassenName(k)} · ${themaVon(l)?.titel || ""} · ${fmt(l.datum, false)}${l.datum ? l.datum.slice(0, 4) : ""}`; }
-
-async function alsDocx(m) {
-  const d = await lade("lib/docx.js", "docx");
-  const { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, BorderStyle, Header, AlignmentType, ShadingType } = d;
-  const i = m.inhalt || {}; const kinder = [];
-  const lp = NUR_LP.has(m.art), quer = m.art === "praeparation";
-  if (!lp) kinder.push(new Paragraph({ children: [new TextRun({ text: "Name: ______________________    Datum: ____________", size: 20 })], spacing: { after: 240 } }));
-  kinder.push(new Paragraph({ text: sauber(i.titel || m.titel), heading: HeadingLevel.TITLE }));
-  if (i.untertitel) kinder.push(new Paragraph({ children: [new TextRun({ text: sauber(i.untertitel), italics: true, color: "555555" })], spacing: { after: 200 } }));
-  let n = 0;
-  const linie = () => new Paragraph({ text: "", border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "999999", space: 1 } }, spacing: { before: 280 } });
-  for (const a of i.abschnitte || []) {
-    if (a.ueberschrift && a.typ !== "aufgabe") kinder.push(new Paragraph({ text: sauber(a.ueberschrift), heading: HeadingLevel.HEADING_2, spacing: { before: 240 } }));
-    if (a.typ === "merke") kinder.push(new Paragraph({ children: [new TextRun({ text: "Merke: ", bold: true }), new TextRun(sauber(a.text))], border: ["top", "bottom", "left", "right"].reduce((o, s) => (o[s] = { style: BorderStyle.SINGLE, size: 12, color: "111111", space: 6 }, o), {}), shading: { type: ShadingType.CLEAR, color: "auto", fill: "FFF7B3" }, spacing: { before: 200, after: 200 } }));
-    else if (a.typ === "liste") for (const p of a.punkte || []) kinder.push(new Paragraph({ text: sauber(p), bullet: { level: 0 } }));
-    else if (a.typ === "tabelle") kinder.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length).map((z, zi) => new TableRow({ children: z.map(c => new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: sauber(c), bold: zi === 0 && !!(a.kopf || []).length, size: quer ? 18 : 22 })] })], shading: zi === 0 && (a.kopf || []).length ? { type: ShadingType.CLEAR, color: "auto", fill: "E6E6E2" } : undefined })) })) }));
-    else if (a.typ === "aufgabe") {
-      n++;
-      kinder.push(new Paragraph({ children: [new TextRun({ text: `Aufgabe ${n}${a.punkte ? ` (${a.punkte} P.)` : ""}: `, bold: true }), new TextRun(sauber(a.text))], spacing: { before: 280, after: 80 } }));
-      for (const o of a.optionen || []) kinder.push(new Paragraph({ text: "☐  " + sauber(o), indent: { left: 360 } }));
-      if (a.loesung) kinder.push(new Paragraph({ children: [new TextRun({ text: "Lösung: ", bold: true, color: "1D6B3A" }), new TextRun({ text: sauber(a.loesung), color: "1D6B3A" })], indent: { left: 360 } }));
-      for (let j = 0; j < Math.min(+a.linien || 0, 12); j++) kinder.push(linie());
-    } else if (a.text) kinder.push(new Paragraph({ text: sauber(a.text), spacing: { after: 120 } }));
-  }
-  const doc = new Document({
-    styles: { default: { document: { run: { font: "Arial", size: 22 } } } },
-    sections: [{ properties: quer ? { page: { size: { orientation: d.PageOrientation.LANDSCAPE, width: 11906, height: 16838 }, margin: { top: 850, bottom: 850, left: 850, right: 850 } } } : {}, headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: kopf(m), size: 16, color: "777777" })] })] }) }, children: kinder }]
-  });
-  return Packer.toBlob(doc);
-}
-async function alsPptx(m) {
-  const PG = await lade("lib/pptxgen.js", "PptxGenJS");
-  const p = new PG(); p.layout = "LAYOUT_WIDE"; const i = m.inhalt || {};
-  const t = p.addSlide(); t.background = { color: "FFFFFF" };
-  t.addShape(p.ShapeType.rect, { x: 0, y: 0, w: 0.35, h: 7.5, fill: { color: "FFE600" } });
-  t.addText(sauber(i.titel || m.titel), { x: 0.9, y: 2.3, w: 11.5, h: 1.4, fontFace: "Arial", fontSize: 40, bold: true, color: "111111" });
-  if (i.untertitel) t.addText(sauber(i.untertitel), { x: 0.9, y: 3.7, w: 11.5, h: 0.8, fontFace: "Arial", fontSize: 22, color: "555555" });
-  t.addText(kopf(m), { x: 0.9, y: 6.5, w: 11.5, h: 0.4, fontFace: "Arial", fontSize: 12, color: "777777" });
-  for (const f of i.folien || []) {
-    const s = p.addSlide(); s.background = { color: "FFFFFF" };
-    s.addShape(p.ShapeType.rect, { x: 0.6, y: 1.25, w: 1.2, h: 0.08, fill: { color: "FFE600" } });
-    s.addText(sauber(f.titel), { x: 0.6, y: 0.4, w: 12, h: 0.8, fontFace: "Arial", fontSize: 30, bold: true, color: "111111" });
-    if ((f.punkte || []).length) s.addText(f.punkte.map(x => ({ text: sauber(x), options: { bullet: true, breakLine: true } })), { x: 0.6, y: 1.6, w: 12, h: 5.2, fontFace: "Arial", fontSize: 24, color: "111111", valign: "top", paraSpaceAfter: 10 });
-    if (f.notiz) s.addNotes(sauber(f.notiz));
-  }
-  return p.write({ outputType: "blob" });
-}
-const pdfText = (s) => sauber(s).replace(/[→⇒]/g, "->").replace(/[←]/g, "<-").replace(/[✓✔]/g, "v").replace(/[☐□]/g, "[ ]").replace(/[“”„]/g, '"').replace(/[‘’‚]/g, "'").replace(/[^\x00-\xFF–—•€«»…]/g, "");
-async function alsPdf(m) {
-  const J = await lade("lib/jspdf.js", "jspdf");
-  const praes = m.art === "praesentation", i = m.inhalt || {};
-  const doc = new J.jsPDF({ orientation: praes || m.art === "praeparation" ? "landscape" : "portrait", unit: "mm", format: "a4" });
-  const B = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), R = 18;
-  let y = R;
-  const platz = (h) => { if (y + h > H - R) { doc.addPage(); y = R; } };
-  const absatz = (text, { size = 11, bold = false, einzug = 0, abstand = 2 } = {}) => {
-    doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size);
-    for (const z of doc.splitTextToSize(pdfText(text), B - 2 * R - einzug)) { platz(size * 0.45); doc.text(z, R + einzug, y); y += size * 0.45; }
-    y += abstand;
-  };
-  // Tabelle mit Rahmen; Zeilen brechen um, eine Zeile wird nicht über zwei Seiten geteilt
-  const tabelle = (a) => {
-    const zeilen = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); if (!zeilen.length) return;
-    const n = Math.max(...zeilen.map(z => z.length)), breite = B - 2 * R, fs = n > 4 ? 8.5 : 10, lh = fs * 0.42;
-    const gew = Array.from({ length: n }, (_, c) => Math.min(60, Math.max(13, ...zeilen.map(z => pdfText(z[c] || "").length))));
-    const sum = gew.reduce((s, g) => s + g, 0), w = gew.map(g => breite * g / sum);
-    y += 1;
-    zeilen.forEach((z, zi) => {
-      const kopfZ = zi === 0 && (a.kopf || []).length;
-      doc.setFont("helvetica", kopfZ ? "bold" : "normal"); doc.setFontSize(fs);
-      const teile = w.map((cw, c) => doc.splitTextToSize(pdfText(z[c] || ""), cw - 3));
-      const h = Math.max(...teile.map(t => t.length)) * lh + 3;
-      platz(h);
-      let x = R;
-      teile.forEach((t, c) => { if (kopfZ) { doc.setFillColor(230, 230, 226); doc.rect(x, y, w[c], h, "F"); } doc.setDrawColor(150); doc.rect(x, y, w[c], h); doc.text(t, x + 1.5, y + lh + 0.8); x += w[c]; });
-      y += h;
-    });
-    y += 9;
-  };
-  if (praes) {
-    const folien = [{ titel: i.titel || m.titel, punkte: i.untertitel ? [i.untertitel] : [] }, ...(i.folien || [])];
-    folien.forEach((f, n) => { if (n) doc.addPage(); y = 30; doc.setFillColor(255, 230, 0); doc.rect(R, 22, 30, 2, "F"); absatz(f.titel, { size: n ? 24 : 32, bold: true, abstand: 8 }); for (const p of f.punkte || []) absatz("•  " + p, { size: 18, abstand: 4 }); doc.setFontSize(9); doc.setTextColor(120); doc.text(pdfText(kopf(m)), R, H - 8); doc.setTextColor(0); });
-    return doc.output("blob");
-  }
-  doc.setFontSize(8); doc.setTextColor(120); doc.text(pdfText(kopf(m)), B - R, 10, { align: "right" }); doc.setTextColor(0);
-  if (!NUR_LP.has(m.art)) absatz("Name: ______________________    Datum: ____________", { size: 10, abstand: 6 });
-  absatz(i.titel || m.titel, { size: 20, bold: true, abstand: 2 });
-  if (i.untertitel) absatz(i.untertitel, { size: 12, abstand: 4 });
-  let n = 0;
-  for (const a of i.abschnitte || []) {
-    if (a.ueberschrift && a.typ !== "aufgabe") { y += 2; absatz(a.ueberschrift, { size: 14, bold: true }); }
-    if (a.typ === "merke") { const z = doc.splitTextToSize(pdfText("Merke: " + a.text), B - 2 * R - 8); const h = z.length * 5 + 6; platz(h); doc.setFillColor(255, 247, 179); doc.setDrawColor(17); doc.rect(R, y - 4, B - 2 * R, h, "FD"); doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text(z, R + 4, y + 1); y += h + 2; }
-    else if (a.typ === "liste") for (const p of a.punkte || []) absatz("•  " + p, { einzug: 3, abstand: 1 });
-    else if (a.typ === "tabelle") tabelle(a);
-    else if (a.typ === "aufgabe") {
-      n++; y += 2; absatz(`Aufgabe ${n}${a.punkte ? ` (${a.punkte} P.)` : ""}: ${a.text}`, { bold: false });
-      for (const o of a.optionen || []) absatz("[ ]  " + o, { einzug: 4, abstand: 1 });
-      if (a.loesung) { doc.setTextColor(29, 107, 58); absatz("Lösung: " + a.loesung, { einzug: 4 }); doc.setTextColor(0); }
-      for (let j = 0; j < Math.min(+a.linien || 0, 12); j++) { platz(9); y += 7; doc.setDrawColor(160); doc.line(R, y, B - R, y); }
-      y += 3;
-    } else if (a.text) absatz(a.text);
-  }
-  return doc.output("blob");
-}
-// Präsentation als eine HTML-Datei: läuft offline in jedem Browser (Computer, Tablet, Handy), ohne Notizen der Lehrperson
-function alsHtml(m) {
-  const i = m.inhalt || {};
-  const e = (v) => sauber(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const folien = [`<section class="titel"><h1>${e(i.titel || m.titel)}</h1>${i.untertitel ? `<p class="unter">${e(i.untertitel)}</p>` : ""}<p class="kopf">${e(kopf(m))}</p></section>`,
-    ...(i.folien || []).map(f => `<section><h2>${e(f.titel)}</h2>${(f.punkte || []).length ? `<ul>${f.punkte.map(x => `<li>${e(x)}</li>`).join("")}</ul>` : ""}</section>`)];
-  const html = `<!DOCTYPE html>
-<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${e(i.titel || m.titel)}</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:#111;font-family:Arial,Helvetica,sans-serif;color:#111}
-main{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-section{display:none;background:#fff;width:min(100vw,177.78vh);height:min(56.25vw,100vh);padding:5% 6%;flex-direction:column;justify-content:flex-start;overflow:auto;font-size:min(2.6vw,4.6vh)}
-section.an{display:flex}
-section.titel{justify-content:center;border-left:2.2em solid #ffe600}
-h1{font-size:2.6em;margin:0 0 .4em;line-height:1.1}h2{font-size:1.9em;margin:0 0 .3em;line-height:1.15}
-h2::after{content:"";display:block;width:3.2em;height:.18em;background:#ffe600;margin-top:.35em}
-.unter{font-size:1.2em;color:#555;margin:0}.kopf{font-size:.6em;color:#777;margin-top:3em}
-ul{margin:.6em 0 0;padding-left:1.2em}li{margin:.45em 0;line-height:1.3}
-nav{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:999px;color:#fff;font-size:15px;opacity:.85}
-nav button{font:inherit;background:#ffe600;color:#111;border:0;border-radius:999px;min-width:44px;min-height:44px;padding:0 14px;cursor:pointer}
-nav button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-@media print{body{background:#fff}main{position:static;display:block}nav{display:none}section{display:flex;width:100%;height:auto;min-height:95vh;page-break-after:always;font-size:20pt}}
-</style></head><body>
-<main id="f" aria-live="polite">${folien.join("\n")}</main>
-<nav aria-label="Folien"><button id="z" aria-label="Vorherige Folie">←</button><span id="n"></span><button id="w" aria-label="Nächste Folie">→</button><button id="v" aria-label="Vollbild">⛶</button></nav>
-<script>
-(function(){var s=document.querySelectorAll("section"),i=0,m=location.hash.match(/^#(\\d+)$/);if(m)i=Math.min(s.length-1,Math.max(0,m[1]-1));
-function zeige(n){i=Math.max(0,Math.min(s.length-1,n));s.forEach(function(x,k){x.classList.toggle("an",k===i)});document.getElementById("n").textContent=(i+1)+" / "+s.length;history.replaceState(null,"","#"+(i+1))}
-document.getElementById("z").onclick=function(){zeige(i-1)};document.getElementById("w").onclick=function(){zeige(i+1)};
-document.getElementById("v").onclick=function(){var d=document;if(d.fullscreenElement)d.exitFullscreen();else if(d.documentElement.requestFullscreen)d.documentElement.requestFullscreen()};
-document.addEventListener("keydown",function(e){if(["ArrowRight","PageDown"," ","Enter"].indexOf(e.key)>=0&&e.target.tagName!=="BUTTON"){e.preventDefault();zeige(i+1)}else if(["ArrowLeft","PageUp","Backspace"].indexOf(e.key)>=0){e.preventDefault();zeige(i-1)}else if(e.key==="Home")zeige(0);else if(e.key==="End")zeige(s.length-1)});
-var x0=null;document.addEventListener("touchstart",function(e){x0=e.touches[0].clientX},{passive:true});document.addEventListener("touchend",function(e){if(x0===null)return;var d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50)zeige(i+(d<0?1:-1));x0=null});
-zeige(i)})();
-</script></body></html>`;
-  return new Blob([html], { type: "text/html" });
-}
-async function datei(m, f) { if (f === "docx") return alsDocx(m); if (f === "pptx") return alsPptx(m); if (f === "html") return alsHtml(m); return alsPdf(m); }
-window.__K = { datei, dateiname, erstelleMaterial, jsonAus, REGELN, erfahrungenText, klasseText, frage, beschaeftigt, phasenText, pruefeFrage };
+// Word, PowerPoint, PDF und HTML entstehen in design.js (Halingen-Design)
+async function datei(m, f) { return (window.__K.exporte[f] || window.__K.exporte.pdf)(m); }
+window.__K = { lade, sauber, datei, dateiname, erstelleMaterial, jsonAus, REGELN, erfahrungenText, klasseText, frage, beschaeftigt, phasenText, pruefeFrage };
 
 // ---------- OneDrive ----------
 const SERVER = "Microsoft 365";

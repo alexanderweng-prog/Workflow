@@ -4,6 +4,8 @@ Unterrichts-Workflow von Alex: Jahresplanung → Lektion planen mit Material →
 Einstieg: Skill `workflow` (Übersicht), Phasen in `workflow-jahresplanung`, `workflow-lektion`, `workflow-feedback`, `workflow-pruefung`.
 
 - Schweizer Hochdeutsch (kein ß), keine Floskeln, Kritik offen, Unwissen zugeben.
+- Design: Alle Unterlagen folgen immer den aktuellen Designvorgaben von Alex: Skills `halingen-unterricht-design` und `halingen-design-variation` (bei Widerspruch gilt die Variation). Vor jedem Erstellen die Skills neu lesen, nicht aus dem Gedächtnis arbeiten. In der Planungs-App stehen die Vorgaben in `planungs-app/design.js`; weicht sie von den Skills ab, Alex darauf hinweisen und nachführen.
+- Das Schullogo (`planungs-app/logo.js`) liegt nur im privaten Artifact, nie in diesem öffentlichen Repo.
 - Lern-App-Kapitel = Themen, nie Termine.
 - Nichts für Schüler/innen Sichtbares ohne ausdrückliches Ja von Alex veröffentlichen.
 - Keine Schülernamen oder Personendaten speichern.
