@@ -27,6 +27,17 @@ Lektion → «2 Material» → «Lern-App für diese Lektion»: Claude erstellt,
 - Bekannt: Neue Inhalte erscheinen beim nächsten Öffnen der Lern-App (oder nach einigen Sekunden auf der Startseite), nicht mitten in einer Übung.
 - Bekannt: Die «Repetition nach der Prüfung» wirkt nur auf Kapitel im GitHub-Archiv, nicht auf reine Supabase-Inhalte.
 
+### Geplant (noch nicht bauen): Lern-App nur noch über Supabase
+Entscheid Alex 22.12.2026: Variante 1. Alles wird in der Planungs-App freigegeben, kein `/workflow-app-sync` mehr nötig.
+- Das GitHub-Archiv als Veröffentlichungsweg fällt weg. `inhalt/thema.js` enthält nur noch das leere Gerüst.
+- Sichtbarkeit: nur mit Klassenlink (Entscheid: Lösung 2). Jede Klasse sieht nur ihre eigenen Inhalte. Ohne Link zeigt die App das leere Gerüst; ein Hinweis «Öffne den Link deiner Klasse» wäre sinnvoll.
+- Pro Kapitel in der Planungs-App einstellbar: «aktuell» oder «Repetition». «Prüfung geschrieben → Themen in Repetition» setzt das direkt in Supabase statt über ein Paket.
+- Wegfallen bzw. umbauen: Knopf «Fürs GitHub-Archiv freigeben», Ansicht «Lern-Apps» (Pakete), Typ `archivieren`, Skill `workflow-app-sync`, Hinweise im Handbuch.
+- Offen:
+  - Nächtliche Sicherungskopie der Inhalte nach GitHub (nur Sicherung, nicht zum Veröffentlichen): ja oder nein?
+  - Wie gross darf eine Klasse an Inhalten werden (heute max. 200 Lektionen pro Abfrage)?
+- Bekannt: Pausiert Supabase, bekommen neue Geräte nichts; Geräte, die die App schon geöffnet haben, behalten den letzten Stand.
+
 ### Idee (noch nicht bauen): Lektionsseite per QR-Code mit Phasen-Freigabe
 Wunsch Alex 22.12.2026. Erst planen, dann bauen.
 - Pro Lektion eine HTML-Seite mit allen Unterlagen (Präsentation, Arbeitsblätter, Lern-App-Inhalte, Zusatzaufgaben für Schnelle).
