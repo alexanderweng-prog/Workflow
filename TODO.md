@@ -48,10 +48,11 @@ Wunsch Alex 22.12.2026. Erst planen, dann bauen.
   3. Eigener Server: Datenschutz in der Schweiz besser kontrollierbar. Aber Wartung, Updates, Sicherungen und HTTPS liegen bei Alex.
 - Klären vor einem Umzug:
   - Server: eigener Rechner, auf dem Programme laufen können (Antwort Alex 22.12.2026). Noch offen:
-    - Läuft er rund um die Uhr?
-    - Wo steht er (zu Hause oder gemietet)?
-    - Ist er vom Internet erreichbar (feste Adresse, Portfreigabe oder Tunnel)?
-    - Betriebssystem, Arbeitsspeicher, Docker vorhanden?
+    - Bekannt: steht zu Hause, macOS, Docker vorhanden, 16 GB Arbeitsspeicher.
+    - Offen: Läuft er rund um die Uhr (kein Ruhezustand, Neustart nach Stromausfall)? Erreichbarkeit per Tunnel? Sicherung der Datenbank?
+  - Einschätzung 22.12.2026:
+    - Supabase selbst betreiben passt von der Leistung her. Die Lern-App müsste dann nur Adresse und Schlüssel wechseln.
+    - Haken: Der Supabase-Connector der Planungs-App spricht nur mit Supabase in der Cloud, nicht mit einem eigenen Server. Für die Planungs-App braucht es einen anderen Weg. Erst testen.
   - Varianten: Supabase selbst betreiben (Docker, mehrere Dienste, braucht mehr Arbeitsspeicher) oder ein schlankes eigenes Backend (ein Programm mit SQLite-Datenbank). Das zweite ist einfacher zu warten, heisst aber: die Lern-App und Planungs-App umbauen.
   - Kann das Planungs-App-Artifact einen eigenen Server überhaupt erreichen? Heute läuft das über den Supabase-Connector. Ungeprüft.
   - Was verlangen Schule und Gemeinde beim Datenschutz?
