@@ -48,8 +48,9 @@ Alles (Klassen, Kapitel, Inhalte, Arbeitsblätter mit Lösungen, Abgaben, Antwor
 ### Design der Unterlagen und HTML (gebaut 22.12.2026)
 Word, PowerPoint, PDF und HTML folgen dem Halingen-Design (`planungs-app/design.js`): Farbe und Titelschrift pro Thema, Logo, Mindestschrift. HTML gibt es für alle Unterlagen.
 - [ ] Alex: in echtem Word und PowerPoint ansehen (geprüft nur mit LibreOffice).
-- [ ] Stil-Pool (Retro, Schulheft-Kritzel, Comic, Blaupause) ist noch nicht eingebaut. Laut Vorgabe zuerst Probe-Blätter, die Alex abnimmt.
-- Bekannt: Das PDF nutzt Ersatzschriften (Times/Helvetica) und schreibt H₂O als H2O.
+- [x] Stil-Pool (Retro, Schulheft-Kritzel, Comic, Blaupause): Probe-Blätter abgenommen und eingebaut (`planungs-app/stile.js`, `schriften.js`). Automatisch pro Thema, umstellbar; Präparationen klassisch; Prüfungen und Dossiers mit lesbarer Textschrift.
+- Bekannt: Keine passenden Zeichnungen in den Stilen (Comic hat keine automatischen Bilder).
+- Bekannt: Das PDF nutzt Ersatzschriften (Times/Helvetica) und schreibt H₂O im klassischen Stil sowie im Fliesstext bei Comic und Kritzel als H2O.
 - Bekannt: Die App liest die Design-Skills nicht selbst; geänderte Vorgaben muss Claude in `design.js` nachführen.
 
 ### Idee (noch nicht bauen): Unterrichtsbereich mit laufender Freigabe (QR-Code)
