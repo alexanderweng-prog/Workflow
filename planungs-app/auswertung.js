@@ -103,6 +103,8 @@ aktionen["au-code"] = async () => {
   try {
     await sql(`insert into public.lernapp_klassen (code, bezeichnung) values (${lit(code, CODE_RE)}, '${bez}') returning code`);
     await speichern("klassen", kid, { ...k, lernCode: code });
+    // Themen, die schon in der Repetition sind, auch in der Lern-App so einstellen
+    if (window.__LI) { try { await window.__LI.alleBereiche(kid); } catch { /* beim nächsten Umschalten */ } }
     toast("Klassencode erstellt."); render();
   } catch (e) { toast(e.message, 6000); }
 };

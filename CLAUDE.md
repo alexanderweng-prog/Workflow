@@ -7,8 +7,9 @@ Einstieg: Skill `workflow` (Übersicht), Phasen in `workflow-jahresplanung`, `wo
 - Lern-App-Kapitel = Themen, nie Termine.
 - Nichts für Schüler/innen Sichtbares ohne ausdrückliches Ja von Alex veröffentlichen.
 - Keine Schülernamen oder Personendaten speichern.
-- Material und Lern-App-Inhalte ändern sich nur über die Planungs-App und diesen Workflow
-  (`werkzeuge/lektion.mjs`, `/workflow-app-sync`). Nie `inhalt/thema.js` oder Material von Hand oder auf anderem Weg ändern.
+- Material und Lern-App-Inhalte ändern sich nur über die Planungs-App: Die Lern-App holt Inhalte, Arbeitsblätter und
+  «aktuell/Repetition» über Supabase («NuT Gaming»), nur mit Klassenlink. `inhalt/thema.js` bleibt das leere Gerüst: nie Inhalte einfügen.
+- Sicherung: jede Nacht per GitHub Action in ein privates Repo (Vorlage `vorlagen/lernapp-sicherung/`). Nie Lösungen, Abgaben oder Antworten in ein öffentliches Repo.
   Verbunden ist nur das Lern-App-Gerüst (`config/apps.json` → `lernapp`); es hat keinen Editor, keinen KI-Import und kein «Material laden».
 - Die MuI-App (Klasse-Wartmann) und die Sporttheorie-App sind nicht verbunden: nie ändern.
 - Nach jeder Phase committen und pushen: das Repo ist das Gedächtnis.

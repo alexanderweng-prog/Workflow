@@ -19,8 +19,8 @@ https://claude.ai/artifact/Cuqo7FyJoG79q1PDTy5g4r – Quellcode in `planungs-app
 - Jahresplanung pro Klasse (Themen = Lern-App-Kapitel, Prüfungen), mit Claude erstellt und anpassbar.
 - Lektion: Ablauf mit Phasen, Zeit, Sozialform, Methode, Material; Material (Arbeitsblatt, Dossier, Präsentation, Lösung) als Word, PowerPoint, PDF.
 - Nachbesprechung als Gespräch (auch diktiert), Bewertung pro Phase, Übernahme in «Erfahrungen» und in die folgenden Lektionen.
-- Veröffentlichen: Upload in OneDrive (`Workflow Unterricht/<Fach Klasse>/<Thema>`), Text für OneNote, Lern-App-Paket mit Freigabe.
-- Die Datenbank der App ist die Quelle der Wahrheit. Freigegebene Pakete überträgt `/workflow-app-sync` in einer Claude-Code-Sitzung in die Lern-App.
+- Veröffentlichen: Upload in OneDrive (`Workflow Unterricht/<Fach Klasse>/<Thema>`), Text für OneNote; Lern-App-Inhalte und digitale Arbeitsblätter mit Freigabe direkt über Supabase.
+- Die Datenbank der App ist die Quelle der Wahrheit. Was die Lernenden sehen, liegt in Supabase und wird jede Nacht in ein privates Repo gesichert.
 
 ## Verbundene Lern-App
 
@@ -30,7 +30,7 @@ Die MuI-App (Klasse-Wartmann) und die Sporttheorie-App bestehen weiter, sind abe
 ## Wer darf Inhalte ändern?
 
 Material (Arbeitsblätter, Präsentationen …) und Lern-App-Inhalte ändern sich nur über die Planungs-App und diesen Workflow.
-Das Lern-App-Gerüst hat dafür keinen eigenen Editor. `werkzeuge/lektion.mjs` schreibt nur in das Gerüst.
+Das Lern-App-Gerüst hat dafür keinen eigenen Editor; `inhalt/thema.js` bleibt leer.
 
 ## Benutzen ohne App
 
@@ -42,7 +42,6 @@ In einer Claude-Code-Sitzung mit diesem Repo:
 | Lektion vorbereiten | «Plane die nächste MuI-Lektion, Gruppenarbeit wäre gut» | `/workflow-lektion` |
 | Nach der Lektion | «MuI-Lektion von heute ist vorbei» | `/workflow-feedback` |
 | Nach der Prüfung | «MuI-Prüfung 1 ist geschrieben» | `/workflow-pruefung` |
-| Lern-App aus der Planungs-App aktualisieren | «Sync» | `/workflow-app-sync` |
 | Unklar / Stand | «Was steht an?» | `/workflow` |
 
 Veröffentlicht wird nur nach deinem Ja.
@@ -54,35 +53,23 @@ faecher/<fach>-<klasse>/
   jahresplanung.md            Themen (= App-Kapitel), Prüfungen, Wochenplan mit Status, Änderungsprotokoll
   lektionen/<datum>-<thema>.md  Ziele, Ablauf (Phase, Zeit, Sozialform, Methode, Material), Nachbesprechung
   material/<thema>/           Arbeitsblätter, Dossiers, Folien, Lösungen (docx, pptx, pdf)
-  app-pakete/<datum>-<thema>.json  was in die Lern-App kam
   probetests/                 gesicherte Probetests früherer Prüfungen
 erfahrungen.md                was gut geklappt hat (Sozialformen, Methoden, Material, Zeit, Klassen)
-vorlagen/                     Muster für Jahresplanung, Lektion, App-Paket
+vorlagen/                     Muster für Jahresplanung, Lektion; lernapp-sicherung/ für das private Sicherungs-Repo
 config/apps.json              verbundene Lern-App (Gerüst), OneDrive-Ordner
-werkzeuge/lektion.mjs         prüft App-Pakete, fügt sie ein, verschiebt Kapitel in die Repetition
+werkzeuge/lektion.mjs         früheres Werkzeug für App-Pakete (nicht mehr im Ablauf)
 ```
 
 ## Lern-App: Themen statt Termine
 
-- Jedes Kapitel ist ein Thema. Eine Lektion ergänzt das Kapitel ihres Themas (neue Karten, Übungen, Sortieraufgaben). Das Werkzeug lehnt Kapitelnamen ab, die nach Termin aussehen.
-- Bis zur Prüfung: Kapitel im Bereich **aktuell** (Kacheln auf der Startseite, Teil von «Gemischt üben», «Lernen & Spielen» und Probetest).
-- Nach der Prüfung: Kapitel bekommen `"bereich": "repetition"` und erscheinen im aufklappbaren Bereich «🔁 Repetition». Alle Inhalte bleiben. Die Schüler/innen wählen pro Kapitel, ob es in «Gemischt üben» und «Lernen & Spielen» mitkommt.
-- Kommt ein Thema später wieder, holt das Werkzeug das Kapitel automatisch zurück zu «aktuell».
+- Jedes Kapitel ist ein Thema. Eine Lektion ergänzt das Kapitel ihres Themas (neue Karten, Übungen, Sortieraufgaben).
+- Bis zur Prüfung: Kapitel im Bereich **aktuell**. Nach der Prüfung («Prüfung geschrieben → Themen in Repetition» in der Planungs-App) im Bereich **Repetition**; alle Inhalte bleiben, die Schüler/innen wählen pro Kapitel, ob es mitkommt.
+- Pro Thema umschaltbar in der Planungs-App (Klasse → «Themen & Prüfungen», Spalte «Lern-App»). Neue Inhalte zu einem Thema in der Repetition machen es wieder «aktuell».
+- Alles kommt über Supabase und gilt nur für Geräte, die den Klassenlink geöffnet haben. Jede Klasse sieht nur ihre eigenen Inhalte.
 
-Diese Funktion ist in beiden Apps auf `main` (seit 13.12.2026).
+## Früheres Werkzeug
 
-## Werkzeug
-
-```
-node werkzeuge/lektion.mjs kapitel     --app ../Lernapp-Geruest
-node werkzeuge/lektion.mjs pruefen     <paket.json> --app ../Lernapp-Geruest
-node werkzeuge/lektion.mjs vorschau    <paket.json> --app ../Lernapp-Geruest
-node werkzeuge/lektion.mjs einfuegen   <paket.json> --app ../Lernapp-Geruest
-node werkzeuge/lektion.mjs archivieren --kapitel internet,ki --app ../Lernapp-Geruest
-node werkzeuge/lektion.mjs app-pruefen --app ../Lernapp-Geruest
-```
-
-Geprüft wird mit `pruefeMaterial()` aus `gemeinsam.js` der App, also mit denselben Regeln wie im App-Editor. Braucht nur Node.js.
+`werkzeuge/lektion.mjs` fügte App-Pakete in `inhalt/thema.js` ein. Es ist nicht mehr Teil des Ablaufs (seit 22.12.2026 läuft alles über Supabase) und bleibt nur zum Nachschlagen.
 
 ## Grenzen und offene Punkte
 

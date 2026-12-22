@@ -27,20 +27,23 @@ Lektion → «2 Material» → «Lern-App für diese Lektion»: Claude erstellt,
 - Bekannt: Neue Inhalte erscheinen beim nächsten Öffnen der Lern-App (oder nach einigen Sekunden auf der Startseite), nicht mitten in einer Übung.
 - Bekannt: Die «Repetition nach der Prüfung» wirkt nur auf Kapitel im GitHub-Archiv, nicht auf reine Supabase-Inhalte.
 
-### Geplant (noch nicht bauen): Lern-App nur noch über Supabase
-Entscheid Alex 22.12.2026: Variante 1. Alles wird in der Planungs-App freigegeben, kein `/workflow-app-sync` mehr nötig.
-- Das GitHub-Archiv als Veröffentlichungsweg fällt weg. `inhalt/thema.js` enthält nur noch das leere Gerüst.
-- Sichtbarkeit: nur mit Klassenlink (Entscheid: Lösung 2). Jede Klasse sieht nur ihre eigenen Inhalte. Ohne Link zeigt die App das leere Gerüst; ein Hinweis «Öffne den Link deiner Klasse» wäre sinnvoll.
-- Pro Kapitel in der Planungs-App einstellbar: «aktuell» oder «Repetition». «Prüfung geschrieben → Themen in Repetition» setzt das direkt in Supabase statt über ein Paket.
-- Wegfallen bzw. umbauen: Knopf «Fürs GitHub-Archiv freigeben», Ansicht «Lern-Apps» (Pakete), Typ `archivieren`, Skill `workflow-app-sync`, Hinweise im Handbuch.
-- Offen:
-  - Nächtliche Sicherungskopie nach GitHub: ja (Entscheid Alex 22.12.2026). Nur Sicherung, nicht zum Veröffentlichen.
-    - Ablauf: GitHub-Zeitplan (Action) holt jede Nacht die Inhalte aus Supabase und speichert sie als JSON. Braucht einen Supabase-Schlüssel als GitHub-Secret.
-    - Achtung: Workflow und Lernapp-Geruest sind öffentlich. Arbeitsblätter mit Lösungen und Abgaben (offene Antworten können Namen enthalten) dürfen dort nicht hin. Vorschlag: eigenes privates Repo nur für die Sicherung.
-    - Entscheid Alex 22.12.2026: alles sichern (Lern-App-Inhalte, Klassen, Arbeitsblätter mit Lösungen, Abgaben, Antworten der Auswertung) in ein eigenes privates Repo (Name z. B. «Lernapp-Sicherung», anlegen beim Bauen).
-    - Offen: Wiederherstellen von Hand (mit Claude) oder per Knopf? Wie lange alte Stände behalten (Git-Verlauf behält alles)?
-  - Wie gross darf eine Klasse an Inhalten werden (heute max. 200 Lektionen pro Abfrage)?
-- Bekannt: Pausiert Supabase, bekommen neue Geräte nichts; Geräte, die die App schon geöffnet haben, behalten den letzten Stand.
+### Lern-App nur noch über Supabase (gebaut 22.12.2026, Lern-App Version 16)
+Entscheid Alex 22.12.2026: alles in der Planungs-App freigeben, kein `/workflow-app-sync` mehr (Skill entfernt), nur mit Klassenlink, jede Klasse sieht nur ihre Inhalte.
+- Supabase: `lernapp_kapitel` (aktuell/Repetition pro Klasse und Kapitel), Funktion `lernapp_stand(c)` (Titel, Inhalte, Bereiche) für die Lern-App.
+- Planungs-App: Themen-Tabelle mit Knopf «aktuell ⇄ Repetition»; «Prüfung geschrieben» setzt die Repetition direkt; neue Inhalte zu einem Thema in der Repetition machen es wieder aktuell. Ansicht «Lern-Apps» und GitHub-Archiv entfernt.
+- Lern-App: ohne Klassenlink leeres Gerüst mit Hinweis; Titel = Klassenname.
+- [ ] Erster echter Durchgang (bisher nur mit nachgebauter Gegenstelle getestet).
+- [ ] Probetest: kam bisher aus `thema.js`, lässt sich über die Planungs-App noch nicht freigeben. Ersatz vorerst: digitales Arbeitsblatt zur Repetition. Entscheiden, ob ein Probetest über Supabase gebaut werden soll.
+- [ ] Alte Funktion `lernapp_inhalte_liste` löschen, wenn keine Geräte mehr Version 15 nutzen (z. B. nach den Sportferien).
+- Bekannt: Ohne Klassenlink sieht man das Platzhalter-Kapitel des Gerüsts.
+
+### Nächtliche Sicherung (gebaut 22.12.2026, noch nicht eingerichtet)
+Alles (Klassen, Kapitel, Inhalte, Arbeitsblätter mit Lösungen, Abgaben, Antworten) jede Nacht in ein privates Repo. Vorlage: `vorlagen/lernapp-sicherung/` (GitHub Action + `sichern.mjs`). Supabase-Funktion `lernapp_sicherung(t)` gibt die Daten nur mit dem Schlüssel heraus; gespeichert ist nur dessen SHA-256.
+- [ ] Privates Repo anlegen (Alex), Vorlage hineinkopieren (Claude).
+- [ ] Planungs-App → Einstellungen → Sicherung → Schlüssel erstellen, auf GitHub als Secret `LERNAPP_SICHERUNG` eintragen (Alex).
+- [ ] Einmal von Hand starten (Actions → Sicherung → Run workflow) und prüfen.
+- Offen: Wie lange Abgaben und Antworten aufbewahren (Datenschutz mit der Schule klären). Wiederherstellen: von Hand mit Claude.
+- Unklar: Ob der nächtliche Abruf Supabase vor dem Pausieren bewahrt.
 
 ### Idee (noch nicht bauen): Lektionsseite per QR-Code mit Phasen-Freigabe
 Wunsch Alex 22.12.2026. Erst planen, dann bauen.

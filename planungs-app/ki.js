@@ -343,7 +343,7 @@ aktionen["zus-ok"] = async () => {
   ui.lektionTab = "publ"; render();
 };
 
-// ---------- Lern-App-Paket ----------
+// ---------- Prüfung von Lern-App-Fragen (für lerninhalt.js) ----------
 function pruefeFrage(f) {
   if (!f || !f.frage) return false;
   if (f.typ === "auswahl") return Array.isArray(f.optionen) && f.optionen.length >= 2 && Number.isInteger(f.richtig) && f.richtig >= 0 && f.richtig < f.optionen.length;
@@ -352,39 +352,6 @@ function pruefeFrage(f) {
   if (f.typ === "offen") return !!f.musterloesung;
   return false;
 }
-aktionen["pak-ki"] = () => beschaeftigt("pak", async () => {
-  const id = location.hash.slice(3), l = S.lektionen[id], k = S.klassen[l.klasseId], t = themaVon(l);
-  const ms = liste("material", m => m.lektionId === id && m.inhalt && !NUR_LP.has(m.art)).map(m => `${MATERIALARTEN[m.art]} «${m.titel}»: ${JSON.stringify(m.inhalt).slice(0, 6000)}`);
-  const r = await frage(`Erstelle Inhalte für eine Lern-App (Lernkarten, Übungsfragen, Sortieraufgabe) aus dem, was in dieser Lektion tatsächlich behandelt wurde. ${REGELN}
-${klasseText(k)}
-Thema (= Kapitel der App): ${t.titel}
-Lektion ${fmtLang(l.datum)}: ${l.titel || ""}
-Lernziele:
-${l.ziele || l.ziel || ""}
-Ablauf:
-${phasenText(l)}
-Nachbesprechung: erreicht: ${l.feedback?.erreicht || "?"}; offen: ${l.feedback?.offen || "?"}
-Material:
-${ms.join("\n") || "(keins)"}
-
-Regeln für die App:
-- 1 bis 4 Lernkarten (titel, text, merksatz) zum neuen Stoff.
-- 6 bis 10 Übungen, gemischt. Typen: "auswahl" (optionen, richtig = Index ab 0), "mehrfach" (optionen, richtig = Liste von Indizes), "zuordnen" (paare mit links/rechts, rechte Seiten verschieden), höchstens 1 "offen" (musterloesung). Jede mit "erklaerung". Falsche Antworten plausibel. Schwerpunkt auf Stoff, der laut Nachbesprechung noch nicht sitzt. Nur Stoff, der wirklich drankam.
-- 0 oder 1 Sortieraufgabe: titel, 2 bis 4 kategorien mit name und begriffe (mind. 4 Begriffe insgesamt), nur wenn das Thema sich eignet.
-- icon: ein passendes Emoji für das Kapitel.
-Antworte nur mit JSON:
-{"icon":"📘","karten":[{"titel":"...","text":"...","merksatz":"..."}],"uebungen":[{"typ":"auswahl","frage":"...","optionen":["..."],"richtig":0,"erklaerung":"..."}],"sortieren":[{"titel":"...","kategorien":[{"name":"...","begriffe":["..."]}]}]}`);
-  const uebungen = (r.uebungen || []).filter(pruefeFrage);
-  const verworfen = (r.uebungen || []).length - uebungen.length;
-  const sortieren = (r.sortieren || []).filter(s => s.titel && Array.isArray(s.kategorien) && s.kategorien.length >= 2 && s.kategorien.length <= 4 && s.kategorien.every(c => c.name && (c.begriffe || []).length));
-  const paket = { datum: l.datum, fach: k.fach, klasse: k.klasse, thema: t.titel, notiz: l.ziel || l.titel || "",
-    kapitel: { id: t.kapitelId, titel: t.titel, icon: r.icon || "📘", karten: (r.karten || []).filter(c => c.titel && c.text) }, uebungen, sortieren };
-  for (const alt of liste("pakete", p => p.lektionId === id && p.status === "entwurf")) await P.speichern("pakete", alt.id, { ...alt, status: "verworfen" });
-  await speichern("pakete", neueId(), { typ: "lektion", klasseId: l.klasseId, lektionId: id, fach: k.fach, repo: P.lernapp(k), paket, status: "entwurf", erstellt: Date.now() });
-  if (verworfen) toast(`${verworfen} fehlerhafte Frage${verworfen > 1 ? "n" : ""} aussortiert.`);
-});
-aktionen["pak-ok"] = async (el) => { const p = S.pakete[el.dataset.id]; await speichern("pakete", el.dataset.id, { ...p, status: "bereit", freigegeben: Date.now() }); toast("Freigegeben. Veröffentlichen über «Lern-Apps»."); render(); };
-aktionen["pak-weg"] = async (el) => { const p = S.pakete[el.dataset.id]; await speichern("pakete", el.dataset.id, { ...p, status: "verworfen" }); render(); };
 
 // ---------- Dateien ----------
 const libs = {};

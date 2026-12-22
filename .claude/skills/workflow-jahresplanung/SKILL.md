@@ -10,7 +10,7 @@ Datei: `faecher/<fach>-<klasse>/jahresplanung.md`, Muster `vorlagen/jahresplanun
 ## Neu erstellen
 1. Abfragen (gesammelt, nicht einzeln): Fach, Klasse, Schuljahr, Lektionen pro Woche und Wochentage, Lehrmittel, Ferien und bekannte Ausfälle, gewünschte Themen und Prüfungen, Besonderheiten der Klasse.
    Ferien­daten nicht raten; fehlen sie, Platzhalter setzen und darauf hinweisen.
-2. Themen festlegen und jedem eine **Kapitel-id** geben (Thema, nicht Termin: `phishing`, `ausdauer`, `stromkreis`). Ist die Lern-App des Fachs schon befüllt, zuerst `node werkzeuge/lektion.mjs kapitel --app <app>` ansehen und bestehende ids wiederverwenden.
+2. Themen festlegen und jedem eine **Kapitel-id** geben (Thema, nicht Termin: `phishing`, `ausdauer`, `stromkreis`). Hat die Klasse in der Planungs-App schon Themen, deren Kapitel-ids wiederverwenden (sonst entstehen in der Lern-App doppelte Kapitel).
 3. Themen den Lehrplan-21-Kompetenzen zuordnen (nur Codes nennen, die sicher stimmen; sonst «LP21: prüfen»).
 4. Wochenplan: jede Lektion eine Zeile mit Thema und Ziel. Puffer einplanen (ca. 1 Lektion pro 6). Prüfungen mit zugehörigen Kapitel-ids.
 5. `erfahrungen.md` lesen und berücksichtigen (z. B. Zeitbedarf früherer Themen).

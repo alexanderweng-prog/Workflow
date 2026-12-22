@@ -164,7 +164,6 @@ function render() {
     else if (r === "l" && S.lektionen[id]) html = ansichtLektion(id);
     else if (r === "b" && S.blaetter[id] && window.__BLATT) html = window.__BLATT.ansicht(id);
     else if (r === "erfahrungen") html = ansichtErfahrungen();
-    else if (r === "lernapps") html = ansichtLernApps();
     else if (r === "einstellungen") html = ansichtEinstellungen();
     else if (r === "hilfe" || r === "hilfe-") html = window.__HILFE ? window.__HILFE(id) : "";
     else html = ansichtStart();
@@ -296,7 +295,7 @@ function klasseThemen(id) {
       return `<tr><td><input data-b="themen|${esc(t.id)}|titel" value="${esc(t.titel)}" aria-label="Titel"></td>
       <td><input data-b="themen|${esc(t.id)}|kapitelId" value="${esc(t.kapitelId)}" aria-label="Kapitel-id" pattern="[a-z0-9-]+"></td>
       <td><input data-b="themen|${esc(t.id)}|lp21" value="${esc(t.lp21 || "")}" aria-label="LP 21"></td>
-      <td>${g} / ${n.length}</td><td>${t.bereich === "repetition" ? '<span class="chip">Repetition</span>' : '<span class="chip">aktuell</span>'}</td>
+      <td>${g} / ${n.length}</td><td><button class="klein ${t.bereich === "repetition" ? "" : "ghost"}" data-a="thema-bereich" data-id="${esc(t.id)}" title="Bereich in der Lern-App umschalten" aria-label="Lern-App-Bereich: ${t.bereich === "repetition" ? "Repetition" : "aktuell"}, umschalten">${t.bereich === "repetition" ? "Repetition" : "aktuell"} ⇄</button></td>
       <td><div class="reihe" style="flex-wrap:nowrap"><button class="klein" data-a="thema-verteilen" data-id="${esc(t.id)}">Lektionen verteilen</button><button class="klein ghost" data-a="thema-weg" data-id="${esc(t.id)}" aria-label="Thema löschen">✕</button></div></td></tr>`; }).join("")}
     </tbody></table>` : `<p class="mut">Noch keine Themen.</p>`}
   </section>
@@ -567,7 +566,6 @@ function lektionPubl(id) {
   const l = S.lektionen[id], k = S.klassen[l.klasseId] || {}, t = themaVon(l);
   const ms = liste("material", m => m.lektionId === id && !NUR_LP.has(m.art));
   const eig = eigeneDateien(id);
-  const pak = liste("pakete", p => p.lektionId === id).sort((a, b) => (b.erstellt || 0) - (a.erstellt || 0))[0];
   const e = einst();
   const ordner = `${e.hauptordner || "Workflow Unterricht"} / ${klassenName(k)} / ${t?.titel || "ohne Thema"}`;
   const links = ms.filter(m => m.onedriveUrl);
@@ -606,18 +604,8 @@ function oneNoteText(id) {
     ...(t?.onedriveUrl ? ["", `Alle Unterlagen zum Thema: ${t.onedriveUrl}`] : []),
     ...(l.hausaufgabe ? ["", "Hausaufgabe: " + l.hausaufgabe] : [])].join("\n");
 }
-function paketVorschau(p) {
-  const pk = p.paket || {};
-  const u = pk.uebungen || [];
-  return `<div style="margin-top:14px"><div class="reihe zwischen"><span class="chip ${p.status === "veroeffentlicht" ? "besprochen" : p.status === "bereit" ? "gehalten" : ""}">${esc({ entwurf: "Entwurf", bereit: "freigegeben, wartet auf Veröffentlichung", veroeffentlicht: "in der Lern-App" }[p.status] || p.status)}</span>
-    <span class="klein-t mut">${anz((pk.kapitel?.karten || []).length, "Karte", "Karten")} · ${anz(u.length, "Übung", "Übungen")} · ${anz((pk.sortieren || []).length, "Sortieraufgabe", "Sortieraufgaben")}</span></div>
-    ${(pk.kapitel?.karten || []).map(c => `<p class="klein-t"><strong>${esc(c.titel)}:</strong> ${esc(c.text)}${c.merksatz ? ` <em>(${esc(c.merksatz)})</em>` : ""}</p>`).join("")}
-    <ol class="klein-t">${u.map(q => `<li>${esc(q.frage)}${q.typ === "auswahl" ? `<br><span class="mut">✓ ${esc((q.optionen || [])[q.richtig])}</span>` : q.typ === "mehrfach" ? `<br><span class="mut">✓ ${esc((q.richtig || []).map(r => (q.optionen || [])[r]).join(" / "))}</span>` : q.typ === "zuordnen" ? `<br><span class="mut">${esc((q.paare || []).map(x => x.links + " → " + x.rechts).join(" · "))}</span>` : ""}</li>`).join("")}</ol>
-    ${p.status === "entwurf" ? `<div class="reihe"><button class="akzent" data-a="pak-ok" data-id="${esc(p.id)}">Für die Lern-App freigeben</button><button class="ghost" data-a="pak-weg" data-id="${esc(p.id)}">Verwerfen</button></div>` : ""}
-    ${p.status === "bereit" ? `<p class="klein-t">Freigegeben. Veröffentlicht wird über «Lern-Apps» in der Navigation.</p>` : ""}</div>`;
-}
 
-// ---------- Ansicht: Erfahrungen, Lern-Apps, Einstellungen ----------
+// ---------- Ansicht: Erfahrungen, Einstellungen ----------
 function ansichtErfahrungen() {
   const f = ui.erfFilter;
   const es = liste("erfahrungen", e => !f || e.klasseId === f).sort((a, b) => (b.datum || "").localeCompare(a.datum || ""));
@@ -629,23 +617,6 @@ function ansichtErfahrungen() {
     <span class="mut klein-t" style="width:110px">${esc(fmt(e.datum, false))}${e.datum ? e.datum.slice(0, 4) : ""}<br>${esc(klassenName(S.klassen[e.klasseId]))}</span>
     <textarea style="flex:1 1 300px" rows="2" data-b="erfahrungen|${esc(e.id)}|text" aria-label="Erfahrung">${esc(e.text)}</textarea>
     <button class="klein ghost" data-a="erf-weg" data-id="${esc(e.id)}" aria-label="Löschen">✕</button></div>`).join("")}` : ""; }).join("") || `<div class="leer">Noch keine Einträge. Sie entstehen bei der Nachbesprechung.</div>`}`;
-}
-
-function ansichtLernApps() {
-  const ps = liste("pakete").sort((a, b) => (b.erstellt || 0) - (a.erstellt || 0));
-  const bereit = ps.filter(p => p.status === "bereit");
-  return `<div class="reihe zwischen"><h1>Lern-Apps</h1>${hl("lernapps")}</div>
-  <section class="held" style="margin-bottom:20px">
-    <h2>${bereit.length ? `${bereit.length} Änderung${bereit.length > 1 ? "en warten" : " wartet"} auf die Veröffentlichung` : "Nichts wartet"}</h2>
-    <p>Die Lern-Apps liegen auf GitHub. Diese App kann dort nicht selbst schreiben. Veröffentlichen geht so: in Claude Code eine Sitzung mit dem Repo «Workflow» öffnen und <strong>/workflow-app-sync</strong> eingeben. Claude prüft jedes Paket mit den Regeln der Lern-App, fügt es ein, veröffentlicht und setzt hier den Status.</p>
-    <a class="btn pri" href="https://claude.ai/code">Claude Code öffnen</a>
-  </section>
-  ${ps.length ? `<table class="stack"><thead><tr><th>Erstellt</th><th>Klasse</th><th>Art</th><th>Inhalt</th><th>Status</th></tr></thead><tbody>
-  ${ps.map(p => { const k = S.klassen[p.klasseId]; return `<tr><td>${esc(fmt(isoLokal(new Date(p.erstellt || 0)), false))}</td><td>${esc(klassenName(k))}</td>
-    <td>${p.typ === "archivieren" ? "Prüfung abgeschlossen" : "Lektion"}</td>
-    <td>${p.typ === "archivieren" ? "In Repetition: " + esc((p.kapitel || []).join(", ")) : `${esc(p.paket?.kapitel?.titel || "")}: ${(p.paket?.uebungen || []).length} Übungen`}${p.fehler ? `<br><span style="color:var(--schlecht)" class="klein-t">${esc(p.fehler)}</span>` : ""}</td>
-    <td><span class="chip ${p.status === "veroeffentlicht" ? "besprochen" : p.status === "bereit" ? "gehalten" : ""}">${esc({ entwurf: "Entwurf", bereit: "wartet", veroeffentlicht: "veröffentlicht", fehler: "Fehler" }[p.status] || p.status)}</span></td></tr>`; }).join("")}
-  </tbody></table>` : `<p class="mut">Noch keine Pakete.</p>`}`;
 }
 
 function ansichtEinstellungen() {
@@ -669,8 +640,9 @@ function ansichtEinstellungen() {
     <p class="mut klein-t">${methodenKatalog().length} Methoden · <a href="https://www.methodenkartei.uni-oldenburg.de/methoden/">Methodenkartei Oldenburg</a></p>
   </section>
   <section class="karte"><h2>Sicherung</h2>
-    <p class="klein-t">Alle Daten dieser App als JSON-Datei, z. B. für das Repo «Workflow».</p>
+    <p class="klein-t">Alle Daten dieser App als JSON-Datei. Nicht ins öffentliche Repo «Workflow» legen: Die Datei enthält auch Lösungen der Arbeitsblätter.</p>
     <button data-a="export">Alles herunterladen</button>
+    ${window.__LI ? window.__LI.sicherungKarte() : ""}
     <p class="mut klein-t" style="margin-top:14px">Daten: ${KOLL.map(k => `${Object.keys(S[k]).length} ${k}`).join(" · ")}</p>
   </section></div>`;
 }
@@ -812,6 +784,15 @@ aktionen["jp-export"] = async (el) => {
 // Themen und Prüfungen
 aktionen["thema-neu"] = async () => { const id = route().id; const n = liste("themen", t => t.klasseId === id).length; await speichern("themen", neueId(), { klasseId: id, titel: "Neues Thema", kapitelId: "neues-thema-" + (n + 1), reihe: n + 1 }); render(); };
 aktionen["thema-weg"] = (el) => { const t = S.themen[el.dataset.id]; dialog(`<h2>Thema «${esc(t.titel)}» löschen?</h2><p>Lektionen mit diesem Thema behalten ihre Planung, verlieren aber die Zuordnung.</p>`, async () => { await loeschen("themen", el.dataset.id); }, "Löschen"); };
+aktionen["thema-bereich"] = async (el) => {
+  const t = S.themen[el.dataset.id]; if (!t) return;
+  const neu = { ...t, bereich: t.bereich === "repetition" ? "aktuell" : "repetition" };
+  await speichern("themen", el.dataset.id, neu); render();
+  const k = S.klassen[t.klasseId];
+  if (!lernapp(k) || !window.__LI) return;
+  try { const ok = await window.__LI.bereichSetzen(t.klasseId, [neu]); toast(ok ? `«${t.titel}» ist in der Lern-App jetzt ${neu.bereich === "repetition" ? "in der Repetition" : "aktuell"}.` : "Gespeichert. In der Lern-App gilt es, sobald die Klasse einen Klassencode hat."); }
+  catch (e) { toast("Lern-App nicht erreicht: " + e.message, 7000); }
+};
 aktionen["pruefung-neu"] = async () => { const id = route().id; await speichern("pruefungen", neueId(), { klasseId: id, titel: "Prüfung", datum: heute(), themen: [], status: "geplant" }); render(); };
 aktionen["pruefung-weg"] = (el) => dialog(`<h2>Prüfung löschen?</h2>`, async () => { await loeschen("pruefungen", el.dataset.id); }, "Löschen");
 aktionen["pruefung-fertig"] = (el) => {
@@ -825,9 +806,10 @@ aktionen["pruefung-fertig"] = (el) => {
     const notiz = $("#pf-notiz", d).value.trim();
     await speichern("pruefungen", pid, { ...S.pruefungen[pid], status: "geschrieben", notiz });
     for (const t of ts) await speichern("themen", t.id, { ...S.themen[t.id], bereich: "repetition" });
-    if (lernapp(k)) await speichern("pakete", neueId(), { typ: "archivieren", klasseId: p.klasseId, fach: k.fach, repo: lernapp(k), kapitel: ts.map(t => t.kapitelId), status: "bereit", erstellt: Date.now() });
+    let online = false;
+    if (lernapp(k) && window.__LI) { try { online = await window.__LI.bereichSetzen(p.klasseId, ts.map(t => S.themen[t.id])); } catch (e) { toast("Lern-App nicht erreicht: " + e.message + ". Später unter Themen erneut umschalten.", 7000); return; } }
     if (notiz) await speichern("erfahrungen", neueId(), { klasseId: p.klasseId, datum: heute(), bereich: "Klassen", text: `Prüfung «${p.titel}»: ${notiz}` });
-    toast(lernapp(k) ? "Abgeschlossen. Die Lern-App wird beim nächsten Sync angepasst." : "Abgeschlossen.");
+    toast(!lernapp(k) ? "Abgeschlossen." : online ? "Abgeschlossen. Die Themen sind in der Lern-App in der Repetition." : "Abgeschlossen. Die Lern-App wird angepasst, sobald die Klasse einen Klassencode hat.");
   }, "Abschliessen");
 };
 

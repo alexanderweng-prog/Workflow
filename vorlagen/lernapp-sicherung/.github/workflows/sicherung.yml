@@ -1,0 +1,29 @@
+# Nächtliche Sicherung der Lern-App-Daten aus Supabase in dieses (private) Repo.
+# Secret LERNAPP_SICHERUNG: Schlüssel aus der Planungs-App (Einstellungen → Sicherung).
+name: Sicherung
+on:
+  schedule:
+    - cron: "17 1 * * *" # jede Nacht, 02:17 bzw. 03:17 Schweizer Zeit
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: sicherung
+jobs:
+  sichern:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Daten holen
+        env:
+          LERNAPP_SICHERUNG: ${{ secrets.LERNAPP_SICHERUNG }}
+        run: node sichern.mjs
+      - name: Speichern
+        run: |
+          git config user.name "Sicherung"
+          git config user.email "sicherung@users.noreply.github.com"
+          git add daten
+          if git diff --cached --quiet; then echo "Keine Änderungen."; else git commit -m "Sicherung $(date -u +%F)" && git push; fi

@@ -24,7 +24,7 @@ const KAPITEL = [
 <li><strong>Ferien:</strong> Der Ferienplan für alle Klassen gehört unter <a href="#hilfe-schuljahr">Schuljahr und Ferienplan</a>. In der Klasse nur, was zusätzlich nur sie betrifft, eine Zeile pro Eintrag, z. B. <code>14.06.2027-18.06.2027 Lager</code>.</li>
 <li><strong>Termine neu berechnen:</strong> nach einer Änderung von Wochentagen oder Ferien. Lektionen mit Inhalt werden verschoben, nicht gelöscht; was nicht mehr Platz hat, wird «fällt aus».</li>
 <li><strong>Notizen zur Klasse:</strong> was Claude beim Planen wissen soll (z. B. «braucht viel Bewegung am Morgen»). Keine Namen von Schülerinnen und Schülern.</li>
-<li><strong>Lern-App verwenden:</strong> ist das Häkchen gesetzt, entstehen für die Klasse Pakete für das Lern-App-Gerüst.</li>
+<li><strong>Lern-App verwenden:</strong> ist das Häkchen gesetzt, kannst du für die Klasse Inhalte und Arbeitsblätter in die Lern-App freigeben (braucht einen Klassencode, siehe <a href="#hilfe-auswertung">Lern-App-Auswertung</a>).</li>
 <li><strong>Lektionen löschen …</strong> (Einstellungen der Klasse): nur die noch nicht gehaltenen oder alle Lektionen, auf Wunsch auch Themen und Prüfungen. Material dieser Lektionen wird mitgelöscht.</li>
 <li><strong>Klasse löschen</strong> löscht auch alle Lektionen, Themen, Prüfungen und Materialien der Klasse.</li>
 </ul>`],
@@ -76,7 +76,7 @@ const KAPITEL = [
 <li>Verteilt wird ab dem Startdatum der Reihe nach auf: Lektionen ohne Thema, dann Puffer-Lektionen (abschaltbar), dann neue Lektionen an freien Terminen. Bereits geplante Lektionen anderer Themen werden <strong>nicht</strong> verschoben. Reicht der Platz nicht, meldet die App, wie viele Lektionen fehlen.</li>
 <li>${K("Lektionen verteilen")} bei einem bestehenden Thema: weitere Lektionen zuteilen, gleich wie oben.</li>
 <li>Auf Wunsch schreibt Claude für die zugeteilten Lektionen Ziele in sinnvoller Abfolge (nur wo noch kein Ziel steht).</li>
-<li>Bei einer <strong>Prüfung</strong> wählst du die geprüften Themen. Nach der Prüfung: ${K("Prüfung geschrieben → Themen in Repetition")}. Die Themen wandern in der Lern-App ins Repetitionskapitel (als Paket, siehe <a href="#hilfe-lernapps">Lern-Apps</a>).</li>
+<li>Bei einer <strong>Prüfung</strong> wählst du die geprüften Themen. Nach der Prüfung: ${K("Prüfung geschrieben → Themen in Repetition")}. Die Themen kommen in der Lern-App sofort in den Bereich «Repetition» (Lernende können sie dort an- und abwählen). Einzelne Themen schaltest du in der Tabelle «Themen» mit dem Knopf in der Spalte «Lern-App» zwischen «aktuell» und «Repetition» um. Gibst du später neue Inhalte zu einem Thema in der Repetition frei, wird es wieder «aktuell».</li>
 </ul>`],
   ["planung", "Lektion planen", `
 <p>Tab «1 Planung» einer Lektion.</p>
@@ -130,7 +130,7 @@ const KAPITEL = [
 <li><strong>Wann:</strong> beim nächsten Öffnen oder Neuladen der Lern-App. Ist die Startseite offen, erscheint es nach wenigen Sekunden; mitten in einer Übung nicht.</li>
 <li><strong>Ändern:</strong> nach dem Freigeben weiter bearbeiten, dann ${K("Änderungen freigeben")}. ${K("Zurückziehen")} blendet die Inhalte aus, ${K("Löschen")} entfernt sie ganz. Wird die Lektion gelöscht, verschwinden auch ihre Inhalte aus der Lern-App.</li>
 <li><strong>Nach der Lektion:</strong> Tab «4 Veröffentlichen» → ${K("Ergänzungen vorschlagen")}. Claude nutzt die Nachbesprechung (was offen blieb).</li>
-<li><strong>Dauerhaft:</strong> Supabase-Inhalte hängen am Klassencode. Wer alles ohne Code sehen soll oder das Kapitel nach der Prüfung in die Repetition verschieben will, legt es zusätzlich im GitHub-Archiv ab (Tab «4», «Fürs GitHub-Archiv freigeben», dann <code>/workflow-app-sync</code>).</li>
+<li><strong>Ohne Klassenlink</strong> zeigt die Lern-App nur das leere Gerüst und den Hinweis, den Link der Klasse zu öffnen. Jede Klasse sieht nur ihre eigenen Inhalte.</li>
 <li>Offline zeigt die Lern-App den zuletzt geladenen Stand.</li>
 </ul>`],
   ["arbeitsblatt", "Digitale Arbeitsblätter (Lernkontrolle)", `
@@ -175,12 +175,12 @@ const KAPITEL = [
 <li><strong>OneNote:</strong> OneNote lässt sich nicht direkt beschreiben. Die App erstellt einen Text mit Zielen und Links; ${K("Kopieren")} und in die Seite der Lektion einfügen.</li>
 <li><strong>Lern-App:</strong> Nach der Lektion schlägt Claude mit ${K("Ergänzungen vorschlagen")} anhand der Nachbesprechung neue oder zu entfernende Fragen vor. ${K("Übernehmen")}, dann ${K("Änderungen freigeben")}. Siehe <a href="#hilfe-lerninhalt">Lern-App für die Lektion</a>.</li>
 </ul>`],
-  ["lernapps", "Lern-Apps", `
+  ["lernapps", "Lern-App und Sicherung", `
 <ul>
 <li>Verbunden ist nur das <strong>Lern-App-Gerüst</strong> (<a href="https://alexanderweng-prog.github.io/Lernapp-Geruest/" target="_blank" rel="noopener">online ansehen</a>). Die MuI- und die Sporttheorie-App sind nicht verbunden und bleiben unverändert.</li>
-<li>Diese App kann nicht selbst auf GitHub schreiben. Freigegebene Pakete erscheinen unter <a href="#lernapps">Lern-Apps</a>.</li>
-<li>Veröffentlichen: in Claude Code eine Sitzung mit dem Repo «Workflow» öffnen und <code>/workflow-app-sync</code> eingeben. Claude prüft jedes Paket, fügt es ein, veröffentlicht und setzt hier den Status. GitHub Pages braucht danach 1–2 Minuten.</li>
-<li>Bestehende Fragen korrigieren oder Kapitel löschen geht über diese App nicht.</li>
+<li>Alles, was in die Lern-App kommt, gibst du hier frei: Inhalte pro Lektion, Arbeitsblätter, «aktuell» oder «Repetition» pro Thema. Es geht über Supabase direkt in die Lern-App, ohne Claude Code.</li>
+<li><strong>Sicherung:</strong> Jede Nacht kopiert GitHub alle Lern-App-Daten aus Supabase in ein privates Repo. Einrichten: <a href="#einstellungen">Einstellungen</a> → «Sicherung» → ${K("Schlüssel für die Sicherung erstellen")}, Schlüssel im privaten Repo als Secret <code>LERNAPP_SICHERUNG</code> eintragen. Wiederherstellen macht Claude bei Bedarf von Hand.</li>
+<li>Pausiert Supabase (Gratis-Plan nach rund einer Woche ohne Nutzung), bekommen neue Geräte nichts; Geräte, die die Lern-App schon geöffnet haben, behalten den letzten Stand.</li>
 </ul>`],
   ["auswertung", "Lern-App-Auswertung", `
 <p>Die Lern-App kann anonym melden, welche Aufgaben richtig oder falsch gelöst wurden. So siehst du pro Thema, wo die Klasse Mühe hat. Die Ergebnisse sind <strong>formativ</strong>: freiwillig, unbeaufsichtigt, mehrere Versuche möglich. Sie zeigen Tendenzen und ersetzen keine Prüfung.</p>

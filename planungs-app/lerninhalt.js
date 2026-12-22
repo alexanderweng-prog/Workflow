@@ -1,6 +1,6 @@
-/* Teil 7: Lern-App-Inhalte pro Lektion (Lernkarten, Übungen, Sortieraufgabe).
-   Vor der Lektion im Tab «2 Material» erstellen und freigeben (über Supabase, sofort in der Lern-App, nur mit Klassencode).
-   Nach der Lektion im Tab «4 Veröffentlichen»: Ergänzungen aus der Nachbesprechung, optional dauerhaft ins GitHub-Archiv (Workflow). */
+/* Teil 7: Lern-App-Inhalte pro Lektion (Lernkarten, Übungen, Sortieraufgabe) und Bereich pro Kapitel (aktuell / Repetition).
+   Einziger Weg in die Lern-App: Supabase, nur mit Klassenlink. Vor der Lektion im Tab «2 Material» erstellen und freigeben,
+   nach der Lektion im Tab «4 Veröffentlichen» Ergänzungen aus der Nachbesprechung. */
 {
 "use strict";
 const P = window.__P;
@@ -79,9 +79,7 @@ function nachher(lid) {
       ${v.entfernen.length ? `<p class="klein-t"><strong>Entfernen:</strong> ${v.entfernen.map(i => esc(x.inhalt.uebungen[i]?.frage || "")).join("; ")}</p>` : ""}
       ${!v.karten.length && !v.uebungen.length && !v.sortieren.length && !v.entfernen.length ? `<p class="klein-t">Keine Änderungen nötig.</p>` : `<div class="reihe"><button class="pri" data-a="li-erg-ueb">Übernehmen</button><button class="ghost" data-a="li-erg-weg">Verwerfen</button></div>`}</div>` : ""}
     <div class="reihe" style="margin-top:12px">${freigabeKnoepfe(x, k)}</div>
-    <details style="margin-top:14px"><summary class="klein-t">Dauerhaft im GitHub-Archiv ablegen (über den Workflow)</summary>
-      <p class="klein-t">Legt die Inhalte zusätzlich in <code>inhalt/thema.js</code> der Lern-App ab, über «Lern-Apps» und <code>/workflow-app-sync</code> in Claude Code. Dann sehen sie alle, auch ohne Klassencode, und das Kapitel lässt sich nach der Prüfung in die Repetition verschieben.</p>
-      <button class="klein" data-a="li-archiv">Fürs GitHub-Archiv freigeben</button></details>`;
+`;
 }
 
 // ---------- Claude ----------
@@ -161,7 +159,11 @@ aktionen["li-frei"] = async () => {
       if (!UUID_RE.test(String(id))) throw new Error("Supabase hat keine Kennung zurückgegeben.");
     }
     await speichern("lerninhalte", x.id, { ...vonLektion(lid), supabaseId: id, code: k.lernCode, aktiv: true, version, freigabeStand: stand(x), freigegeben: heute() });
-    toast("Freigegeben. Die Lern-App zeigt die Inhalte beim nächsten Öffnen.");
+    // Neue Inhalte zu einem Thema in der Repetition: Thema kommt wieder in den aktuellen Bereich
+    const tid = l.themaId, t = tid && S.themen[tid], zurueck = !!t && t.bereich === "repetition";
+    if (zurueck) await speichern("themen", tid, { ...t, bereich: "aktuell" });
+    if (t) await bereichSetzen(l.klasseId, [{ ...S.themen[tid] }]);
+    toast(zurueck ? "Freigegeben. Das Thema ist wieder «aktuell» statt in der Repetition." : "Freigegeben. Die Lern-App zeigt die Inhalte beim nächsten Öffnen.");
   } catch (e) { toast(e.message, 6000); }
   finally { ui.busy["lif" + x.id] = false; render(); }
 };
@@ -213,14 +215,43 @@ aktionen["li-erg-ueb"] = async () => {
 };
 aktionen["li-erg-weg"] = () => { delete ui.liVorschlag[lektionId()]; render(); };
 
-aktionen["li-archiv"] = async () => {
-  const lid = lektionId(), x = vonLektion(lid), l = S.lektionen[lid], k = S.klassen[l.klasseId], t = P.themaVon(l);
-  if (!x || !t) return;
-  const paket = { datum: l.datum, fach: k.fach, klasse: k.klasse, thema: t.titel, notiz: l.ziel || l.titel || "", kapitel: x.inhalt.kapitel, uebungen: x.inhalt.uebungen, sortieren: x.inhalt.sortieren };
-  for (const alt of liste("pakete", p => p.lektionId === lid && (p.status === "entwurf" || p.status === "bereit"))) await speichern("pakete", alt.id, { ...alt, status: "verworfen" });
-  await speichern("pakete", neueId(), { typ: "lektion", klasseId: l.klasseId, lektionId: lid, fach: k.fach, repo: P.lernapp(k), paket, status: "bereit", freigegeben: Date.now(), erstellt: Date.now() });
-  toast("Fürs Archiv freigegeben. Übertragen über «Lern-Apps» und /workflow-app-sync."); render();
+// ---------- Kapitel: aktuell / Repetition ----------
+// Gilt pro Klasse; ohne Klassencode nur lokal gespeichert, beim Erstellen des Codes nachgetragen.
+async function bereichSetzen(kid, themen) {
+  const k = S.klassen[kid]; if (!k?.lernCode || !P.lernapp(k)) return false;
+  const zeilen = themen.filter(t => /^[a-z0-9-]{1,60}$/.test(t.kapitelId || "")).map(t => `(${q(k.lernCode)}, ${q(t.kapitelId)}, ${q(t.bereich === "repetition" ? "repetition" : "aktuell")}, now())`);
+  if (!zeilen.length) return true;
+  await sql(`insert into public.lernapp_kapitel (klasse, kapitel, bereich, geaendert) values ${zeilen.join(", ")} on conflict (klasse, kapitel) do update set bereich = excluded.bereich, geaendert = now() returning kapitel`);
+  return true;
+}
+const alleBereiche = (kid) => bereichSetzen(kid, liste("themen", t => t.klasseId === kid));
+
+// ---------- Nächtliche Sicherung der Supabase-Daten (GitHub, privates Repo) ----------
+// Die App erzeugt einen zufälligen Schlüssel und speichert in Supabase nur dessen SHA-256. Der Schlüssel selbst
+// wird einmal angezeigt und kommt als Secret LERNAPP_SICHERUNG ins private Sicherungs-Repo. Er erlaubt nur das Lesen der Sicherung.
+function sicherungKarte() {
+  const e = S.einstellungen?.allgemein || {};
+  return `<h3 style="margin-top:18px">Lern-App-Daten (Supabase)</h3>
+    <p class="klein-t">Jede Nacht sichert GitHub Klassen, Lern-App-Inhalte, Arbeitsblätter, Abgaben und Auswertung in ein privates Repo. Dafür braucht GitHub einen Schlüssel.</p>
+    ${e.sicherungSeit ? `<p class="klein-t">Schlüssel erstellt am ${esc(P.fmt(e.sicherungSeit, false))}${e.sicherungSeit.slice(0, 4)}. Ein neuer Schlüssel macht den alten ungültig.</p>` : ""}
+    <button data-a="si-schluessel">${e.sicherungSeit ? "Neuen Schlüssel erstellen" : "Schlüssel für die Sicherung erstellen"}</button>`;
+}
+aktionen["si-schluessel"] = () => {
+  const e = S.einstellungen?.allgemein || {};
+  dialog(`<h2>Schlüssel für die Sicherung erstellen?</h2><p>Der Schlüssel wird nur einmal angezeigt. Du trägst ihn danach im privaten Sicherungs-Repo auf GitHub als Secret <code>LERNAPP_SICHERUNG</code> ein.</p>${e.sicherungSeit ? "<p><strong>Der bisherige Schlüssel wird ungültig.</strong> Die Sicherung läuft erst wieder, wenn der neue auf GitHub eingetragen ist.</p>" : ""}`, async () => {
+    const zuf = crypto.getRandomValues(new Uint8Array(32));
+    const schluessel = btoa(String.fromCharCode(...zuf)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(schluessel)))].map(b => b.toString(16).padStart(2, "0")).join("");
+    if (!/^[0-9a-f]{64}$/.test(hash)) throw new Error("Schlüssel konnte nicht erstellt werden.");
+    await sql(`insert into lernapp_privat.sicherung (id, hash, erstellt) values (1, '${hash}', now()) on conflict (id) do update set hash = excluded.hash, erstellt = now() returning id`);
+    await speichern("einstellungen", "allgemein", { ...(S.einstellungen?.allgemein || {}), sicherungSeit: heute() });
+    setTimeout(() => dialog(`<h2>Dein Schlüssel</h2>
+      <p>Jetzt kopieren und auf GitHub eintragen: privates Sicherungs-Repo → Settings → Secrets and variables → Actions → New repository secret, Name <code>LERNAPP_SICHERUNG</code>.</p>
+      <textarea id="si-wert" rows="2" readonly style="font-family:monospace">${esc(schluessel)}</textarea>
+      <button class="klein" data-a="kopieren" data-v="si-wert">Kopieren</button>
+      <p class="mut klein-t">Nicht in einen Chat oder eine E-Mail kopieren. Nach dem Schliessen ist er hier nicht mehr sichtbar.</p>`, () => {}, "Fertig"), 50);
+  }, "Erstellen");
 };
 
-window.__LI = { vorher, nachher };
+window.__LI = { vorher, nachher, bereichSetzen, alleBereiche, sicherungKarte };
 }

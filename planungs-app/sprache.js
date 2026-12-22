@@ -91,7 +91,7 @@ function ortText() {
   const { r, id } = P.route();
   if (r === "l" && S.lektionen[id]) { const l = S.lektionen[id]; return `${klassenName(S.klassen[l.klasseId])} › Lektion ${fmtLang(l.datum)}${l.titel ? " «" + l.titel + "»" : ""}`; }
   if (r === "k" && S.klassen[id]) return klassenName(S.klassen[id]);
-  return { erfahrungen: "Erfahrungen", lernapps: "Lern-Apps", einstellungen: "Einstellungen" }[r] || "Übersicht";
+  return { erfahrungen: "Erfahrungen", einstellungen: "Einstellungen" }[r] || "Übersicht";
 }
 function beispiele() {
   const { r } = P.route();
