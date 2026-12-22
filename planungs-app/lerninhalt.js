@@ -1,0 +1,226 @@
+/* Teil 7: Lern-App-Inhalte pro Lektion (Lernkarten, Übungen, Sortieraufgabe).
+   Vor der Lektion im Tab «2 Material» erstellen und freigeben (über Supabase, sofort in der Lern-App, nur mit Klassencode).
+   Nach der Lektion im Tab «4 Veröffentlichen»: Ergänzungen aus der Nachbesprechung, optional dauerhaft ins GitHub-Archiv (Workflow). */
+{
+"use strict";
+const P = window.__P;
+const { S, ui, aktionen, speichern, liste, render, esc, toast, heute, neueId, dialog } = P;
+const lektionId = () => location.hash.startsWith("#l-") ? location.hash.slice(3) : "";
+const loeschen = (koll, id) => P.loeschen(koll, id);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const q = (s) => "'" + String(s ?? "").replace(/\u0000/g, "").replace(/'/g, "''") + "'";
+const sql = (x) => window.__AUSW.sql(x);
+const K = () => window.__K;
+
+const vonLektion = (lid) => liste("lerninhalte", x => x.lektionId === lid)[0];
+const stand = (x) => JSON.stringify(x.inhalt);
+const geaendert = (x) => x.supabaseId && x.freigabeStand !== stand(x);
+const status = (x) => !x ? "" : x.supabaseId && x.aktiv ? (geaendert(x) ? "freigegeben, mit Änderungen" : `in der Lern-App (Version ${x.version || 1})`) : x.supabaseId ? "zurückgezogen" : "Entwurf";
+const sortierOk = (s) => s && s.titel && Array.isArray(s.kategorien) && s.kategorien.length >= 2 && s.kategorien.length <= 4 && s.kategorien.every(c => c.name && (c.begriffe || []).length);
+const kartenOk = (c) => c && c.titel && c.text;
+
+function richtigText(u) {
+  if (u.typ === "auswahl") return (u.optionen || [])[u.richtig] || "";
+  if (u.typ === "mehrfach") return (u.richtig || []).map(i => (u.optionen || [])[i]).join(", ");
+  if (u.typ === "zuordnen") return (u.paare || []).map(p => `${p.links} → ${p.rechts}`).join("; ");
+  return u.musterloesung || "";
+}
+function vorschau(x, lid, bearbeitbar) {
+  const i = x.inhalt || {}, ks = i.kapitel?.karten || [], us = i.uebungen || [], ss = i.sortieren || [];
+  const weg = (art, n) => bearbeitbar ? ` <button class="klein ghost" data-a="li-weg" data-v="${art}" data-i="${n}" aria-label="Entfernen">✕</button>` : "";
+  return `<p class="klein-t mut">${i.kapitel?.icon || "📘"} Kapitel «${esc(i.kapitel?.titel || "")}» (<code>${esc(i.kapitel?.id || "")}</code>) · ${ks.length} Karten · ${us.length} Übungen · ${ss.length} Sortieraufgaben</p>
+  ${ks.length ? `<h3>Lernkarten</h3>${ks.map((c, n) => `<p class="klein-t"><strong>${esc(c.titel)}:</strong> ${esc(c.text)}${c.merksatz ? ` <em>(${esc(c.merksatz)})</em>` : ""}${weg("karte", n)}</p>`).join("")}` : ""}
+  ${us.length ? `<h3>Übungen</h3><ol class="klein-t">${us.map((u, n) => `<li>${esc(u.frage)}${weg("uebung", n)}<br><span class="mut">✓ ${esc(richtigText(u))}</span></li>`).join("")}</ol>` : ""}
+  ${ss.length ? `<h3>Sortieren</h3>${ss.map((s, n) => `<p class="klein-t"><strong>${esc(s.titel)}:</strong> ${s.kategorien.map(c => `${esc(c.name)} (${(c.begriffe || []).map(esc).join(", ")})`).join(" · ")}${weg("sortieren", n)}</p>`).join("")}` : ""}`;
+}
+
+// ---------- Tab «2 Material»: vor der Lektion ----------
+function vorher(lid) {
+  const l = S.lektionen[lid], k = S.klassen[l.klasseId] || {}, t = P.themaVon(l), x = vonLektion(lid);
+  if (!P.lernapp(k)) return "";
+  const kopf = `<div class="reihe zwischen"><h2>Lern-App für diese Lektion</h2>${window.__HILFE_LINK ? window.__HILFE_LINK("lerninhalt") : ""}</div>`;
+  if (!t) return `<section class="karte" style="margin-bottom:18px">${kopf}<p class="mut">Zuerst ein Thema wählen (Tab «1 Planung»): Es bestimmt das Kapitel der Lern-App.</p></section>`;
+  const busy = ui.busy["li" + lid];
+  return `<section class="karte" style="margin-bottom:18px">${kopf}
+    <p class="klein-t">Lernkarten, Übungen und Sortieraufgabe für das Kapitel «${esc(t.titel)}», damit die Klasse schon in der Lektion damit arbeiten kann.</p>
+    ${x ? `<p><span class="chip">${esc(status(x))}</span></p>${vorschau(x, lid, true)}` : ""}
+    <div class="feld" style="margin-top:8px"><label for="li-wunsch">${x ? "Überarbeiten: was soll Claude ändern?" : "Wünsche an Claude (optional)"}</label><input id="li-wunsch" placeholder="${x ? "z. B. zwei Fragen einfacher, eine Zuordnung mehr" : "z. B. 8 Übungen, einfache Sprache"}"></div>
+    <div class="reihe">
+      <button class="${x ? "" : "pri"}" data-a="li-ki" ${busy ? "disabled" : ""}>${busy ? '<span class="lade"></span> Claude arbeitet …' : x ? "Mit Claude überarbeiten" : "Lern-App-Inhalte mit Claude erstellen"}</button>
+      ${x ? freigabeKnoepfe(x, k) : ""}
+    </div>
+    ${x && !k.lernCode ? `<p class="hinweis">Die Klasse hat noch keinen Klassencode. Zuerst in der Klasse → Tab «Lern-App-Auswertung» einen Code erstellen und den Link der Klasse geben.</p>` : ""}
+    ${x ? `<p class="mut klein-t">Freigegebene Inhalte erscheinen sofort in der Lern-App, aber nur auf Geräten, die den Link mit Klassencode geöffnet haben (beim nächsten Öffnen der Lern-App).</p>` : ""}
+  </section>`;
+}
+function freigabeKnoepfe(x, k) {
+  const leer = !(x.inhalt?.kapitel?.karten?.length || x.inhalt?.uebungen?.length || x.inhalt?.sortieren?.length);
+  const fertig = x.supabaseId && x.aktiv && !geaendert(x);
+  return `<button class="pri" data-a="li-frei" ${!k.lernCode || leer || fertig || ui.busy["lif" + x.id] ? "disabled" : ""}>${ui.busy["lif" + x.id] ? "Wird freigegeben …" : fertig ? "In der Lern-App ✓" : x.supabaseId && x.aktiv ? `Änderungen freigeben` : x.supabaseId ? "Wieder freigeben" : "Für die Lern-App freigeben"}</button>
+    ${x.supabaseId && x.aktiv ? `<button data-a="li-zurueck">Zurückziehen</button>` : ""}
+    <button class="ghost" data-a="li-loeschen">Löschen</button>`;
+}
+
+// ---------- Tab «4 Veröffentlichen»: nach der Lektion ----------
+function nachher(lid) {
+  const l = S.lektionen[lid], k = S.klassen[l.klasseId] || {}, x = vonLektion(lid), v = ui.liVorschlag?.[lid];
+  if (!P.lernapp(k)) return `<p class="mut">Für ${esc(P.klassenName(k))} ist keine Lern-App eingetragen (Klasse → Einstellungen).</p>`;
+  if (!x) return `<p class="mut">Für diese Lektion gibt es noch keine Lern-App-Inhalte. Erstellen: Tab «2 Material» → «Lern-App für diese Lektion».</p> <button class="klein" data-a="ltab" data-v="material">Zum Material</button>`;
+  const fb = l.feedback || {};
+  const busy = ui.busy["lin" + lid];
+  return `<p><span class="chip">${esc(status(x))}</span></p>
+    <p class="klein-t">Nach der Lektion: Claude prüft anhand der Nachbesprechung, was fehlt oder geändert werden sollte (z. B. Stoff, der offen blieb).</p>
+    ${!fb.erreicht && !fb.offen ? `<p class="mut klein-t">Noch keine Nachbesprechung. Ergänzungen sind auch ohne möglich, werden aber ungenauer.</p>` : ""}
+    <button data-a="li-ergaenzen" ${busy ? "disabled" : ""}>${busy ? '<span class="lade"></span> Claude prüft …' : "Ergänzungen vorschlagen"}</button>
+    ${v ? `<div class="hinweis" style="margin-top:12px"><p><strong>Vorschlag von Claude</strong></p><p>${esc(v.begruendung)}</p>
+      ${v.karten.length ? `<p class="klein-t"><strong>Neue Karten:</strong> ${v.karten.map(c => esc(c.titel)).join(", ")}</p>` : ""}
+      ${v.uebungen.length ? `<p class="klein-t"><strong>Neue Übungen:</strong></p><ol class="klein-t">${v.uebungen.map(u => `<li>${esc(u.frage)} <span class="mut">✓ ${esc(richtigText(u))}</span></li>`).join("")}</ol>` : ""}
+      ${v.sortieren.length ? `<p class="klein-t"><strong>Neue Sortieraufgabe:</strong> ${v.sortieren.map(s => esc(s.titel)).join(", ")}</p>` : ""}
+      ${v.entfernen.length ? `<p class="klein-t"><strong>Entfernen:</strong> ${v.entfernen.map(i => esc(x.inhalt.uebungen[i]?.frage || "")).join("; ")}</p>` : ""}
+      ${!v.karten.length && !v.uebungen.length && !v.sortieren.length && !v.entfernen.length ? `<p class="klein-t">Keine Änderungen nötig.</p>` : `<div class="reihe"><button class="pri" data-a="li-erg-ueb">Übernehmen</button><button class="ghost" data-a="li-erg-weg">Verwerfen</button></div>`}</div>` : ""}
+    <div class="reihe" style="margin-top:12px">${freigabeKnoepfe(x, k)}</div>
+    <details style="margin-top:14px"><summary class="klein-t">Dauerhaft im GitHub-Archiv ablegen (über den Workflow)</summary>
+      <p class="klein-t">Legt die Inhalte zusätzlich in <code>inhalt/thema.js</code> der Lern-App ab, über «Lern-Apps» und <code>/workflow-app-sync</code> in Claude Code. Dann sehen sie alle, auch ohne Klassencode, und das Kapitel lässt sich nach der Prüfung in die Repetition verschieben.</p>
+      <button class="klein" data-a="li-archiv">Fürs GitHub-Archiv freigeben</button></details>`;
+}
+
+// ---------- Claude ----------
+function grundlage(l, k, t) {
+  const ms = liste("material", m => m.lektionId === l.id && m.inhalt && !P.NUR_LP.has(m.art)).map(m => `${P.MATERIALARTEN[m.art]} «${m.titel}»: ${JSON.stringify(m.inhalt).slice(0, 5000)}`);
+  return `${K().klasseText(k)}
+Thema (= Kapitel der App): ${t.titel}
+Lektion ${l.datum}: ${l.titel || ""}
+Lernziele:
+${l.ziele || l.ziel || "(keine)"}
+Ablauf:
+${K().phasenText(l)}
+Material:
+${ms.join("\n") || "(keins)"}`;
+}
+const FORMAT = `Typen der Übungen: "auswahl" (optionen, richtig = Index ab 0), "mehrfach" (optionen, richtig = Liste von Indizes), "zuordnen" (paare mit links/rechts, rechte Seiten verschieden), höchstens 1 "offen" (musterloesung). Jede Übung mit kurzer "erklaerung".
+Sortieraufgabe: titel, 2 bis 4 kategorien mit name und begriffe (mind. 4 Begriffe insgesamt), nur wenn das Thema sich eignet.`;
+function bereinigen(r, alt) {
+  const uebungen = (r.uebungen || []).filter(K().pruefeFrage).slice(0, 30);
+  return {
+    kapitel: { ...(alt?.kapitel || {}), icon: r.icon || alt?.kapitel?.icon || "📘", karten: (r.karten || []).filter(kartenOk).slice(0, 12).map(c => ({ titel: String(c.titel), text: String(c.text), ...(c.merksatz ? { merksatz: String(c.merksatz) } : {}) })) },
+    uebungen, sortieren: (r.sortieren || []).filter(sortierOk).slice(0, 3), verworfen: (r.uebungen || []).length - uebungen.length
+  };
+}
+
+aktionen["li-ki"] = () => {
+  const lid = lektionId(), wunsch = document.getElementById("li-wunsch")?.value.trim() || "";
+  const l = { id: lid, ...S.lektionen[lid] }, k = S.klassen[l.klasseId], t = P.themaVon(l), x = vonLektion(lid);
+  if (!t) return;
+  return K().beschaeftigt("li" + lid, async () => {
+    const r = await K().frage(x
+      ? `Überarbeite die Inhalte einer Lern-App für eine Lektion. ${K().REGELN}
+${grundlage(l, k, t)}
+Bisherige Inhalte (JSON): ${JSON.stringify({ icon: x.inhalt.kapitel.icon, karten: x.inhalt.kapitel.karten, uebungen: x.inhalt.uebungen, sortieren: x.inhalt.sortieren }).slice(0, 12000)}
+Änderungswunsch der Lehrperson: ${wunsch || "Prüfe Qualität und Verständlichkeit, ändere nur, was nötig ist."}
+${FORMAT}
+Antworte nur mit JSON, mit allen Inhalten (auch den unveränderten): {"icon":"📘","karten":[...],"uebungen":[...],"sortieren":[...]}`
+      : `Erstelle Inhalte für eine Lern-App (Lernkarten, Übungsfragen, Sortieraufgabe) für eine Lektion, die noch stattfindet. Die Lernenden nutzen die App schon in der Lektion und danach zum Üben. ${K().REGELN}
+${grundlage(l, k, t)}
+${wunsch ? "Wünsche der Lehrperson: " + wunsch : ""}
+Regeln:
+- 1 bis 4 Lernkarten (titel, text, merksatz) zum Stoff der Lektion, passend zum geplanten Ablauf.
+- 6 bis 10 Übungen, gemischt, vom Einfachen zum Schwierigen, nur zu den Lernzielen.
+${FORMAT}
+- icon: ein passendes Emoji für das Kapitel.
+Antworte nur mit JSON: {"icon":"📘","karten":[{"titel":"...","text":"...","merksatz":"..."}],"uebungen":[{"typ":"auswahl","frage":"...","optionen":["..."],"richtig":0,"erklaerung":"..."}],"sortieren":[]}`);
+    const b = bereinigen(r, x?.inhalt);
+    const inhalt = { kapitel: { id: t.kapitelId, titel: t.titel, icon: b.kapitel.icon, karten: b.kapitel.karten }, uebungen: b.uebungen, sortieren: b.sortieren };
+    const id = x?.id || neueId();
+    await speichern("lerninhalte", id, { ...(x || { lektionId: lid, klasseId: l.klasseId, erstellt: Date.now() }), ...(x ? { vorher: x.inhalt } : {}), inhalt });
+    if (b.verworfen) toast(`${b.verworfen} fehlerhafte Frage${b.verworfen > 1 ? "n" : ""} aussortiert.`);
+  });
+};
+aktionen["li-weg"] = async (el) => {
+  const x = structuredClone(vonLektion(lektionId())); if (!x) return;
+  const n = +el.dataset.i;
+  if (el.dataset.v === "karte") x.inhalt.kapitel.karten.splice(n, 1);
+  else if (el.dataset.v === "uebung") x.inhalt.uebungen.splice(n, 1);
+  else x.inhalt.sortieren.splice(n, 1);
+  await speichern("lerninhalte", x.id, x); render();
+};
+
+aktionen["li-frei"] = async () => {
+  const lid = lektionId(), x = vonLektion(lid), l = S.lektionen[lid], k = S.klassen[l.klasseId];
+  if (!x || !k?.lernCode) return;
+  ui.busy["lif" + x.id] = true; render();
+  try {
+    const json = q(JSON.stringify(x.inhalt)) + "::jsonb";
+    let id = x.supabaseId, version = x.version || 1;
+    if (id && x.code === k.lernCode && UUID_RE.test(String(id))) {
+      const neu = x.aktiv && geaendert(x) ? version + 1 : version;
+      await sql(`update public.lernapp_inhalte set inhalt = ${json}, datum = ${q(l.datum)}::date, version = ${neu}, aktiv = true where id = ${q(id)} and klasse = ${q(k.lernCode)} returning id`);
+      version = neu;
+    } else {
+      const z = await sql(`insert into public.lernapp_inhalte (klasse, datum, inhalt) values (${q(k.lernCode)}, ${q(l.datum)}::date, ${json}) returning id`);
+      id = z[0]?.id; version = 1;
+      if (!UUID_RE.test(String(id))) throw new Error("Supabase hat keine Kennung zurückgegeben.");
+    }
+    await speichern("lerninhalte", x.id, { ...vonLektion(lid), supabaseId: id, code: k.lernCode, aktiv: true, version, freigabeStand: stand(x), freigegeben: heute() });
+    toast("Freigegeben. Die Lern-App zeigt die Inhalte beim nächsten Öffnen.");
+  } catch (e) { toast(e.message, 6000); }
+  finally { ui.busy["lif" + x.id] = false; render(); }
+};
+aktionen["li-zurueck"] = async () => {
+  const x = vonLektion(lektionId()); if (!x || !UUID_RE.test(String(x.supabaseId))) return;
+  try { await sql(`update public.lernapp_inhalte set aktiv = false where id = ${q(x.supabaseId)} returning id`); await speichern("lerninhalte", x.id, { ...x, aktiv: false }); toast("Zurückgezogen."); render(); }
+  catch (e) { toast(e.message, 6000); }
+};
+aktionen["li-loeschen"] = () => {
+  const x = vonLektion(lektionId()); if (!x) return;
+  dialog(`<h2>Lern-App-Inhalte löschen?</h2><p>${x.supabaseId ? "Sie verschwinden auch aus der Lern-App (beim nächsten Öffnen)." : "Der Entwurf wird gelöscht."}</p>`, async () => {
+    if (x.supabaseId && UUID_RE.test(String(x.supabaseId))) await sql(`delete from public.lernapp_inhalte where id = ${q(x.supabaseId)} returning id`);
+    await loeschen("lerninhalte", x.id); render();
+  }, "Löschen");
+};
+
+aktionen["li-ergaenzen"] = () => {
+  const lid = lektionId(), l = { id: lid, ...S.lektionen[lid] }, k = S.klassen[l.klasseId], t = P.themaVon(l), x = vonLektion(lid);
+  if (!x || !t) return;
+  return K().beschaeftigt("lin" + lid, async () => {
+    const fb = l.feedback || {};
+    const r = await K().frage(`Die Lektion ist vorbei. Prüfe, ob die Inhalte der Lern-App zur Lektion ergänzt oder angepasst werden sollten. ${K().REGELN}
+${grundlage(l, k, t)}
+Nachbesprechung: erreicht: ${fb.erreicht || "?"}; offen geblieben: ${fb.offen || "?"}; Notizen: ${fb.notiz || fb.text || "-"}
+Bisherige Übungen (Index: Frage): ${x.inhalt.uebungen.map((u, i) => `${i}: ${u.frage}`).join(" | ") || "(keine)"}
+Bisherige Karten: ${x.inhalt.kapitel.karten.map(c => c.titel).join(", ") || "(keine)"}
+Schlage nur vor, was nötig ist: neue Karten/Übungen zu Stoff, der offen blieb oder anders als geplant behandelt wurde; Übungen entfernen, deren Stoff nicht drankam. Keine Doppel zu bestehenden Fragen.
+${FORMAT}
+Antworte nur mit JSON: {"karten":[],"uebungen":[],"sortieren":[],"entfernen":[Indizes bisheriger Übungen],"begruendung":"1-3 Sätze"}`);
+    const b = bereinigen(r, x.inhalt);
+    (ui.liVorschlag ||= {})[lid] = { karten: b.kapitel.karten, uebungen: b.uebungen, sortieren: b.sortieren,
+      entfernen: [...new Set((r.entfernen || []).map(Number))].filter(i => Number.isInteger(i) && i >= 0 && i < x.inhalt.uebungen.length), begruendung: String(r.begruendung || "") };
+  });
+};
+aktionen["li-erg-ueb"] = async () => {
+  const lid = lektionId(), v = ui.liVorschlag?.[lid], x = structuredClone(vonLektion(lid)); if (!v || !x) return;
+  const norm = (s) => String(s || "").trim().toLowerCase();
+  const vorher = structuredClone(x.inhalt);
+  x.inhalt.uebungen = x.inhalt.uebungen.filter((u, i) => !v.entfernen.includes(i));
+  const fr = new Set(x.inhalt.uebungen.map(u => norm(u.frage)));
+  x.inhalt.uebungen.push(...v.uebungen.filter(u => !fr.has(norm(u.frage))));
+  const kt = new Set(x.inhalt.kapitel.karten.map(c => norm(c.titel)));
+  x.inhalt.kapitel.karten.push(...v.karten.filter(c => !kt.has(norm(c.titel))));
+  const st = new Set(x.inhalt.sortieren.map(s => norm(s.titel)));
+  x.inhalt.sortieren.push(...v.sortieren.filter(s => !st.has(norm(s.titel))));
+  delete ui.liVorschlag[lid];
+  await speichern("lerninhalte", x.id, { ...x, vorher });
+  toast(x.supabaseId && x.aktiv ? "Übernommen. Jetzt «Änderungen freigeben»." : "Übernommen."); render();
+};
+aktionen["li-erg-weg"] = () => { delete ui.liVorschlag[lektionId()]; render(); };
+
+aktionen["li-archiv"] = async () => {
+  const lid = lektionId(), x = vonLektion(lid), l = S.lektionen[lid], k = S.klassen[l.klasseId], t = P.themaVon(l);
+  if (!x || !t) return;
+  const paket = { datum: l.datum, fach: k.fach, klasse: k.klasse, thema: t.titel, notiz: l.ziel || l.titel || "", kapitel: x.inhalt.kapitel, uebungen: x.inhalt.uebungen, sortieren: x.inhalt.sortieren };
+  for (const alt of liste("pakete", p => p.lektionId === lid && (p.status === "entwurf" || p.status === "bereit"))) await speichern("pakete", alt.id, { ...alt, status: "verworfen" });
+  await speichern("pakete", neueId(), { typ: "lektion", klasseId: l.klasseId, lektionId: lid, fach: k.fach, repo: P.lernapp(k), paket, status: "bereit", freigegeben: Date.now(), erstellt: Date.now() });
+  toast("Fürs Archiv freigegeben. Übertragen über «Lern-Apps» und /workflow-app-sync."); render();
+};
+
+window.__LI = { vorher, nachher };
+}

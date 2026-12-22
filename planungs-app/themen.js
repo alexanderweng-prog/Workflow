@@ -14,6 +14,11 @@ const istPuffer = (l) => /puffer|repetition|reserve/i.test(l.ziel || "") && !(l.
 async function lektionLoeschen(id) {
   for (const m of liste("material", m => m.lektionId === id)) await loeschen("material", m.id);
   for (const p of liste("pakete", p => p.lektionId === id && (p.status === "entwurf" || p.status === "verworfen"))) await loeschen("pakete", p.id);
+  for (const x of liste("lerninhalte", x => x.lektionId === id)) {
+    // Freigegebene Inhalte auch aus der Lern-App nehmen
+    if (x.supabaseId && /^[0-9a-f-]{36}$/.test(String(x.supabaseId)) && window.__AUSW) { try { await window.__AUSW.sql(`delete from public.lernapp_inhalte where id = '${x.supabaseId}' returning id`); } catch { /* bleibt in Supabase, Lernende sehen es weiter */ } }
+    await loeschen("lerninhalte", x.id);
+  }
   await loeschen("lektionen", id);
 }
 aktionen["lektion-weg"] = () => {

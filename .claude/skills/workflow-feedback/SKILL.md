@@ -29,6 +29,7 @@ Wenn Alex kurz angebunden ist: alle Phasen in einer Nachricht abfragen.
 - Eintrag im Änderungsprotokoll. Änderungen Alex kurz zeigen.
 
 ## 5. Lern-App-Paket erstellen
+Normalerweise sind die Lern-App-Inhalte schon vor der Lektion in der Planungs-App erstellt und über Supabase freigegeben (Tab «2 Material»). Dann hier nur Ergänzungen aus der Nachbesprechung vorschlagen; ein Paket fürs GitHub-Archiv nur, wenn Alex es will.
 Aus dem tatsächlich behandelten Stoff und dem Material (nicht aus dem geplanten, falls abweichend):
 - Datei `faecher/<fach>-<klasse>/app-pakete/<JJJJ-MM-TT>-<kapitel-id>.json` nach `vorlagen/lektion-beispiel.json`.
 - **Kapitel = Thema.** Mit `node werkzeuge/lektion.mjs kapitel --app <app>` prüfen, ob das Thema schon ein Kapitel hat (auch in der Repetition) und dessen id verwenden. Neue id nur für ein neues Thema. Das Werkzeug lehnt Termin-Namen ab.

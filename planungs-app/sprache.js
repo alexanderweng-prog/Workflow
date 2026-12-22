@@ -57,6 +57,7 @@ const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform ==
 // ---------- Oberfläche ----------
 const css = document.createElement("style");
 css.textContent = `
+body{padding-bottom:84px}
 #sp-knopf{position:fixed;right:clamp(12px,3vw,28px);bottom:clamp(12px,3vw,28px);z-index:20;background:var(--acc);color:var(--acc-ink);border:2px solid var(--acc-ink);font-weight:700;padding:12px 18px;box-shadow:0 4px 14px rgb(0 0 0/.18)}
 #sp{position:fixed;right:0;top:0;bottom:0;width:min(440px,100vw);z-index:30;background:var(--bg);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgb(0 0 0/.15);display:flex;flex-direction:column}
 #sp[hidden]{display:none}

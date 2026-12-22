@@ -12,9 +12,9 @@ const KAPITEL = [
 <li><strong>Einstellungen der Klasse:</strong> erster und letzter Schultag, Lektionen pro Wochentag, Ferien. Ohne diese Angaben kann die App keine Termine berechnen.</li>
 <li><strong>Jahresplanung:</strong> Themen, Prüfungen und Wünsche eintragen, ${K("Weiter: Lektionen pro Thema")}, Claudes Vorschlag anpassen, dann ${K("Jahresplanung erstellen")}.</li>
 <li><strong>Lektion planen:</strong> Lektion anklicken → Tab «1 Planung» → ${K("Neu planen mit Claude")} oder von Hand.</li>
-<li><strong>Material:</strong> Tab «2 Material» → ${K("Alles erstellen")}: Unterlagen, Präparation und Methodenerklärung.</li>
+<li><strong>Material:</strong> Tab «2 Material» → ${K("Alles erstellen")}: Unterlagen, Präparation und Methodenerklärung. Dort auch die Inhalte für die Lern-App erstellen und freigeben, damit die Klasse sie schon in der Lektion nutzen kann.</li>
 <li><strong>Nach der Lektion:</strong> Tab «3 Nachbesprechung» → Gespräch mit Claude → ${K("Zusammenfassen und Planung anpassen")}.</li>
-<li><strong>Veröffentlichen:</strong> Tab «4 Veröffentlichen» → Material in OneDrive, Text für OneNote, Paket für die Lern-App.</li>
+<li><strong>Veröffentlichen:</strong> Tab «4 Veröffentlichen» → Material in OneDrive, Text für OneNote, Ergänzungen für die Lern-App.</li>
 </ol>
 <p>Fast alles lässt sich auch per <a href="#hilfe-sprache">Gespräch mit Claude</a> eintragen.</p>`],
   ["klassen", "Klassen und Fächer", `
@@ -116,6 +116,22 @@ const KAPITEL = [
 <li>${K("Lösung dazu erstellen")}: Lösungsblatt zu Arbeitsblättern, Dossiers und weiteren Klassenunterlagen.</li>
 <li>${K("Word")}, ${K("PowerPoint")}, ${K("PDF")}: herunterladen. Präparationen sind im Querformat.</li>
 </ul>`],
+  ["lerninhalt", "Lern-App für die Lektion (vor dem Unterricht)", `
+<p>Damit die Klasse schon in der Lektion mit der Lern-App arbeiten kann, erstellst du die Inhalte vorher.</p>
+<ol>
+<li>Lektion öffnen, Tab «2 Material», Karte «Lern-App für diese Lektion». Voraussetzung: Die Lektion hat ein Thema (= Kapitel der App).</li>
+<li>${K("Lern-App-Inhalte mit Claude erstellen")}: Claude macht aus Lernzielen, Ablauf und Material Lernkarten, 6 bis 10 Übungen und evtl. eine Sortieraufgabe. Wünsche (z. B. «einfache Sprache») ins Feld darüber.</li>
+<li>Vorschau prüfen. Einzelne Karten, Fragen oder Sortieraufgaben mit ✕ entfernen oder mit ${K("Mit Claude überarbeiten")} ändern lassen.</li>
+<li>${K("Für die Lern-App freigeben")}: Die Inhalte gehen direkt über Supabase in die Lern-App, ohne Claude Code.</li>
+</ol>
+<ul>
+<li><strong>Wer sieht es:</strong> nur Geräte, die den Klassenlink (mit Klassencode) geöffnet haben. Den Code erstellst du in der Klasse → Tab «Lern-App-Auswertung». Ohne Code ist Freigeben gesperrt.</li>
+<li><strong>Wann:</strong> beim nächsten Öffnen oder Neuladen der Lern-App. Ist die Startseite offen, erscheint es nach wenigen Sekunden; mitten in einer Übung nicht.</li>
+<li><strong>Ändern:</strong> nach dem Freigeben weiter bearbeiten, dann ${K("Änderungen freigeben")}. ${K("Zurückziehen")} blendet die Inhalte aus, ${K("Löschen")} entfernt sie ganz. Wird die Lektion gelöscht, verschwinden auch ihre Inhalte aus der Lern-App.</li>
+<li><strong>Nach der Lektion:</strong> Tab «4 Veröffentlichen» → ${K("Ergänzungen vorschlagen")}. Claude nutzt die Nachbesprechung (was offen blieb).</li>
+<li><strong>Dauerhaft:</strong> Supabase-Inhalte hängen am Klassencode. Wer alles ohne Code sehen soll oder das Kapitel nach der Prüfung in die Repetition verschieben will, legt es zusätzlich im GitHub-Archiv ab (Tab «4», «Fürs GitHub-Archiv freigeben», dann <code>/workflow-app-sync</code>).</li>
+<li>Offline zeigt die Lern-App den zuletzt geladenen Stand.</li>
+</ul>`],
   ["arbeitsblatt", "Digitale Arbeitsblätter (Lernkontrolle)", `
 <p>Statt eines Arbeitsblatts auf Papier löst die Klasse ein Blatt in der Lern-App. Du siehst danach pro Aufgabe, was gut und was schlecht ging, und kannst die Aufgaben mit Claude anpassen.</p>
 <ol>
@@ -156,7 +172,7 @@ const KAPITEL = [
 <ul>
 <li><strong>OneDrive:</strong> Material ankreuzen, Format wählen, hochladen. Ordner: Hauptordner / Fach Klasse / Thema. Lösungen und Dokumente «nur für dich» sind nicht vorausgewählt bzw. nicht in der Liste. Die Freigabe für die Klasse (Link, nur Ansehen) setzt du einmal in OneDrive auf dem Klassen- oder Themenordner.</li>
 <li><strong>OneNote:</strong> OneNote lässt sich nicht direkt beschreiben. Die App erstellt einen Text mit Zielen und Links; ${K("Kopieren")} und in die Seite der Lektion einfügen.</li>
-<li><strong>Lern-App:</strong> Claude erstellt aus dem, was tatsächlich drankam, Lernkarten, Übungen und eine Sortieraufgabe. Du prüfst die Vorschau und klickst ${K("Für die Lern-App freigeben")}. Dafür braucht die Lektion ein Thema.</li>
+<li><strong>Lern-App:</strong> Nach der Lektion schlägt Claude mit ${K("Ergänzungen vorschlagen")} anhand der Nachbesprechung neue oder zu entfernende Fragen vor. ${K("Übernehmen")}, dann ${K("Änderungen freigeben")}. Siehe <a href="#hilfe-lerninhalt">Lern-App für die Lektion</a>.</li>
 </ul>`],
   ["lernapps", "Lern-Apps", `
 <ul>

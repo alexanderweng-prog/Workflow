@@ -503,7 +503,7 @@ async function alsPdf(m) {
   return doc.output("blob");
 }
 async function datei(m, f) { if (f === "docx") return alsDocx(m); if (f === "pptx") return alsPptx(m); return alsPdf(m); }
-window.__K = { datei, dateiname, erstelleMaterial, jsonAus, REGELN, erfahrungenText, klasseText, frage, beschaeftigt };
+window.__K = { datei, dateiname, erstelleMaterial, jsonAus, REGELN, erfahrungenText, klasseText, frage, beschaeftigt, phasenText, pruefeFrage };
 
 // ---------- OneDrive ----------
 const SERVER = "Microsoft 365";
