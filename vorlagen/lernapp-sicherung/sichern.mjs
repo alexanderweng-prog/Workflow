@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 const URL = "https://pkyvwegohgljtvdarahb.supabase.co";
 const OEFFENTLICH = "sb_publishable_0-o95-dBE8MPg_TVyQSzuA_4OQkneJ8";
-const TEILE = ["klassen", "kapitel", "inhalte", "blaetter", "abgaben", "antworten"];
+const TEILE = ["klassen", "kapitel", "inhalte", "blaetter", "abgaben", "antworten", "unterricht", "unterricht_teile"];
 
 const schluessel = process.env.LERNAPP_SICHERUNG;
 if (!schluessel) { console.error("Secret LERNAPP_SICHERUNG fehlt (Settings → Secrets and variables → Actions)."); process.exit(1); }

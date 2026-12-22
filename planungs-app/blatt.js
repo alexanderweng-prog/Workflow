@@ -297,13 +297,13 @@ const tausch = (b, i, j) => { if (j < 0 || j >= b.aufgaben.length) return; [b.au
 aktionen["bl-auf-hoch"] = (el) => aendern(bidAkt(), b => tausch(b, +el.dataset.i, +el.dataset.i - 1));
 aktionen["bl-auf-runter"] = (el) => aendern(bidAkt(), b => tausch(b, +el.dataset.i, +el.dataset.i + 1));
 
-aktionen["bl-freigeben"] = async () => {
-  const bid = bidAkt(), b = S.blaetter[bid], k = S.klassen[b.klasseId];
-  if (!k?.lernCode) return toast("Zuerst einen Klassencode erstellen.");
+const bereit = (b) => !!(b.aufgaben || []).length && b.aufgaben.every(a => !maengel(normal(a)));
+async function freigeben(bid) {
+  const b = S.blaetter[bid], k = S.klassen[b.klasseId];
+  if (!k?.lernCode) throw new Error("Zuerst einen Klassencode erstellen.");
   const { pub, loes } = teilen(b.aufgaben || []);
   const mod = "anonym";
-  ui.busy["blf" + bid] = true; render();
-  try {
+  {
     let id = b.supabaseId, version = b.version || 1;
     const gleicherCode = !!id && b.code === k.lernCode;
     if (gleicherCode) {
@@ -317,14 +317,20 @@ aktionen["bl-freigeben"] = async () => {
       if (!UUID_RE.test(String(id))) throw new Error("Supabase hat keine Kennung zurückgegeben.");
     }
     await aendern(bid, x => { x.supabaseId = id; x.code = k.lernCode; x.aktiv = true; x.version = version; x.versionen = { ...(gleicherCode ? x.versionen : {}), [version]: structuredClone(x.aufgaben) }; x.freigabeStand = stand(x); x.freigegeben = heute(); });
-    toast("Freigegeben. Die Klasse sieht das Blatt in der Lern-App.");
-  } catch (e) { toast(e.message, 6000); }
+  }
+}
+aktionen["bl-freigeben"] = async () => {
+  const bid = bidAkt(); ui.busy["blf" + bid] = true; render();
+  try { await freigeben(bid); toast("Freigegeben. Die Klasse sieht das Blatt in der Lern-App."); }
+  catch (e) { toast(e.message, 6000); }
   finally { ui.busy["blf" + bid] = false; render(); }
 };
+async function zurueck(bid) {
+  const b = S.blaetter[bid]; if (!UUID_RE.test(String(b.supabaseId))) return;
+  await sql(`update public.lernapp_blaetter set aktiv = false where id = ${q(b.supabaseId)} returning id`); await aendern(bid, x => { x.aktiv = false; });
+}
 aktionen["bl-zurueck"] = async () => {
-  const bid = bidAkt(), b = S.blaetter[bid];
-  if (!UUID_RE.test(String(b.supabaseId))) return;
-  try { await sql(`update public.lernapp_blaetter set aktiv = false where id = ${q(b.supabaseId)} returning id`); await aendern(bid, x => { x.aktiv = false; }); toast("Zurückgezogen. Abgaben bleiben erhalten."); }
+  try { await zurueck(bidAkt()); toast("Zurückgezogen. Abgaben bleiben erhalten."); }
   catch (e) { toast(e.message, 6000); }
 };
 aktionen["bl-weg"] = () => {
@@ -405,5 +411,5 @@ aktionen["bl-anp-ueb"] = async () => {
 };
 aktionen["bl-anp-weg"] = () => { delete ui.blAnp[bidAkt()]; render(); };
 
-window.__BLATT = { karte, ansicht, teilen, bewerte, normal };
+window.__BLATT = { bereit, freigeben, zurueck, stand, geaendert, karte, ansicht, teilen, bewerte, normal };
 }

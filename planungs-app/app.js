@@ -110,7 +110,7 @@ const LERNAPP = "alexanderweng-prog/Lernapp-Geruest";
 const lernapp = (k) => (k && !k.lernappAus) ? LERNAPP : "";
 
 // ---------- Daten ----------
-const KOLL = ["klassen", "themen", "pruefungen", "lektionen", "material", "erfahrungen", "pakete", "einstellungen", "blaetter", "lerninhalte"];
+const KOLL = ["klassen", "themen", "pruefungen", "lektionen", "material", "erfahrungen", "pakete", "einstellungen", "blaetter", "lerninhalte", "unterricht"];
 const S = Object.fromEntries(KOLL.map(k => [k, {}]));
 const geladen = new Set();
 let db = null, sample = null, mcp = null, downloads = null, diktat = null, tts = null;
@@ -134,7 +134,7 @@ function spaeterSpeichern(koll, id) {
   const t = setTimeout(() => { speichern(koll, id, S[koll][id]).finally(() => { if (verzoegert.get(key) === t) { verzoegert.delete(key); ungespeichert.delete(key); } }); }, 700);
   verzoegert.set(key, t);
 }
-async function loeschen(koll, id) { delete S[koll][id]; if (db) await db.doc(koll + "/" + id).delete(); }
+async function loeschen(koll, id) { if (window.__UN && S[koll][id]) await window.__UN.vorLoeschen(koll, id, S[koll][id]); delete S[koll][id]; if (db) await db.doc(koll + "/" + id).delete(); }
 const hl = (x) => window.__HILFE_LINK ? window.__HILFE_LINK(x) : "";
 const anz = (n, e, m) => `${n} ${n === 1 ? e : m}`;
 const liste = (koll, filter = () => true) => Object.entries(S[koll]).map(([id, v]) => ({ id, ...v })).filter(filter);
@@ -343,9 +343,10 @@ function klasseEinstellungen(id) {
 function ansichtLektion(id) {
   const l = S.lektionen[id], k = S.klassen[l.klasseId] || {}, t = themaVon(l);
   const ts = liste("themen", x => x.klasseId === l.klasseId).sort((a, b) => (a.reihe || 0) - (b.reihe || 0));
-  const tabs = [["planung", "1 Planung"], ["material", "2 Material"], ["nach", "3 Nachbesprechung"], ["publ", "4 Veröffentlichen"]];
+  const tabs = [["planung", "1 Planung"], ["material", "2 Material"], ...(window.__UN ? [["unterricht", "3 Unterricht"]] : []), ["nach", "4 Nachbesprechung"], ["publ", "5 Veröffentlichen"]];
   let inhalt;
   if (ui.lektionTab === "material") inhalt = lektionMaterial(id);
+  else if (ui.lektionTab === "unterricht" && window.__UN) inhalt = window.__UN.ansicht(id);
   else if (ui.lektionTab === "nach") inhalt = lektionNach(id);
   else if (ui.lektionTab === "publ") inhalt = lektionPubl(id);
   else inhalt = lektionPlanung(id);
@@ -360,7 +361,7 @@ function ansichtLektion(id) {
     <select data-b="lektionen|${esc(id)}|status" style="width:auto" aria-label="Status">${Object.entries(STATUS).map(([v, n]) => `<option value="${v}" ${(l.status || "geplant") === v ? "selected" : ""}>${n}</option>`).join("")}</select>
     <span class="mut">${esc(fmtLang(l.datum))}</span>
   </div>
-  <div class="tabs" role="tablist">${tabs.map(([v, n]) => `<button role="tab" aria-selected="${ui.lektionTab === v}" class="${ui.lektionTab === v ? "on" : ""}" data-a="ltab" data-v="${v}">${n}</button>`).join("")}${hl({ planung: "planung", material: "material", nach: "nach", publ: "publ" }[ui.lektionTab] || "planung")}</div>
+  <div class="tabs" role="tablist">${tabs.map(([v, n]) => `<button role="tab" aria-selected="${ui.lektionTab === v}" class="${ui.lektionTab === v ? "on" : ""}" data-a="ltab" data-v="${v}">${n}</button>`).join("")}${hl({ planung: "planung", material: "material", unterricht: "unterricht", nach: "nach", publ: "publ" }[ui.lektionTab] || "planung")}</div>
   ${inhalt}`;
 }
 

@@ -87,6 +87,7 @@ document.addEventListener("change", async (e) => {
 
 // ---------- Gemeinsames ----------
 const logo = () => window.__LOGO || null;
+const qrFuer = (m) => m.ohneQr || !window.__UN ? "" : window.__UN.qrPng(m.lektionId, 8);
 const logoUrl = (art) => logo() ? "data:image/png;base64," + logo()[art] : "";
 function angaben(m) {
   const l = S.lektionen[m.lektionId] || {}, k = S.klassen[m.klasseId] || {};
@@ -168,10 +169,16 @@ async function alsPptx(m) {
   const st = D.stil, breit = [338.67, 190.5], fett = !["retro", "comic"].includes(st);
   const grund = (s, art, farbe) => { s.background = st ? { data: ST.deko(st, art, ...breit) } : { color: farbe }; };
   const t = p.addSlide(); grund(t, "titel", D.tBg);
-  t.addText(label(m), { x: 0.9, y: 1.7, w: 11.5, h: 0.5, margin: 0, fontFace: F.text, fontSize: 18, color: D.tSub });
-  t.addText(sauber(i.titel || m.titel), { x: 0.9, y: 2.2, w: st === "retro" ? 8.6 : 11.5, h: 1.9, margin: 0, fontFace: F.titel, fontSize: st === "comic" ? 60 : 48, bold: fett, color: D.tInk, ...(D.titelBg && D.titelBg !== D.tBg ? { highlight: D.titelBg } : {}), valign: "middle", fit: "shrink" });
-  if (i.untertitel) t.addText(sauber(i.untertitel), { x: 0.9, y: 4.2, w: 11.5, h: 0.9, margin: 0, fontFace: F.text, fontSize: 24, color: D.tInk, valign: "top" });
+  const qr = qrFuer(m), tw = qr ? 8.4 : 11.5;
+  t.addText(label(m), { x: 0.9, y: 1.7, w: tw, h: 0.5, margin: 0, fontFace: F.text, fontSize: 18, color: D.tSub });
+  t.addText(sauber(i.titel || m.titel), { x: 0.9, y: 2.2, w: st === "retro" ? Math.min(tw, 8.6) : tw, h: 1.9, margin: 0, fontFace: F.titel, fontSize: st === "comic" ? 60 : 48, bold: fett, color: D.tInk, ...(D.titelBg && D.titelBg !== D.tBg ? { highlight: D.titelBg } : {}), valign: "middle", fit: "shrink" });
+  if (i.untertitel) t.addText(sauber(i.untertitel), { x: 0.9, y: 4.2, w: tw, h: 0.9, margin: 0, fontFace: F.text, fontSize: 24, color: D.tInk, valign: "top" });
   t.addText([angaben(m).klasse, angaben(m).datum].filter(Boolean).join(" · "), { x: 0.9, y: 6.7, w: 9, h: 0.4, margin: 0, fontFace: F.text, fontSize: 14, color: D.tSub });
+  if (qr) {
+    t.addShape(p.ShapeType.rect, { x: 9.75, y: 1.9, w: 2.85, h: 3.3, fill: { color: "FFFFFF" }, line: { color: D.tintLine, width: 1 } });
+    t.addImage({ data: qr, x: 9.85, y: 1.95, w: 2.65, h: 2.65, altText: "QR-Code zur Lektion" });
+    t.addText("Scanne den Code", { x: 9.75, y: 4.6, w: 2.85, h: 0.5, margin: 0, fontFace: F.text, fontSize: 16, color: "111111", align: "center", valign: "middle" });
+  }
   bild(t, D.tLogo);
   for (const f of i.folien || []) {
     const s = p.addSlide(), pk = (f.punkte || []).map(sauber), lay = layoutVon(f); grund(s, "folie", D.paper);
@@ -218,11 +225,12 @@ async function alsPdf(m) {
     const bild = (art) => { if (L) doc.addImage(logoUrl(art), "PNG", 11.63 * zoll, 6.85 * zoll, zoll, zoll * L.h / L.w, art, "FAST"); };
     flaeche(D.tBg); doc.rect(0, 0, B, H, "F"); hinten("titel");
     block(label(m), X, 48, W, 18, TX, "normal", D.tSub);
-    const tw = st === "retro" ? W * 0.72 : W, tg = st === "comic" ? 60 : 48; if (st === "retro") block(i.titel || m.titel, X + 1.4, 77, tw, tg, TF, "bold", D.tint);
+    const qr = qrFuer(m), voll = qr ? W * 0.7 : W, tw = st === "retro" ? Math.min(voll, W * 0.72) : voll, tg = st === "comic" ? 60 : 48; if (st === "retro") block(i.titel || m.titel, X + 1.4, 77, tw, tg, TF, "bold", D.tint);
     if (st === "kritzel") { schrift(TF, "bold", tg); flaeche(D.titelBg); umbruch(i.titel || m.titel, tw).forEach((q, j) => doc.roundedRect(X - 2, 76 - tg * mal * 0.29 + j * tg * mal * 0.42, doc.getTextWidth(q) + 5, tg * mal * 0.38, 3, 2, "F")); }
     const h = block(i.titel || m.titel, X, 76, tw, tg, TF, "bold", D.tInk);
-    if (i.untertitel) block(i.untertitel, X, 76 + h, W, 24, TX, "normal", D.tInk);
+    if (i.untertitel) block(i.untertitel, X, 76 + h, voll, 24, TX, "normal", D.tInk);
     block([angaben(m).klasse, angaben(m).datum].filter(Boolean).join(" · "), X, H - 13, W, 14, TX, "normal", D.tSub); bild(D.tLogo);
+    if (qr) { const g = 72, qx = B - X - g; doc.setFillColor(255, 255, 255); doc.rect(qx, 48, g, g + 11, "F"); doc.addImage(qr, "PNG", qx + 2, 49, g - 4, g - 4, "qr", "FAST"); block("Scanne den Code", qx, 48 + g + 5, g, 16, TX, "normal", "111111", { align: "center" }); }
     for (const f of i.folien || []) {
       doc.addPage(); hinten("folie"); const lay = layoutVon(f), pk = f.punkte || [];
       block(label(m), X, 16, W, 14, TX, "bold", D.accent);
@@ -325,7 +333,8 @@ function alsHtml(m) {
     if (lay === "ablauf") return `<ol class="ablauf">${pk.map(x => `<li>${x}</li>`).join("")}</ol>`;
     return pk.length ? `<ul>${pk.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
   };
-  const folien = [`<section class="titel"><p class="tag">${e(label(m))}</p><h1><span>${e(i.titel || m.titel)}</span></h1>${i.untertitel ? `<p class="unter">${e(i.untertitel)}</p>` : ""}<p class="kopf">${e([a.klasse, a.datum].filter(Boolean).join(" · "))}</p>${bild(D.tLogo)}</section>`,
+  const qr = qrFuer(m);
+  const folien = [`<section class="titel${qr ? " mitqr" : ""}"><p class="tag">${e(label(m))}</p><h1><span>${e(i.titel || m.titel)}</span></h1>${i.untertitel ? `<p class="unter">${e(i.untertitel)}</p>` : ""}<p class="kopf">${e([a.klasse, a.datum].filter(Boolean).join(" · "))}</p>${qr ? `<figure class="qr"><img src="${qr}" alt="QR-Code zur Lektion"><figcaption>Scanne den Code</figcaption></figure>` : ""}${bild(D.tLogo)}</section>`,
     ...(i.folien || []).map(f => `<section><p class="tag">${e(label(m))}</p><h2><span>${e(f.titel)}</span></h2>${inhalt(f)}${bild(D.logo)}</section>`)];
   const html = `<!DOCTYPE html>
 <html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -340,6 +349,7 @@ h2{color:#${D.titelInk}}h1,h2,.zahl strong{font-family:"${web ? web.titel : F.ti
 h1{font-size:2.4em;margin:0 0 .35em;line-height:1.1}h2{font-size:1.6em;margin:0 0 .5em;line-height:1.15}
 .tag{font-size:.68em;font-weight:700;color:#${D.accent};margin:0 0 .3em}.titel .tag{font-size:.8em;font-weight:400;color:#${D.tSub}}
 .unter{font-size:1.15em;margin:0}.kopf{position:absolute;left:5.5%;bottom:5%;font-size:.68em;color:#${D.tSub};margin:0}
+.qr{position:absolute;right:5%;top:22%;width:23%;margin:0;background:#fff;color:#111;text-align:center;padding:0 0 .5em;font-size:.8em}.qr img{display:block;width:100%}.mitqr h1,.mitqr .unter{max-width:68%!important;overflow-wrap:anywhere}
 .logo{position:absolute;right:4.5%;bottom:4.5%;width:7.5%}
 ul{margin:.2em 0 0;padding-left:1.1em}li{margin:.45em 0;line-height:1.3}li::marker{color:#${D.accent}}
 .zahl{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:5%;align-items:center}.zahl strong{font-size:3.6em;line-height:1;color:#${D.accent};text-align:center;overflow-wrap:anywhere}.zahl p{margin:.4em 0;line-height:1.3}
@@ -355,7 +365,7 @@ ${st ? ST.CSS_FOLIE[st] : ""}
 <nav aria-label="Folien"><button id="z" aria-label="Vorherige Folie">←</button><span id="n"></span><button id="w" aria-label="Nächste Folie">→</button><button id="v" aria-label="Vollbild">⛶</button></nav>
 <script>
 (function(){var s=document.querySelectorAll("section"),i=0,m=location.hash.match(/^#(\\d+)$/);if(m)i=Math.min(s.length-1,Math.max(0,m[1]-1));
-function zeige(n){i=Math.max(0,Math.min(s.length-1,n));s.forEach(function(x,k){x.classList.toggle("an",k===i)});document.getElementById("n").textContent=(i+1)+" / "+s.length;history.replaceState(null,"","#"+(i+1))}
+function zeige(n){i=Math.max(0,Math.min(s.length-1,n));s.forEach(function(x,k){x.classList.toggle("an",k===i)});document.getElementById("n").textContent=(i+1)+" / "+s.length;try{history.replaceState(null,"","#"+(i+1))}catch(e){}}
 document.getElementById("z").onclick=function(){zeige(i-1)};document.getElementById("w").onclick=function(){zeige(i+1)};
 document.getElementById("v").onclick=function(){var d=document;if(d.fullscreenElement)d.exitFullscreen();else if(d.documentElement.requestFullscreen)d.documentElement.requestFullscreen()};
 document.addEventListener("keydown",function(e){if(["ArrowRight","PageDown"," ","Enter"].indexOf(e.key)>=0&&e.target.tagName!=="BUTTON"){e.preventDefault();zeige(i+1)}else if(["ArrowLeft","PageUp","Backspace"].indexOf(e.key)>=0){e.preventDefault();zeige(i-1)}else if(e.key==="Home")zeige(0);else if(e.key==="End")zeige(s.length-1)});
@@ -411,5 +421,24 @@ ${teile}
   return new Blob([html], { type: "text/html" });
 }
 Object.assign(K, { exporte: Object.fromEntries(Object.entries({ docx: alsDocx, pptx: alsPptx, pdf: alsPdf, html: alsHtml }).map(([f, tu]) => [f, async (m) => { await festhalten(m); return tu(m); }])) });
-window.__D = { design, karte, FARBEN, SCHRIFTEN, farbeAuto };
+
+// Fassung für den Unterrichtsbereich der Lern-App: Schriften und Hintergründe kommen von dort (Ordner stil/), Bilder nur einmal,
+// Lösungsfelder in Aufgaben fallen weg (ausser im Lösungsblatt). Kein QR-Code, die Klasse ist schon drin.
+async function logoKlein(art) {
+  const b = new Image(); b.src = logoUrl(art); await b.decode();
+  const c = document.createElement("canvas"); c.width = Math.min(280, b.width); c.height = Math.round(b.height * c.width / b.width);
+  c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); return c.toDataURL("image/png");
+}
+async function fuerNetz(m0) {
+  const m = { ...m0, ohneQr: true, inhalt: structuredClone(m0.inhalt) };
+  if (m.art !== "loesung") for (const a of m.inhalt.abschnitte || []) delete a.loesung;
+  for (const f of m.inhalt.folien || []) delete f.notiz;
+  let html = await (await K.exporte.html(m)).text(); const bilder = {}, st = design(m).stil;
+  const ersetze = (was, durch) => { if (was && html.includes(was)) { html = html.split(was).join(durch); return true; } };
+  for (const [k, v] of Object.entries(window.__SCHRIFTEN || {})) ersetze("data:font/ttf;base64," + v.d, `stil/${k}.ttf`);
+  if (st) for (const art of ["folie", "titel"]) if (m.art === "praesentation") ersetze(ST.deko(st, art, 338.67, 190.5), `stil/${st}-${art}.png`);
+  if (logo()) for (const art of ["grau", "weiss"]) if (ersetze(logoUrl(art), `@@logo-${art}@@`)) bilder["logo-" + art] = await logoKlein(art);
+  return { html, bilder };
+}
+window.__D = { fuerNetz, design, karte, FARBEN, SCHRIFTEN, farbeAuto };
 }

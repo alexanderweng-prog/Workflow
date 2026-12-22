@@ -1,6 +1,6 @@
 /* Teil 7: Lern-App-Inhalte pro Lektion (Lernkarten, Übungen, Sortieraufgabe) und Bereich pro Kapitel (aktuell / Repetition).
    Einziger Weg in die Lern-App: Supabase, nur mit Klassenlink. Vor der Lektion im Tab «2 Material» erstellen und freigeben,
-   nach der Lektion im Tab «4 Veröffentlichen» Ergänzungen aus der Nachbesprechung. */
+   nach der Lektion im Tab «5 Veröffentlichen» Ergänzungen aus der Nachbesprechung. */
 {
 "use strict";
 const P = window.__P;
@@ -61,7 +61,7 @@ function freigabeKnoepfe(x, k) {
     <button class="ghost" data-a="li-loeschen">Löschen</button>`;
 }
 
-// ---------- Tab «4 Veröffentlichen»: nach der Lektion ----------
+// ---------- Tab «5 Veröffentlichen»: nach der Lektion ----------
 function nachher(lid) {
   const l = S.lektionen[lid], k = S.klassen[l.klasseId] || {}, x = vonLektion(lid), v = ui.liVorschlag?.[lid];
   if (!P.lernapp(k)) return `<p class="mut">Für ${esc(P.klassenName(k))} ist keine Lern-App eingetragen (Klasse → Einstellungen).</p>`;
@@ -142,11 +142,10 @@ aktionen["li-weg"] = async (el) => {
   await speichern("lerninhalte", x.id, x); render();
 };
 
-aktionen["li-frei"] = async () => {
-  const lid = lektionId(), x = vonLektion(lid), l = S.lektionen[lid], k = S.klassen[l.klasseId];
-  if (!x || !k?.lernCode) return;
-  ui.busy["lif" + x.id] = true; render();
-  try {
+async function freigeben(lid) {
+  const x = vonLektion(lid), l = S.lektionen[lid], k = S.klassen[l.klasseId];
+  if (!x || !k?.lernCode) throw new Error("Zuerst einen Klassencode erstellen.");
+  {
     const json = q(JSON.stringify(x.inhalt)) + "::jsonb";
     let id = x.supabaseId, version = x.version || 1;
     if (id && x.code === k.lernCode && UUID_RE.test(String(id))) {
@@ -163,13 +162,23 @@ aktionen["li-frei"] = async () => {
     const tid = l.themaId, t = tid && S.themen[tid], zurueck = !!t && t.bereich === "repetition";
     if (zurueck) await speichern("themen", tid, { ...t, bereich: "aktuell" });
     if (t) await bereichSetzen(l.klasseId, [{ ...S.themen[tid] }]);
-    toast(zurueck ? "Freigegeben. Das Thema ist wieder «aktuell» statt in der Repetition." : "Freigegeben. Die Lern-App zeigt die Inhalte beim nächsten Öffnen.");
+    return zurueck;
+  }
+}
+aktionen["li-frei"] = async () => {
+  const lid = lektionId(), x = vonLektion(lid); if (!x) return;
+  ui.busy["lif" + x.id] = true; render();
+  try {
+    toast(await freigeben(lid) ? "Freigegeben. Das Thema ist wieder «aktuell» statt in der Repetition." : "Freigegeben. Die Lern-App zeigt die Inhalte beim nächsten Öffnen.");
   } catch (e) { toast(e.message, 6000); }
   finally { ui.busy["lif" + x.id] = false; render(); }
 };
+async function zurueckziehen(lid) {
+  const x = vonLektion(lid); if (!x || !UUID_RE.test(String(x.supabaseId))) return;
+  await sql(`update public.lernapp_inhalte set aktiv = false where id = ${q(x.supabaseId)} returning id`); await speichern("lerninhalte", x.id, { ...x, aktiv: false });
+}
 aktionen["li-zurueck"] = async () => {
-  const x = vonLektion(lektionId()); if (!x || !UUID_RE.test(String(x.supabaseId))) return;
-  try { await sql(`update public.lernapp_inhalte set aktiv = false where id = ${q(x.supabaseId)} returning id`); await speichern("lerninhalte", x.id, { ...x, aktiv: false }); toast("Zurückgezogen."); render(); }
+  try { await zurueckziehen(lektionId()); toast("Zurückgezogen."); render(); }
   catch (e) { toast(e.message, 6000); }
 };
 aktionen["li-loeschen"] = () => {
@@ -253,5 +262,5 @@ aktionen["si-schluessel"] = () => {
   }, "Erstellen");
 };
 
-window.__LI = { vorher, nachher, bereichSetzen, alleBereiche, sicherungKarte };
+window.__LI = { stand, geaendert, freigeben, zurueck: zurueckziehen, vorher, nachher, bereichSetzen, alleBereiche, sicherungKarte };
 }

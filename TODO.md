@@ -21,7 +21,7 @@ Supabase-Tabellen `lernapp_blaetter` (mit Lösungen, für Lernende nicht lesbar)
 - Bekannt: Bewertungen offener Antworten liegen in der Planungs-App, nicht in Supabase.
 
 ### Lern-App-Inhalte vor der Lektion (gebaut 22.12.2026, Lern-App Version 15)
-Lektion → «2 Material» → «Lern-App für diese Lektion»: Claude erstellt, Alex gibt frei, Inhalte gehen über Supabase (`lernapp_inhalte`, für Lernende nur über `lernapp_inhalte_liste` mit aktivem Code) direkt in die Lern-App. Nach der Lektion schlägt Claude in «4 Veröffentlichen» Ergänzungen aus der Nachbesprechung vor.
+Lektion → «2 Material» → «Lern-App für diese Lektion»: Claude erstellt, Alex gibt frei, Inhalte gehen über Supabase (`lernapp_inhalte`, für Lernende nur über `lernapp_inhalte_liste` mit aktivem Code) direkt in die Lern-App. Nach der Lektion schlägt Claude in «5 Veröffentlichen» Ergänzungen aus der Nachbesprechung vor.
 - [ ] Erster echter Durchgang vor einer Lektion (bisher nur mit nachgebauter Gegenstelle getestet).
 - Bekannt: Nur Geräte mit Klassenlink sehen die Inhalte. Wer das Kapitel ohne Code oder später in der Repetition will, legt es zusätzlich fürs GitHub-Archiv frei (`/workflow-app-sync`). Dann steht es in `thema.js`; Doppel mit den Supabase-Inhalten werden in der Lern-App übersprungen.
 - Bekannt: Neue Inhalte erscheinen beim nächsten Öffnen der Lern-App (oder nach einigen Sekunden auf der Startseite), nicht mitten in einer Übung.
@@ -37,7 +37,7 @@ Entscheid Alex 22.12.2026: alles in der Planungs-App freigeben, kein `/workflow-
 - [ ] Alte Funktion `lernapp_inhalte_liste` löschen, wenn keine Geräte mehr Version 15 nutzen (z. B. nach den Sportferien).
 - Bekannt: Ohne Klassenlink sieht man das Platzhalter-Kapitel des Gerüsts.
 
-### Nächtliche Sicherung (gebaut 22.12.2026, noch nicht eingerichtet)
+### Nächtliche Sicherung (gebaut und eingerichtet 22.12.2026)
 Alles (Klassen, Kapitel, Inhalte, Arbeitsblätter mit Lösungen, Abgaben, Antworten) jede Nacht in ein privates Repo. Vorlage: `vorlagen/lernapp-sicherung/` (GitHub Action + `sichern.mjs`). Supabase-Funktion `lernapp_sicherung(t)` gibt die Daten nur mit dem Schlüssel heraus; gespeichert ist nur dessen SHA-256.
 - [x] Privates Repo `alexanderweng-prog/Sicherung-Workflow-App` angelegt, Sicherung eingespielt (22.12.2026).
 - [x] Schlüssel erstellt und als Secret eingetragen (22.12.2026).
@@ -53,30 +53,15 @@ Word, PowerPoint, PDF und HTML folgen dem Halingen-Design (`planungs-app/design.
 - Bekannt: Das PDF nutzt Ersatzschriften (Times/Helvetica) und schreibt H₂O im klassischen Stil sowie im Fliesstext bei Comic und Kritzel als H2O.
 - Bekannt: Die App liest die Design-Skills nicht selbst; geänderte Vorgaben muss Claude in `design.js` nachführen.
 
-### Idee (noch nicht bauen): Unterrichtsbereich mit laufender Freigabe (QR-Code)
-Wunsch Alex 22.12.2026, am selben Tag präzisiert. Erst planen, dann bauen.
-
-Ablauf im Unterricht:
-1. Die Lernenden scannen den QR-Code (oder öffnen den Link) und sind in der Unterrichtslektion.
-2. Alex öffnet in der Planungs-App einen eigenen Bereich «Unterricht» zur Lektion. Dort steht alles Material mit einem Schalter: freigegeben oder gesperrt.
-3. Alex gibt die Sachen nach und nach frei; die Seite der Lernenden aktualisiert sich.
-
-Freigeben lassen sich einzeln: Präsentation, Arbeitsblätter, Informationsblätter, Arbeitsaufträge, Aufgaben, Lern-App-Inhalte, Zusatzaufgaben für Schnelle, Hausaufgaben (falls es welche gibt).
-- Die Unterlagen erscheinen als HTML (Export für alle Unterlagen vorhanden seit 22.12.2026).
-- Material nach Unterrichtsphasen gliedern; zusätzlich ein Knopf für die ganze nächste Phase.
-- Die Planungs-App erzeugt den QR-Code und legt ihn in die erste Folie.
-- Gesperrte Inhalte erst nach der Freigabe vom Server liefern, nicht nur ausblenden (sonst sind sie im Quelltext sichtbar). Lösungen und Unterlagen nur für die Lehrperson nie anbieten, ausser Alex gibt eine Lösung ausdrücklich frei.
-- «Einloggen» = Link/QR-Code ohne Konto und ohne Namen (passt zum Entscheid: nur anonym).
-- Offene Fragen:
-  - Ein QR-Code pro Lektion oder ein fester pro Klasse, der immer die aktuelle Lektion zeigt?
-  - Bleibt das Freigegebene nach der Lektion sichtbar (Hausaufgaben, Nachholen), und wie lange?
-  - Lässt sich eine Freigabe zurücknehmen?
-  - Eigene Seite oder Teil der Lern-App?
-  - Schaltet Alex am iPhone oder am Computer? Die Supabase-Verbindung am iPhone ist noch ungetestet.
-  - Wie schnell müssen die Geräte reagieren (alle paar Sekunden abfragen oder Live-Verbindung)?
-  - Sieht Alex, wie viele fertig sind (nur anonym als Anzahl)?
-  - Wie ist das WLAN im Schulzimmer?
-- Baut auf dem Vorhandenen auf: Klassencode, Supabase, Freigaben aus der Planungs-App, digitale Arbeitsblätter, HTML-Export.
+### Unterrichtsbereich mit QR-Code (gebaut 22.12.2026, Lern-App Version 17)
+Lektion → «3 Unterricht»: ein QR-Code und Link pro Lektion (Entscheid Alex), Freigabe pro Teil oder pro Phase. Seite der Klasse: `unterricht.html?l=CODE` der Lern-App. Supabase: `lernapp_unterricht`, `lernapp_unterricht_teile`; Lernende nur über `lernapp_unterricht_stand` und `lernapp_unterricht_teil`.
+- Gewählt: Lektion bleibt offen bis zum Schliessen; Freigaben lassen sich zurücknehmen; Geräte fragen alle 5 Sekunden; Abgaben nur als Anzahl; Lösungen nur einzeln.
+- [ ] Erster echter Durchgang, zuerst mit dem eigenen Handy (Supabase-Connector am iPhone ungetestet).
+- [ ] WLAN im Schulzimmer prüfen (ganze Klasse gleichzeitig).
+- Bekannt: Normale Arbeitsblätter sind am Gerät nur zum Lesen; ausfüllen geht mit digitalen Arbeitsblättern.
+- Bekannt: Eigene Word-/PDF-Dateien erscheinen nur als OneDrive-Link.
+- Bekannt: Wer den Link hat, kommt hinein. Ein Klassencode, der deaktiviert wird, sperrt auch die Lektionen bis zur nächsten Freigabe.
+- Ändert sich ein Stil in `stile.js` oder `schriften.js`, muss der Ordner `stil/` der Lern-App neu erzeugt werden.
 
 ### Frage (offen): Supabase oder eigener Server
 - Supabase pausiert Gratis-Projekte nach rund einer Woche ohne Nutzung; in den Ferien ist das sicher der Fall. Ein pausiertes Projekt muss von Hand wieder gestartet werden.
@@ -107,7 +92,6 @@ Freigeben lassen sich einzeln: Präsentation, Arbeitsblätter, Informationsblät
 - Versionswarnung des Lern-App-Gerüsts weg?
 
 ## Bekannte Schwächen
-- iPhone: Tabs einer Klasse überlappen sich.
 - Zeitleiste der Jahresplanung wird bei vielen Blöcken lang.
 
 ## Aufräumen (Entscheid offen)

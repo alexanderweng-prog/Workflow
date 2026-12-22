@@ -13,8 +13,9 @@ const KAPITEL = [
 <li><strong>Jahresplanung:</strong> Themen, Prüfungen und Wünsche eintragen, ${K("Weiter: Lektionen pro Thema")}, Claudes Vorschlag anpassen, dann ${K("Jahresplanung erstellen")}.</li>
 <li><strong>Lektion planen:</strong> Lektion anklicken → Tab «1 Planung» → ${K("Neu planen mit Claude")} oder von Hand.</li>
 <li><strong>Material:</strong> Tab «2 Material» → ${K("Alles erstellen")}: Unterlagen, Präparation und Methodenerklärung. Dort auch die Inhalte für die Lern-App erstellen und freigeben, damit die Klasse sie schon in der Lektion nutzen kann.</li>
-<li><strong>Nach der Lektion:</strong> Tab «3 Nachbesprechung» → Gespräch mit Claude → ${K("Zusammenfassen und Planung anpassen")}.</li>
-<li><strong>Veröffentlichen:</strong> Tab «4 Veröffentlichen» → Material in OneDrive, Text für OneNote, Ergänzungen für die Lern-App.</li>
+<li><strong>Im Unterricht:</strong> Tab «3 Unterricht» → ${K("QR-Code und Link erstellen")}, dann Phase für Phase freigeben (<a href="#hilfe-unterricht">Unterricht</a>).</li>
+<li><strong>Nach der Lektion:</strong> Tab «4 Nachbesprechung» → Gespräch mit Claude → ${K("Zusammenfassen und Planung anpassen")}.</li>
+<li><strong>Veröffentlichen:</strong> Tab «5 Veröffentlichen» → Material in OneDrive, Text für OneNote, Ergänzungen für die Lern-App.</li>
 </ol>
 <p>Fast alles lässt sich auch per <a href="#hilfe-sprache">Gespräch mit Claude</a> eintragen.</p>`],
   ["klassen", "Klassen und Fächer", `
@@ -130,7 +131,7 @@ const KAPITEL = [
 <li><strong>Wer sieht es:</strong> nur Geräte, die den Klassenlink (mit Klassencode) geöffnet haben. Den Code erstellst du in der Klasse → Tab «Lern-App-Auswertung». Ohne Code ist Freigeben gesperrt.</li>
 <li><strong>Wann:</strong> beim nächsten Öffnen oder Neuladen der Lern-App. Ist die Startseite offen, erscheint es nach wenigen Sekunden; mitten in einer Übung nicht.</li>
 <li><strong>Ändern:</strong> nach dem Freigeben weiter bearbeiten, dann ${K("Änderungen freigeben")}. ${K("Zurückziehen")} blendet die Inhalte aus, ${K("Löschen")} entfernt sie ganz. Wird die Lektion gelöscht, verschwinden auch ihre Inhalte aus der Lern-App.</li>
-<li><strong>Nach der Lektion:</strong> Tab «4 Veröffentlichen» → ${K("Ergänzungen vorschlagen")}. Claude nutzt die Nachbesprechung (was offen blieb).</li>
+<li><strong>Nach der Lektion:</strong> Tab «5 Veröffentlichen» → ${K("Ergänzungen vorschlagen")}. Claude nutzt die Nachbesprechung (was offen blieb).</li>
 <li><strong>Ohne Klassenlink</strong> zeigt die Lern-App nur das leere Gerüst und den Hinweis, den Link der Klasse zu öffnen. Jede Klasse sieht nur ihre eigenen Inhalte.</li>
 <li>Offline zeigt die Lern-App den zuletzt geladenen Stand.</li>
 </ul>`],
@@ -161,8 +162,34 @@ const KAPITEL = [
 </ul>
 <h3>Versionen</h3>
 <p>Änderst du ein freigegebenes Blatt, gibst du es als neue Version frei. Ältere Abgaben werden mit der Version ausgewertet, für die sie abgegeben wurden. Die Übersicht pro Aufgabe zeigt nur die aktuelle Version.</p>`],
+  ["unterricht", "Unterricht mit QR-Code", `
+<p>Tab «3 Unterricht» einer Lektion. Die Klasse scannt einen QR-Code und sieht nur, was du freigegeben hast.</p>
+<h3>Vorbereiten</h3>
+<ol>
+<li>${K("QR-Code und Link erstellen")}: Jede Lektion bekommt einen eigenen QR-Code. Der Link daneben ist derselbe Zugang zum Verschicken (${K("Link kopieren")}). Alles ist zuerst gesperrt. Hat die Klasse noch keinen Klassencode, entsteht er dabei.</li>
+<li>${K("Aufträge aus dem Ablauf erstellen (Claude)")} schreibt kurze Arbeitsaufträge für die Klasse. Eigene Aufträge, Infos, Zusatzaufgaben, Hausaufgaben und Links ergänzt du mit den Knöpfen daneben.</li>
+<li>Bei jedem Teil steht die Phase, in der er erscheint. Du kannst sie ändern.</li>
+<li>Präsentation danach herunterladen: Der QR-Code steht auf der ersten Folie. ${K("QR gross zeigen")} zeigt ihn am Beamer.</li>
+</ol>
+<h3>Im Unterricht</h3>
+<ul>
+<li>${K("Nächste Phase freigeben")} schaltet alles aus der nächsten Phase frei, die Schalter einzelne Teile. Die Geräte zeigen es nach etwa 5 Sekunden von selbst.</li>
+<li>Schalter nochmals drücken sperrt den Teil wieder. Wer ihn gerade offen hat, kommt zur Übersicht zurück.</li>
+<li>Lösungen gibst du nur einzeln frei. Präparation, Methodenerklärung und Notizen zu den Folien sieht die Klasse nie.</li>
+<li>Änderst du Material nach der Freigabe, erscheint ${K("Änderung freigeben")}.</li>
+<li>Digitale Arbeitsblätter löst und gibt die Klasse direkt dort ab. ${K("Abgaben zählen")} zeigt, wie viele es sind. Gibst du ein digitales Arbeitsblatt oder Lern-App-Inhalte hier frei, erscheinen sie auch in der Lern-App; beim Sperren verschwinden sie auch dort.</li>
+</ul>
+<h3>Nach der Lektion</h3>
+<ul><li>Die Lektion bleibt offen, damit die Klasse Hausaufgaben und Unterlagen findet. ${K("Lektion schliessen")} beendet den Zugang.</li></ul>
+<h3>Gut zu wissen</h3>
+<ul>
+<li>Kein Konto, keine Namen. Wer den Link hat, kommt hinein; du siehst nicht, wer drin ist.</li>
+<li>Normale Arbeitsblätter sind zum Lesen da. Zum Ausfüllen am Gerät brauchst du ein digitales Arbeitsblatt.</li>
+<li>Eigene Word- oder PDF-Dateien erscheinen als Link, sobald sie in OneDrive sind. Ob die Klasse sie öffnen darf, bestimmt die Freigabe in OneDrive.</li>
+<li>Es braucht Internet, bei dir und bei der Klasse.</li>
+</ul>`],
   ["nach", "Nachbesprechung", `
-<p>Tab «3 Nachbesprechung», nachdem du die Lektion gehalten hast.</p>
+<p>Tab «4 Nachbesprechung», nachdem du die Lektion gehalten hast.</p>
 <ul>
 <li>${K("Nachbesprechung beginnen")}: Claude geht die Lektion Phase für Phase mit dir durch (wie lief es, wie lange dauerte es, was machst du nächstes Mal anders). Antworten tippen oder diktieren.</li>
 <li>Rechts im <strong>Ergebnis</strong> bewertest du jede Phase (+, ~, −) und trägst die tatsächliche Zeit ein. Claude füllt das beim Zusammenfassen aus; du kannst alles anpassen.</li>
@@ -170,7 +197,7 @@ const KAPITEL = [
 <li>Keine Namen von Schülerinnen und Schülern («eine Schülerin», «drei Gruppen»).</li>
 </ul>`],
   ["publ", "Veröffentlichen", `
-<p>Tab «4 Veröffentlichen».</p>
+<p>Tab «5 Veröffentlichen».</p>
 <ul>
 <li><strong>OneDrive:</strong> Material ankreuzen, Format wählen, hochladen. Ordner: Hauptordner / Fach Klasse / Thema. Lösungen und Dokumente «nur für dich» sind nicht vorausgewählt bzw. nicht in der Liste. Die Freigabe für die Klasse (Link, nur Ansehen) setzt du einmal in OneDrive auf dem Klassen- oder Themenordner.</li>
 <li><strong>OneNote:</strong> OneNote lässt sich nicht direkt beschreiben. Die App erstellt einen Text mit Zielen und Links; ${K("Kopieren")} und in die Seite der Lektion einfügen.</li>

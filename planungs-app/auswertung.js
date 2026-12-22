@@ -95,19 +95,17 @@ function kiAnsicht(kid, r) {
 // ---------- Aktionen ----------
 const kidAkt = () => P.route().id;
 
-aktionen["au-code"] = async () => {
-  const kid = kidAkt(), k = S.klassen[kid];
+async function codeErstellen(kid) {
+  const k = S.klassen[kid];
   const zuf = crypto.getRandomValues(new Uint8Array(8));
   const code = "k-" + [...zuf].map(b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
   const bez = klassenName(k).replace(/[^\p{L}\p{N} .\/-]/gu, "").slice(0, 60).replace(/'/g, "");
-  try {
-    await sql(`insert into public.lernapp_klassen (code, bezeichnung) values (${lit(code, CODE_RE)}, '${bez}') returning code`);
-    await speichern("klassen", kid, { ...k, lernCode: code });
-    // Themen, die schon in der Repetition sind, auch in der Lern-App so einstellen
-    if (window.__LI) { try { await window.__LI.alleBereiche(kid); } catch { /* beim nächsten Umschalten */ } }
-    toast("Klassencode erstellt."); render();
-  } catch (e) { toast(e.message, 6000); }
-};
+  await sql(`insert into public.lernapp_klassen (code, bezeichnung) values (${lit(code, CODE_RE)}, '${bez}') returning code`);
+  await speichern("klassen", kid, { ...k, lernCode: code });
+  // Themen, die schon in der Repetition sind, auch in der Lern-App so einstellen
+  if (window.__LI) { try { await window.__LI.alleBereiche(kid); } catch { /* beim nächsten Umschalten */ } }
+}
+aktionen["au-code"] = async () => { try { await codeErstellen(kidAkt()); toast("Klassencode erstellt."); render(); } catch (e) { toast(e.message, 6000); } };
 aktionen["au-link"] = () => { const k = S.klassen[kidAkt()]; if (k.lernCode) kopieren(link(k.lernCode)); };
 aktionen["au-code-aus"] = () => {
   const kid = kidAkt(), k = S.klassen[kid];
@@ -168,5 +166,5 @@ aktionen["au-erf"] = async () => {
   toast("Als Erfahrung gespeichert. Claude berücksichtigt sie beim Planen.");
 };
 
-window.__AUSW = { ansicht, laden, sql };
+window.__AUSW = { codeErstellen, ansicht, laden, sql };
 }
