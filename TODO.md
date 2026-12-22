@@ -49,7 +49,9 @@ Wunsch Alex 22.12.2026. Erst planen, dann bauen.
 - Klären vor einem Umzug:
   - Server: eigener Rechner, auf dem Programme laufen können (Antwort Alex 22.12.2026). Noch offen:
     - Bekannt: steht zu Hause, macOS, Docker vorhanden, 16 GB Arbeitsspeicher.
-    - Offen: Läuft er rund um die Uhr (kein Ruhezustand, Neustart nach Stromausfall)? Erreichbarkeit per Tunnel? Sicherung der Datenbank?
+    - Läuft rund um die Uhr (Antwort Alex). Noch prüfen: Ruhezustand aus, Neustart nach Stromausfall, Docker startet selbst.
+    - Offen: Erreichbarkeit per Tunnel (eigene Domain), Sicherung der Datenbank.
+    - Weg für die Planungs-App: Artifacts dürfen keine beliebigen Server aufrufen (keine solche Fähigkeit vorhanden, Stand 22.12.2026), nur Connectors. Möglich wäre ein eigener Connector (MCP-Server) auf dem Mac, in claude.ai als eigener Connector eingetragen. Ungetestet.
   - Einschätzung 22.12.2026:
     - Supabase selbst betreiben passt von der Leistung her. Die Lern-App müsste dann nur Adresse und Schlüssel wechseln.
     - Haken: Der Supabase-Connector der Planungs-App spricht nur mit Supabase in der Cloud, nicht mit einem eigenen Server. Für die Planungs-App braucht es einen anderen Weg. Erst testen.
