@@ -59,7 +59,10 @@ Lektion → «3 Unterricht»: ein QR-Code und Link pro Lektion (Entscheid Alex),
 - Gewählt: Lektion bleibt offen bis zum Schliessen; Freigaben lassen sich zurücknehmen; Geräte fragen alle 5 Sekunden; Abgaben nur als Anzahl; Lösungen nur einzeln.
 - [ ] Erster echter Durchgang, zuerst mit dem eigenen Handy (Supabase-Connector am iPhone ungetestet).
 - [ ] WLAN im Schulzimmer prüfen (ganze Klasse gleichzeitig).
-- Bekannt: Normale Arbeitsblätter sind am Gerät nur zum Lesen; ausfüllen geht mit digitalen Arbeitsblättern.
+- [x] Normale Arbeitsblätter sind am Gerät ausfüllbar, Abgaben in der Auswertung (22.12.2026, Lern-App Version 18). Technik: Zu jeder Unterlage mit Aufgaben gehört ein Eintrag in `blaetter` (`materialId`, ID `d` + Material-ID); das Blatt läuft im Rahmen und meldet Eingaben per postMessage.
+- [ ] Am echten iPhone ausfüllen und abgeben (bisher nur simuliert).
+- Bekannt: Aufgaben zu Grafiken bleiben auf Papier. Nicht Abgegebenes kommt nicht in die Auswertung. Zweimal abgeben zählt zweimal (anonym, nicht zuordenbar).
+- Exporte und Seite der Klasse lassen Lösungen und Abschnitte «für die Lehrperson» weg (ausser Lösungsblatt, Präparation, Methodenerklärung).
 - Bekannt: Eigene Word-/PDF-Dateien erscheinen nur als OneDrive-Link.
 - Bekannt: Wer den Link hat, kommt hinein. Ein Klassencode, der deaktiviert wird, sperrt auch die Lektionen bis zur nächsten Freigabe.
 - Ändert sich ein Stil in `stile.js` oder `schriften.js`, muss der Ordner `stil/` der Lern-App neu erzeugt werden.

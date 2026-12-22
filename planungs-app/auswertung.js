@@ -62,7 +62,11 @@ function ansicht(kid) {
       <div class="reihe"><label class="klein-t" for="au-von">ab</label><input id="au-von" type="date" data-b="klassen|${esc(kid)}|auswVon" value="${esc(vonDatum(k))}"><button data-a="au-laden" ${ui.busy["au-" + kid] ? "disabled" : ""}>${ui.busy["au-" + kid] ? "Lädt …" : daten ? "Aktualisieren" : "Laden"}</button></div></div>
       ${daten ? ergebnisse(kid, daten, titelVon) : `<p class="mut">Noch nicht geladen.</p>`}</div>`;
   }
-  return teil;
+  return teil + arbeitsblaetter(kid);
+}
+function arbeitsblaetter(kid) {
+  const bs = liste("blaetter", b => b.klasseId === kid && b.supabaseId).map(b => ({ ...b, l: S.lektionen[b.lektionId] })).sort((a, b) => String(b.l?.datum || "").localeCompare(String(a.l?.datum || "")));
+  return `<div class="karte"><h2>Arbeitsblätter</h2>${bs.length ? bs.map(b => `<div class="reihe zwischen" style="padding:6px 0;border-top:1px solid var(--line)"><span>${esc(b.titel || "Arbeitsblatt")}${b.l?.datum ? ` <span class="mut klein-t">${esc(P.fmt(b.l.datum))}</span>` : ""}</span><button class="klein" data-a="bl-ausw" data-id="${esc(b.id)}">Auswertung</button></div>`).join("") : `<p class="mut">Noch kein Arbeitsblatt freigegeben. Freigegebene Arbeitsblätter mit den Abgaben der Klasse erscheinen hier.</p>`}</div>`;
 }
 
 function ergebnisse(kid, d, titelVon) {

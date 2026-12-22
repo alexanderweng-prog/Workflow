@@ -384,18 +384,71 @@ zeige(i)})();
   return new Blob([html], { type: "text/html" });
 }
 // Dokumente als HTML: passt sich dem Bildschirm an, druckt auf A4
+// ---------- Ausfüllbares Blatt für die Seite der Klasse ----------
+// Das Blatt läuft dort in einem abgeschotteten Rahmen und meldet Eingaben per postMessage; gespeichert und gesendet wird ausserhalb.
+function eingabeHtml(p, j, e) {
+  const wahl = (art) => `<div class="wahlen">${p.optionen.map((o, k) => `<label class="wz"><input type="${art}" name="a${j}" data-k="${k}"><span>${e(o)}</span></label>`).join("")}</div>`;
+  const h = p.typ === "auswahl" ? wahl("radio") : p.typ === "mehrfach" ? `<p class="tipp">Mehrere Antworten möglich.</p>${wahl("checkbox")}`
+    : p.typ === "zuordnen" ? p.links.map((l, k) => `<label class="zu"><span>${e(l)}</span><select data-k="${k}"><option value="">– wählen –</option>${p.rechts.map((r, x) => `<option value="${x}">${e(r)}</option>`).join("")}</select></label>`).join("")
+    : p.typ === "luecke" ? `<p class="lt">${p.teile.map((t, k) => e(t) + (k < p.teile.length - 1 ? `<input type="text" data-k="${k}" aria-label="Lücke ${k + 1}" autocomplete="off" autocapitalize="off" maxlength="80">` : "")).join("")}</p>`
+    : p.typ === "zahl" ? `<p><input type="text" inputmode="decimal" data-k="0" aria-label="Antwort" autocomplete="off" maxlength="30"> ${e(p.einheit || "")}</p>`
+    : (p.optionen?.length ? p.nummern ? p.optionen.map((o, k) => `<label class="wz"><input type="text" inputmode="numeric" class="nr" data-n="${k}" maxlength="2" autocomplete="off"><span>${e(o)}</span></label>`).join("") : wahl("checkbox") : "")
+      + (!p.optionen?.length || p.linien ? `<textarea rows="${Math.max(2, Math.min(10, (p.linien || 3) + 1))}" aria-label="Antwort" maxlength="1500"></textarea>` : "");
+  return `<div class="ein" data-i="${j}" data-t="${p.typ}">${h}</div>`;
+}
+const eingabeCss = (D) => `.ein{margin:.5em 0 0}.ein input,.ein select,.ein textarea,#abgeben{font:inherit;color:#111;background:#fff;border:1.5px solid #${GRAU.gray || "5B6470"};border-radius:4px;padding:8px 10px;min-height:44px;max-width:100%}
+.ein textarea{display:block;width:100%;line-height:1.4;resize:vertical}.ein input[type=radio],.ein input[type=checkbox]{flex:none;width:24px;height:24px;min-height:0;margin:0;padding:0;accent-color:#${D.accent}}
+.ein .wz{display:flex;gap:12px;align-items:center;min-height:44px;padding:5px 0;cursor:pointer}.ein .nr{width:56px;flex:none;text-align:center}
+.ein .zu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;margin:8px 0}.ein select{width:100%}
+.ein .lt{line-height:2}.ein .lt input{width:9em;line-height:1.3;padding:4px 8px;margin:.25em .2em;vertical-align:middle}.tipp,.papier,.anonym{font-size:.92em}
+.ein :focus-visible,#abgeben:focus-visible{outline:3px solid #${D.accent};outline-offset:2px}.ein :disabled{opacity:1;background:#f1f2f4;-webkit-text-fill-color:#111}
+.rueck{margin:.6em 0 0;padding:8px 12px;background:#fff;color:#111;border-left:5px solid #5B6470;white-space:pre-line}.rueck.ok{border-color:#1d6b3a}.rueck.nok{border-color:#b3261e}
+.abgabe{margin:32px 0 0}#abgeben{background:#${D.dark};color:#fff;border-color:#${D.dark};min-height:52px;padding:10px 28px;font-weight:700;cursor:pointer}#abgeben:disabled{background:#5B6470;border-color:#5B6470}
+@media(max-width:480px){.ein .zu{grid-template-columns:1fr;gap:4px;margin:14px 0}}`;
+// Läuft im Rahmen bei den Lernenden (wird als Text eingesetzt, darf nichts von hier benutzen)
+const eingabeSkript = `function(){
+var felder=[].slice.call(document.querySelectorAll(".ein")),knopf=document.getElementById("abgeben");
+function alle(b,s){return [].slice.call(b.querySelectorAll(s))}
+function an(b){return alle(b,"[data-k]:checked").map(function(x){return +x.dataset.k})}
+function lies(b){var t=b.dataset.t,r,w;
+if(t==="auswahl"){r=an(b);return r.length?{i:r[0]}:null}
+if(t==="mehrfach"){r=an(b);return r.length?{is:r}:null}
+if(t==="zuordnen"){r=alle(b,"select").map(function(s){return s.value===""?null:+s.value});return r.some(function(x){return x!==null})?{z:r}:null}
+if(t==="luecke"){r=alle(b,"input").map(function(s){return s.value});return r.some(function(x){return x.trim()})?{t:r}:null}
+if(t==="zahl"){w=b.querySelector("input").value.trim();return w?{w:w}:null}
+r={};w=an(b);if(w.length)r.is=w;w=alle(b,"[data-n]").map(function(s){return s.value.trim()});if(w.some(Boolean))r.n=w;w=b.querySelector("textarea");if(w&&w.value.trim())r.text=w.value.slice(0,1500);
+return Object.keys(r).length?r:null}
+function setz(b,x){x=x||{};var is=x.is||(x.i==null?[]:[x.i]);
+alle(b,"[type=radio],[type=checkbox]").forEach(function(s){s.checked=is.indexOf(+s.dataset.k)>=0});
+alle(b,"select").forEach(function(s,k){var v=(x.z||[])[k];s.value=v==null?"":v});
+alle(b,"[data-n]").forEach(function(s,k){s.value=(x.n||[])[k]||""});
+if(b.dataset.t==="luecke")alle(b,"input").forEach(function(s,k){s.value=(x.t||[])[k]||""});
+if(b.dataset.t==="zahl")b.querySelector("input").value=x.w||"";
+var a=b.querySelector("textarea");if(a)a.value=x.text||""}
+function melde(o){o.blatt=1;parent.postMessage(o,"*")}
+document.addEventListener("input",function(ev){var b=ev.target.closest(".ein");if(b)melde({was:"antwort",i:+b.dataset.i,x:lies(b)})});
+knopf.addEventListener("click",function(){melde({was:"abgeben"})});
+addEventListener("message",function(ev){if(ev.source!==parent||!ev.data||!ev.data.blatt)return;var d=ev.data;
+if(d.a)felder.forEach(function(b){setz(b,d.a[+b.dataset.i])});
+felder.forEach(function(b){alle(b,"input,select,textarea").forEach(function(s){s.disabled=!!d.zu})});
+knopf.disabled=!!d.zu;knopf.textContent=d.text||"Abgeben";
+alle(document,".rueck").forEach(function(r){var x=d.rueck&&d.rueck[+r.dataset.r];r.hidden=!x;r.className="rueck"+(x&&x.art?" "+x.art:"");r.textContent=x?x.text:""});
+if(d.oben)scrollTo(0,0)});
+melde({was:"bereit"})}`;
 function dokHtml(m) {
   const e = maskiert, i = m.inhalt || {}, D = design(m), F = D.F, a0 = angaben(m), schema = punkteschema(m), quer = m.art === "praeparation", st = D.stil, web = st ? ST.STILE[st].web : null;
   const zahl = (v) => esc(String(v));
   const tab = (z, kopf, kl = "") => `<div class="breit"><table class="${kl}">${kopf ? `<thead><tr>${z[0].map(c => `<th scope="col">${e(c)}</th>`).join("")}</tr></thead>` : ""}<tbody>${z.slice(kopf ? 1 : 0).map(r => `<tr>${r.map(c => `<td>${e(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   let n = 0;
+  const dig = m.digital, feld = dig && window.__BLATT.teilen(dig).pub; let nr = 0;
   const teile = (i.abschnitte || []).map(a => {
     const h = a.ueberschrift && a.typ !== "aufgabe" ? `<h2>${e(a.ueberschrift)}</h2>` : "";
     if (a.typ === "merke") return `${h}<aside class="merke"><strong><span class="stern">★ </span>Merksatz</strong><p>${e(a.text)}</p></aside>`;
     if (a.typ === "liste") return `${h}<ul>${(a.punkte || []).map(p => `<li>${e(p)}</li>`).join("")}</ul>`;
     if (a.typ === "tabelle") { const z = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); return h + (z.length ? tab(z, !!(a.kopf || []).length) : ""); }
     if (a.typ === "formel") return `${h}<p class="formel">${e(a.text)}</p>`;
-    if (a.typ === "aufgabe") { n++; return `<section class="aufgabe"><h3><b>Aufgabe ${n}</b>${a.punkte ? ` <span>${zahl(punkteText(a.punkte))}</span>` : ""}</h3><p>${e(a.text)}</p>${(a.optionen || []).length ? `<ul class="wahl">${a.optionen.map(o => `<li>${e(o)}</li>`).join("")}</ul>` : ""}${a.loesung ? `<p class="loesung"><strong>Lösung:</strong> ${e(a.loesung)}</p>` : ""}${'<div class="linie"></div>'.repeat(Math.min(+a.linien || 0, 12))}</section>`; }
+    if (a.typ === "aufgabe" && dig && dig[n]?.typ !== "papier") { n++; const p = feld[nr]; return `<section class="aufgabe"><h3><b>Aufgabe ${n}</b> <span>${zahl(punkteText(p.punkte))}</span></h3>${p.frage ? `<p>${e(p.frage)}</p>` : ""}${eingabeHtml(p, nr++, e)}<div class="rueck" data-r="${nr - 1}" hidden></div></section>`; }
+    if (a.typ === "aufgabe") { n++; if (dig) a = { ...a, linien: 0 }; return `<section class="aufgabe"><h3><b>Aufgabe ${n}</b>${a.punkte ? ` <span>${zahl(punkteText(a.punkte))}</span>` : ""}</h3><p>${e(a.text)}</p>${(a.optionen || []).length ? `<ul class="wahl">${a.optionen.map(o => `<li>${e(o)}</li>`).join("")}</ul>` : ""}${a.loesung ? `<p class="loesung"><strong>Lösung:</strong> ${e(a.loesung)}</p>` : ""}${dig ? `<p class="papier">Löse diese Aufgabe auf Papier.</p>` : ""}${'<div class="linie"></div>'.repeat(Math.min(+a.linien || 0, 12))}</section>`; }
     return h + (a.text ? `<p>${e(a.text)}</p>` : "");
   }).join("\n");
   const html = `<!DOCTYPE html>
@@ -418,17 +471,26 @@ footer{margin-top:36px;color:#${D.grau}}
 @page{size:A4 ${quer ? "landscape" : "portrait"};margin:${st ? 0 : "16mm"}}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff;font-size:${schema ? 12 : st === "kritzel" && !D.lesbar ? 14 : 11}pt}main{max-width:none;margin:0;padding:${st ? "12mm 14mm 12mm 18mm;min-height:296mm" : "0"}}.merke,tr,.wahl{break-inside:avoid}h2{break-after:avoid}.breit{overflow:visible}}
 ${st ? ST.CSS_DOK[st] : ""}
+${dig ? eingabeCss(D) : ""}
 </style></head><body><main>
 <header>${D.oben ? `<div><span class="fach">${e(label(m) || kopfText(m))}</span><h1>${e(i.titel || m.titel)}</h1></div>` : `<span>${e(label(m) || kopfText(m))}</span>`}${logo() ? `<img src="${logoUrl("grau")}" alt="Logo Sekundarschule Halingen">` : ""}</header>
 ${D.oben ? "" : `<h1><span>${e(i.titel || m.titel)}</span></h1>`}${i.untertitel ? `<p class="unter">${e(i.untertitel)}</p>` : ""}
-${NUR_LP.has(m.art) ? "" : `<div class="felder"><span>Name:</span><span>Klasse:</span><span>Datum:</span></div>`}
+${dig ? `<p class="anonym">Deine Antworten sind anonym. Schreibe keine Namen hinein. Zum Schluss auf «Abgeben» tippen.</p>` : ""}${dig || NUR_LP.has(m.art) ? "" : `<div class="felder"><span>Name:</span><span>Klasse:</span><span>Datum:</span></div>`}
 ${schema ? tab([["Aufgabe", "Punkte", "Erreicht"], ...schema.map((p, j) => ["Aufgabe " + (j + 1), String(p), ""]), ["Total", String(schema.reduce((a, b) => a + b, 0)), ""]], true, "schema") : ""}
 ${teile}
+${dig ? `<p class="abgabe"><button type="button" id="abgeben">Abgeben</button></p>` : ""}
 <footer>${e([a0.klasse, a0.datum].filter(Boolean).join(" · "))}</footer>
-</main></body></html>`;
+</main>${dig ? `<script>(${eingabeSkript})()</script>` : ""}</body></html>`;
   return new Blob([html], { type: "text/html" });
 }
-Object.assign(K, { exporte: Object.fromEntries(Object.entries({ docx: alsDocx, pptx: alsPptx, pdf: alsPdf, html: alsHtml }).map(([f, tu]) => [f, async (m) => { await festhalten(m); return tu(m); }])) });
+// Unterlagen für die Klasse: ohne Lösungen in den Aufgaben und ohne Abschnitte für die Lehrperson
+const FUER_LP = /(hinweise?|notizen?|informationen?|infos?)\s+(für|an)\s+(die\s+)?lehrperson|nicht für die klasse|nur für (die )?lehrperson/i;
+function fuerKlasse(m) {
+  if (m.art === "loesung" || NUR_LP.has(m.art) || !m.inhalt?.abschnitte) return m;
+  let weg = false;
+  return { ...m, inhalt: { ...m.inhalt, abschnitte: m.inhalt.abschnitte.filter(a => { if (a.typ === "aufgabe") weg = false; else if (a.ueberschrift) weg = FUER_LP.test(a.ueberschrift); return !weg; }).map(({ loesung, ...a }) => a) } };
+}
+Object.assign(K, { exporte: Object.fromEntries(Object.entries({ docx: alsDocx, pptx: alsPptx, pdf: alsPdf, html: alsHtml }).map(([f, tu]) => [f, async (m) => { await festhalten(m); return tu(fuerKlasse(m)); }])) });
 
 // Fassung für den Unterrichtsbereich der Lern-App: Schriften und Hintergründe kommen von dort (Ordner stil/), Bilder nur einmal,
 // Lösungsfelder in Aufgaben fallen weg (ausser im Lösungsblatt). Kein QR-Code, die Klasse ist schon drin.
@@ -437,9 +499,9 @@ async function logoKlein(art) {
   const c = document.createElement("canvas"); c.width = Math.min(280, b.width); c.height = Math.round(b.height * c.width / b.width);
   c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); return c.toDataURL("image/png");
 }
-async function fuerNetz(m0) {
+async function fuerNetz(m0, digital) {
   const m = { ...m0, ohneQr: true, inhalt: structuredClone(m0.inhalt) };
-  if (m.art !== "loesung") for (const a of m.inhalt.abschnitte || []) delete a.loesung;
+  if (digital) m.digital = digital;
   for (const f of m.inhalt.folien || []) delete f.notiz;
   let html = await (await K.exporte.html(m)).text(); const bilder = {}, st = design(m).stil;
   const ersetze = (was, durch) => { if (was && html.includes(was)) { html = html.split(was).join(durch); return true; } };

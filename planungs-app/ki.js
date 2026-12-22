@@ -105,7 +105,8 @@ const SCHEMA_DOK = `{"titel":"...","untertitel":"...","abschnitte":[
  {"typ":"merke","text":"..."},
  {"typ":"formel","text":"nur wenn das Thema eine Formel oder Gleichung braucht"},
  {"typ":"tabelle","kopf":["..."],"zeilen":[["..."]]},
- {"typ":"aufgabe","text":"Auftrag","optionen":["nur bei Ankreuzaufgaben"],"linien":3,"punkte":2,"loesung":"nur bei Lösungen"}]}`;
+ {"typ":"aufgabe","text":"Auftrag","optionen":["nur bei Ankreuzaufgaben"],"linien":3,"punkte":2,"loesung":"kurze Lösung, die Klasse sieht sie nicht"}]}
+Aufgaben löst die Klasse auch am Gerät. Darum: Lücken im Text als ____ schreiben und in "loesung" genau die Lösungswörter in Reihenfolge, getrennt mit ; (gleichwertige mit /). Bei Ankreuzaufgaben in "loesung" die richtigen Optionen wörtlich, getrennt mit ;. Bei Reihenfolgen die Schritte gemischt in "optionen" und in "loesung" wörtlich «1. Schritt; 2. Schritt». In den Text gehören keine Hinweise für die Lehrperson.`;
 const SCHEMA_PRAES = `{"titel":"...","untertitel":"...","folien":[{"titel":"...","punkte":["kurz, höchstens 5 pro Folie"],"notiz":"Sprechernotiz für die Lehrperson"},{"titel":"...","layout":"zahl","zahl":"100 °C","punkte":["was die Zahl bedeutet"]},{"titel":"...","layout":"ablauf","punkte":["Schritt 1","Schritt 2","Schritt 3"]}]}`;
 function materialKontext(l) {
   const k = S.klassen[l.klasseId], t = themaVon(l);

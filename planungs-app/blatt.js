@@ -6,7 +6,7 @@
 const P = window.__P;
 const { S, ui, aktionen, speichern, liste, render, esc, toast, heute, neueId, loeschen, kopieren, dialog } = P;
 
-const TYPEN = { auswahl: "Auswahl (eine richtig)", mehrfach: "Mehrfachauswahl", zuordnen: "Zuordnen", luecke: "Lückentext", zahl: "Zahl", offen: "Offene Antwort" };
+const TYPEN = { auswahl: "Auswahl (eine richtig)", mehrfach: "Mehrfachauswahl", zuordnen: "Zuordnen", luecke: "Lückentext", zahl: "Zahl", offen: "Offene Antwort", papier: "Auf Papier (keine Eingabe)" };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const q = (s) => "'" + String(s ?? "").replace(/\u0000/g, "").replace(/'/g, "''") + "'";
 const sql = (query) => window.__AUSW.sql(query);
@@ -25,11 +25,16 @@ function normal(a) {
     while ((m = re.exec(rest))) { n.teile.push(rest.slice(0, m.index)); n.antworten.push(m[1].split("|").map(s => s.trim()).filter(Boolean)); rest = rest.slice(m.index + m[0].length); }
     n.teile.push(rest);
   } else if (n.typ === "zahl") { n.wert = Number(String(a.wert ?? "").replace(",", ".")); n.toleranz = Math.abs(Number(String(a.toleranz ?? 0).replace(",", "."))) || 0; }
+  if (n.typ === "offen") {
+    // Nur bei Unterlagen: Antworten zum Ankreuzen oder Nummerieren, dazu ein Textfeld
+    n.optionen = String(a.optionenText || "").split("\n").map(s => s.trim().replace(/^\*\s*/, "")).filter(Boolean); n.nummern = !!a.nummern && n.optionen.length > 0; n.linien = Math.min(12, Number(a.linien) || 0);
+  }
   const auto = n.typ === "zuordnen" ? (n.paare || []).length : n.typ === "luecke" ? n.antworten.length : 1;
   n.punkte = Number(a.punkte) > 0 ? Math.min(20, Number(a.punkte)) : Math.max(1, auto);
   return n;
 }
 function maengel(n) {
+  if (n.typ === "papier") return "";
   if (!n.frage && n.typ !== "luecke") return "Aufgabentext fehlt";
   if ((n.typ === "auswahl" || n.typ === "mehrfach") && n.optionen.length < 2) return "mindestens 2 Antworten";
   if (n.typ === "auswahl" && n.richtig.length !== 1) return "genau eine Antwort mit * markieren";
@@ -42,7 +47,7 @@ function maengel(n) {
 // Für Claude-Antworten: Arbeitsformat → gespeichertes Format
 function gespeichert(x) {
   const typ = TYPEN[x.typ] ? x.typ : "offen";
-  const a = { typ, frage: String(x.frage || "").slice(0, 600), punkte: Number(x.punkte) > 0 ? Number(x.punkte) : null, einheit: String(x.einheit || ""), muster: String(x.muster || "") };
+  const a = { typ, frage: String(x.frage || "").slice(0, 2500), punkte: Number(x.punkte) > 0 ? Number(x.punkte) : null, einheit: String(x.einheit || ""), muster: String(x.muster || "") };
   const r = new Set((Array.isArray(x.richtig) ? x.richtig : [x.richtig]).map(Number));
   if (typ === "auswahl" || typ === "mehrfach") a.optionenText = (x.optionen || []).map((o, i) => (r.has(i) ? "* " : "") + String(o).replace(/\n/g, " ")).join("\n");
   if (typ === "zuordnen") a.paareText = (x.paare || []).map(p => `${String(p[0]).replace(/=/g, "-")} = ${p[1]}`).join("\n");
@@ -54,13 +59,14 @@ function gespeichert(x) {
 function gemischt(n, seed) { const ix = [...Array(n).keys()]; let s = seed || 1; for (let i = n - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [ix[i], ix[j]] = [ix[j], ix[i]]; } return ix; }
 function teilen(aufgaben) {
   const pub = [], loes = [];
-  aufgaben.map(normal).forEach((n, k) => {
-    const p = { typ: n.typ, frage: n.frage, punkte: n.punkte }, l = {};
+  const alle = aufgaben.map(normal), papier = alle.some(n => n.typ === "papier"); // mit Papieraufgaben: Nummer wie auf dem Blatt mitgeben
+  alle.map((n, i) => [n, i + 1]).filter(([n]) => n.typ !== "papier").forEach(([n, nr], k) => {
+    const p = { typ: n.typ, frage: n.frage, punkte: n.punkte, ...(papier ? { nr } : {}) }, l = {};
     if (n.typ === "auswahl" || n.typ === "mehrfach") { p.optionen = n.optionen; l.richtig = n.typ === "auswahl" ? n.richtig[0] : n.richtig; }
-    else if (n.typ === "zuordnen") { const ix = gemischt(n.paare.length, k + 7); p.links = n.paare.map(x => x[0]); p.rechts = ix.map(i => n.paare[i][1]); l.paare = n.paare.map((x, i) => ix.indexOf(i)); }
+    else if (n.typ === "zuordnen") { const zahlen = n.paare.every(x => /^\d+$/.test(x[1])), ix = zahlen ? n.paare.map((x, i) => i).sort((a, b) => n.paare[a][1] - n.paare[b][1]) : gemischt(n.paare.length, k + 7); p.links = n.paare.map(x => x[0]); p.rechts = ix.map(i => n.paare[i][1]); l.paare = n.paare.map((x, i) => ix.indexOf(i)); }
     else if (n.typ === "luecke") { p.teile = n.teile; l.antworten = n.antworten; }
     else if (n.typ === "zahl") { p.einheit = n.einheit; l.wert = n.wert; l.toleranz = n.toleranz; }
-    else l.muster = n.muster;
+    else { l.muster = n.muster; if (n.optionen.length) { p.optionen = n.optionen; if (n.nummern) p.nummern = true; } if (n.linien) p.linien = n.linien; }
     pub.push(p); loes.push(l);
   });
   return { pub, loes };
@@ -88,7 +94,7 @@ function antwortText(p, x) {
   if (p.typ === "zuordnen") return p.links.map((l, i) => `${l} → ${(x.z || [])[i] == null ? "–" : p.rechts[x.z[i]]}`).join("; ");
   if (p.typ === "luecke") return (x.t || []).map(t => t || "–").join(" · ");
   if (p.typ === "zahl") return `${x.w}${p.einheit ? " " + p.einheit : ""}`;
-  return String(x.text || "");
+  return [p.nummern ? (x.n || []).map((v, i) => v ? `${v}. ${p.optionen?.[i] ?? "?"}` : "").filter(Boolean).sort((a, b) => parseInt(a) - parseInt(b)).join("; ") : (x.is || []).map(i => p.optionen?.[i] ?? "?").join(", "), String(x.text || "")].filter(Boolean).join(" – ") || "(leer)";
 }
 function loesungText(p, l) {
   if (p.typ === "auswahl") return p.optionen[l.richtig] || "";
@@ -100,10 +106,13 @@ function loesungText(p, l) {
 }
 
 // ---------- Ansicht im Tab «2 Material» ----------
-const blaetterVon = (lid) => liste("blaetter", b => b.lektionId === lid).sort((a, b) => (a.erstellt || 0) - (b.erstellt || 0));
+const blaetterVon = (lid) => liste("blaetter", b => b.lektionId === lid && !b.materialId).sort((a, b) => (a.erstellt || 0) - (b.erstellt || 0));
 const status = (b) => b.supabaseId && b.aktiv ? (geaendert(b) ? "freigegeben, mit Änderungen" : `freigegeben (Version ${b.version || 1})`) : b.supabaseId ? "zurückgezogen" : "Entwurf";
-const stand = (b) => JSON.stringify([b.titel, b.modus, !!b.feedback, b.aufgaben]);
-const geaendert = (b) => b.supabaseId && b.freigabeStand !== stand(b);
+// Feste Reihenfolge der Felder: Die Datenbank sortiert sie um, das ist keine Änderung
+const fest = (v) => Array.isArray(v) ? v.map(fest) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map(k => [k, fest(v[k])])) : v;
+const kanon = (v) => JSON.stringify(fest(v));
+const stand = (b) => kanon([b.titel, b.modus, !!b.feedback, b.aufgaben]);
+const geaendert = (b) => { if (!b.supabaseId) return false; try { return kanon(JSON.parse(b.freigabeStand)) !== stand(b); } catch { return true; } };
 
 function karte(lid) {
   const bs = blaetterVon(lid);
@@ -130,6 +139,7 @@ function editor(bid, k) {
   const b = S.blaetter[bid], au = b.aufgaben || [];
   const fehler = au.map(a => maengel(normal(a)));
   const ok = au.length && fehler.every(f => !f);
+  if (b.materialId) return editorMaterial(bid, b, au, fehler);
   const anp = ui.blAnp?.[bid];
   return `<div class="karte">
     <div class="feld"><label for="bl-titel">Titel</label><input id="bl-titel" data-b="blaetter|${esc(bid)}|titel" value="${esc(b.titel || "")}"></div>
@@ -138,7 +148,7 @@ function editor(bid, k) {
   </div>
   ${anp ? anpassungAnsicht(bid, anp) : ""}
   ${au.map((a, i) => aufgabeKarte(bid, a, i, fehler[i], au.length)).join("")}
-  <div class="reihe" style="margin:10px 0 18px">${Object.entries(TYPEN).map(([t, n]) => `<button class="klein" data-a="bl-auf-neu" data-v="${t}">+ ${esc(n)}</button>`).join("")}</div>
+  <div class="reihe" style="margin:10px 0 18px">${Object.entries(TYPEN).filter(([t]) => t !== "papier").map(([t, n]) => `<button class="klein" data-a="bl-auf-neu" data-v="${t}">+ ${esc(n)}</button>`).join("")}</div>
   <div class="karte flach">
     <h2>Freigeben</h2>
     ${!k.lernCode ? `<p class="hinweis">Die Klasse hat noch keinen Klassencode. Zuerst in der Klasse → Tab «Lern-App-Auswertung» einen Code erstellen und den Link der Klasse geben.</p>` : `<p class="klein-t">Nach der Freigabe sehen die Lernenden das Blatt in der Lern-App unter «Arbeitsblätter» (nur Geräte, die den Link mit Klassencode geöffnet haben).</p>`}
@@ -151,7 +161,20 @@ function editor(bid, k) {
   </div>`;
 }
 
-function aufgabeKarte(bid, a, i, fehler, n) {
+// Ausfüllbare Unterlage: gleiche Aufgaben wie im Arbeitsblatt, hier nur Art der Eingabe, Lösung und Punkte
+function editorMaterial(bid, b, au, fehler) {
+  const mid = b.materialId, m = S.material[mid];
+  return `<div class="karte">
+    <p>Diese Aufgaben gehören zum Arbeitsblatt «${esc(m?.titel || b.titel)}». Hier legst du fest, wie die Klasse antwortet und was richtig ist. Freigeben im Tab «3 Unterricht».</p>
+    <p class="klein-t">${esc(zusammenfassung(au))}</p>
+    <label class="reihe" style="color:inherit"><input type="checkbox" style="width:auto" data-a="bl-feedback" ${b.feedback ? "checked" : ""}> Nach der Abgabe Lösungen und Punkte zeigen</label>
+    <div class="reihe" style="margin-top:10px"><button class="pri" data-a="bl-m-ki" data-id="${esc(mid)}" ${ui.busy["blm" + mid] ? "disabled" : ""}>${ui.busy["blm" + mid] ? '<span class="lade"></span> Claude wandelt um …' : "Mit Claude umwandeln"}</button><button data-a="bl-m-unterricht">Zum Tab «3 Unterricht»</button></div>
+    <p class="mut klein-t">Claude macht aus Lückentexten, Reihenfolgen und Zuordnungen Aufgaben, die sich selbst korrigieren. Prüfe danach die Lösungen. Änderst du eine Aufgabe im Arbeitsblatt selbst, wird sie hier neu angelegt.</p>
+  </div>
+  ${au.map((a, i) => aufgabeKarte(bid, a, i, fehler[i], au.length, true)).join("")}`;
+}
+
+function aufgabeKarte(bid, a, i, fehler, n, fest) {
   const pf = (f) => `blaetter|${esc(bid)}|aufgaben.${i}.${f}`;
   let felder = "";
   if (a.typ === "auswahl" || a.typ === "mehrfach") felder = `<div class="feld"><label for="bl-o-${i}">Antworten, eine pro Zeile. Richtige mit * am Anfang markieren${a.typ === "auswahl" ? " (genau eine)" : ""}.</label><textarea id="bl-o-${i}" rows="4" data-b="${pf("optionenText")}" placeholder="* 100 °C&#10;50 °C&#10;0 °C">${esc(a.optionenText || "")}</textarea></div>`;
@@ -160,10 +183,11 @@ function aufgabeKarte(bid, a, i, fehler, n) {
   else if (a.typ === "zahl") felder = `<div class="zwei"><div class="feld"><label for="bl-w-${i}">Richtige Zahl</label><input id="bl-w-${i}" data-b="${pf("wert")}" value="${esc(a.wert ?? "")}" inputmode="decimal"></div>
     <div class="feld"><label for="bl-tol-${i}">Toleranz ±</label><input id="bl-tol-${i}" data-b="${pf("toleranz")}" value="${esc(a.toleranz ?? 0)}" inputmode="decimal"></div></div>
     <div class="feld"><label for="bl-e-${i}">Einheit (optional)</label><input id="bl-e-${i}" data-b="${pf("einheit")}" value="${esc(a.einheit || "")}"></div>`;
-  else felder = `<div class="feld"><label for="bl-m-${i}">Musterlösung bzw. Bewertungskriterien (für dich und für Claudes Vorkorrektur)</label><textarea id="bl-m-${i}" rows="3" data-b="${pf("muster")}">${esc(a.muster || "")}</textarea></div>`;
+  else if (a.typ === "papier") felder = `<p class="mut klein-t">Die Klasse sieht die Aufgabe mit dem Hinweis, sie auf Papier zu lösen. Sie erscheint nicht in der Auswertung.</p>`;
+  else felder = `${fest && a.optionenText ? `<div class="feld"><label for="bl-o-${i}">Antworten zum ${a.nummern ? "Nummerieren" : "Ankreuzen"}, eine pro Zeile (du bewertest)</label><textarea id="bl-o-${i}" rows="3" data-b="${pf("optionenText")}">${esc(a.optionenText)}</textarea></div>` : ""}<div class="feld"><label for="bl-m-${i}">Musterlösung bzw. Bewertungskriterien (für dich und für Claudes Vorkorrektur)</label><textarea id="bl-m-${i}" rows="3" data-b="${pf("muster")}">${esc(a.muster || "")}</textarea></div>`;
   return `<article class="karte bl-aufgabe" style="margin-bottom:12px">
     <div class="reihe zwischen"><strong>Aufgabe ${i + 1} · ${esc(TYPEN[a.typ] || a.typ)}</strong>
-      <div class="reihe"><button class="klein ghost" data-a="bl-auf-hoch" data-i="${i}" ${i ? "" : "disabled"} aria-label="nach oben">↑</button><button class="klein ghost" data-a="bl-auf-runter" data-i="${i}" ${i < n - 1 ? "" : "disabled"} aria-label="nach unten">↓</button><button class="klein ghost" data-a="bl-auf-weg" data-i="${i}" aria-label="Aufgabe löschen">✕</button></div></div>
+      ${fest ? `<select data-bl-typ="${i}" aria-label="Art der Aufgabe ${i + 1}" style="width:auto">${Object.entries(TYPEN).map(([t, x]) => `<option value="${t}" ${t === a.typ ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>` : `<div class="reihe"><button class="klein ghost" data-a="bl-auf-hoch" data-i="${i}" ${i ? "" : "disabled"} aria-label="nach oben">↑</button><button class="klein ghost" data-a="bl-auf-runter" data-i="${i}" ${i < n - 1 ? "" : "disabled"} aria-label="nach unten">↓</button><button class="klein ghost" data-a="bl-auf-weg" data-i="${i}" aria-label="Aufgabe löschen">✕</button></div></div>`}
     <div class="feld"><label for="bl-f-${i}">${a.typ === "luecke" ? "Anweisung (optional)" : "Aufgabe"}</label><textarea id="bl-f-${i}" rows="2" data-b="${pf("frage")}">${esc(a.frage || "")}</textarea></div>
     ${felder}
     <div class="feld" style="max-width:220px"><label for="bl-pu-${i}">Punkte (leer = automatisch)</label><input id="bl-pu-${i}" type="number" min="1" max="20" data-b="${pf("punkte")}" value="${esc(a.punkte ?? "")}"></div>
@@ -212,11 +236,11 @@ function auswertung(bid) {
   return kopf + `
   <div class="karte"><p><strong>${r.abg.length} ${r.abg.length === 1 ? "Abgabe" : "Abgaben"}</strong> · Durchschnitt ${schnitt} von ${maxT} Punkten${offeneTotal ? ` · <strong>${offeneTotal} offene Antworten noch nicht bewertet</strong>` : ""}</p>
     ${nAlt ? `<p class="mut klein-t">${nAlt} Abgaben stammen von einer früheren Version. Die Aufgabenübersicht zeigt nur Version ${v}.</p>` : ""}
-    <div class="reihe"><button class="klein" data-a="bl-anpassen" ${ui.busy["bla" + bid] ? "disabled" : ""}>${ui.busy["bla" + bid] ? "Claude passt an …" : "Aufgaben anpassen mit Claude"}</button></div>
-    <div class="feld" style="margin-top:8px"><label for="bl-anp-wunsch">Wunsch für die Anpassung (optional)</label><input id="bl-anp-wunsch" placeholder="z. B. schwierige Aufgaben vereinfachen, 3 Übungsaufgaben zu Aufgabe 2 ergänzen"></div></div>
+    ${b.materialId ? "" : `<div class="reihe"><button class="klein" data-a="bl-anpassen" ${ui.busy["bla" + bid] ? "disabled" : ""}>${ui.busy["bla" + bid] ? "Claude passt an …" : "Aufgaben anpassen mit Claude"}</button></div>
+    <div class="feld" style="margin-top:8px"><label for="bl-anp-wunsch">Wunsch für die Anpassung (optional)</label><input id="bl-anp-wunsch" placeholder="z. B. schwierige Aufgaben vereinfachen, 3 Übungsaufgaben zu Aufgabe 2 ergänzen"></div>`}</div>
   <h2>Pro Aufgabe</h2>
   ${r.proAufgabe.map((o, i) => `<article class="karte bl-ergebnis ${o.quote != null && o.quote < 50 ? "au-schwach" : ""}" style="margin-bottom:10px">
-    <div class="reihe zwischen"><strong>${i + 1}. ${esc(o.p.frage || TYPEN[o.p.typ])}</strong><span>${o.quote == null ? "–" : o.quote + " %"} <span class="mut klein-t">(${o.n})</span></span></div>
+    <div class="reihe zwischen"><strong>${o.p.nr || i + 1}. ${esc(o.p.frage || TYPEN[o.p.typ])}</strong><span>${o.quote == null ? "–" : o.quote + " %"} <span class="mut klein-t">(${o.n})</span></span></div>
     ${o.quote != null ? `<span class="au-balken" style="--q:${o.quote}%;width:100%;max-width:320px"></span>` : ""}
     <p class="klein-t">Lösung: ${esc(loesungText(o.p, o.l))}</p>
     ${o.falsch.length ? `<p class="klein-t">Häufig falsch: ${o.falsch.map(([t, n]) => `«${esc(t)}» (${n}×)`).join(", ")}</p>` : ""}
@@ -226,7 +250,7 @@ function auswertung(bid) {
 
 function offenListe(bid, i, o, vorschlag) {
   const b = S.blaetter[bid];
-  return `<details ${o.offen.some(x => x.r.p == null) ? "open" : ""}><summary>${o.offen.length} Antworten bewerten (max. ${o.p.punkte} P)</summary>
+  return `<details ${o.offen.some(x => x.r.p == null) ? "open" : ""}><summary>${o.offen.length} ${o.offen.length === 1 ? "Antwort" : "Antworten"} bewerten (max. ${o.p.punkte} P)</summary>
     <div class="reihe" style="margin:8px 0"><button class="klein" data-a="bl-korr" data-i="${i}" ${ui.busy["blk" + bid + i] ? "disabled" : ""}>${ui.busy["blk" + bid + i] ? "Claude korrigiert vor …" : "Mit Claude vorkorrigieren"}</button>
     ${vorschlag ? `<button class="klein pri" data-a="bl-korr-ueb" data-i="${i}">Alle Vorschläge übernehmen</button>` : ""}</div>
     ${o.offen.map(x => { const v = vorschlag?.[x.a.id]; const wert = ((b.bewertung || {})["a" + x.a.id] || {})["i" + i];
@@ -297,6 +321,108 @@ const tausch = (b, i, j) => { if (j < 0 || j >= b.aufgaben.length) return; [b.au
 aktionen["bl-auf-hoch"] = (el) => aendern(bidAkt(), b => tausch(b, +el.dataset.i, +el.dataset.i - 1));
 aktionen["bl-auf-runter"] = (el) => aendern(bidAkt(), b => tausch(b, +el.dataset.i, +el.dataset.i + 1));
 
+// ---------- Ausfüllbare Unterlagen: Aufgaben eines Arbeitsblatts als digitales Blatt ----------
+// Das Blatt (Sammlung «blaetter», mit materialId) hat gleich viele Aufgaben in gleicher Reihenfolge wie die Unterlage.
+const AUSFUELLBAR = new Set(["arbeitsblatt", "dossier", "postenblatt", "merkblatt"]);
+const LUECKE = /_{3,}|\.{5,}|…{2,}/g;
+const materialAufgaben = (m) => (m?.inhalt?.abschnitte || []).filter(a => a.typ === "aufgabe");
+const ausfuellbar = (m) => !!m && AUSFUELLBAR.has(m.art) && !m.digitalAus && materialAufgaben(m).length > 0;
+const ohneNr = (s) => s.trim().replace(/^\(?(\d+|[a-zA-Z])\)?[.):]\s+/, "").replace(/\.$/, "").trim();
+const quelle = (a) => JSON.stringify([a.text || "", a.optionen || [], a.loesung || "", a.punkte || "", a.linien || ""]);
+function ausAufgabe(a) {
+  const text = String(a.text || "").trim(), loes = String(a.loesung || "").trim(), linien = +a.linien || 0;
+  const opt = (a.optionen || []).map(o => String(o).replace(/\n/g, " ").replace(/^\s*(\[\s*\]|[☐□]|_+)\s*/, "").trim()).filter(Boolean);
+  const r = { frage: text, punkte: +a.punkte > 0 ? +a.punkte : null, muster: loes, q: quelle(a) };
+  const offen = { ...r, typ: "offen", linien, ...(opt.length ? { optionenText: opt.join("\n") } : {}) };
+  const luecken = text.match(LUECKE) || [];
+  if (luecken.length && !opt.length) {
+    for (const tr of [/[;\n]/, /,/]) {
+      const t = loes.split(tr).map(ohneNr).filter(Boolean); if (t.length !== luecken.length || t.some(s => s.length > 40 || /[\[\]]/.test(s))) continue;
+      const abs = text.replace(/\[/g, "(").replace(/\]/g, ")").split(/\n+/), erste = abs.findIndex(s => s.match(LUECKE)); let n = 0;
+      return { ...r, typ: "luecke", frage: abs.slice(0, erste).join("\n"), text: abs.slice(erste).join("\n").replace(LUECKE, () => `[${t[n++].split(/\s*[\/|]\s*/).join("|")}]`) };
+    }
+    return offen;
+  }
+  if (opt.length) {
+    if (/reihenfolge|nummerier|schreibe\s+(die\s+)?(zahlen\s+|nummern\s+)?1\b/i.test(text)) {
+      const nr = [...loes.matchAll(/(\d+)[.):]?\s+(.+?)(?=\s*[,;\n]\s*\d|\s*$)/g)].map(x => [x[1], normT(ohneNr(x[2]))]);
+      const paare = opt.map(o => [o, nr.find(x => x[1] === normT(ohneNr(o)))?.[0]]);
+      if (paare.every(p => p[1]) && new Set(paare.map(p => p[1])).size === opt.length) return { ...r, typ: "zuordnen", paareText: paare.map(p => `${p[0].replace(/=/g, "-")} = ${p[1]}`).join("\n") };
+      return { ...offen, nummern: true };
+    }
+    const teile = (normT(loes) && opt.some(o => normT(ohneNr(o)) === normT(ohneNr(loes))) ? [loes] : loes.split(/[;\n]/)).map(s => normT(ohneNr(s))).filter(Boolean);
+    const richtig = opt.map(o => teile.includes(normT(ohneNr(o))));
+    if (teile.length && richtig.filter(Boolean).length === teile.length && !/begründ|erklär|notier|schreib/i.test(text)) return { ...r, typ: teile.length > 1 || /mehrere|alle richtigen/i.test(text) ? "mehrfach" : "auswahl", optionenText: opt.map((o, i) => (richtig[i] ? "* " : "") + o).join("\n") };
+    return offen;
+  }
+  if (/zeichne|beschrifte|skizz|abbildung|konstruier|\bmale\b/i.test(text)) return { ...offen, typ: "papier" };
+  return offen;
+}
+const bidVon = (mid) => "d" + mid;
+// Aktueller Stand der Aufgaben: Bearbeitetes bleibt, solange die Aufgabe in der Unterlage gleich ist
+function aufgabenVon(mid) {
+  const alt = [...(S.blaetter[bidVon(mid)]?.aufgaben || [])];
+  return materialAufgaben(S.material[mid]).map(a => { const k = quelle(a), i = alt.findIndex(x => x.q === k); return i >= 0 ? alt.splice(i, 1)[0] : ausAufgabe(a); });
+}
+const digital = (mid) => {
+  const m = S.material[mid]; if (!ausfuellbar(m)) return null;
+  const aufgaben = aufgabenVon(mid), da = aufgaben.filter(a => a.typ !== "papier"); if (!da.length) return null;
+  const f = aufgaben.map(a => maengel(normal(a))), k = f.findIndex(Boolean);
+  return { bid: bidVon(mid), aufgaben, fehlt: k >= 0 ? `Aufgabe ${k + 1} beim Ausfüllen: ${f[k]}` : "", stand: kanon([!!S.blaetter[bidVon(mid)]?.feedback, aufgaben]) };
+};
+async function ausMaterial(mid, f) {
+  const m = S.material[mid], id = bidVon(mid), alt = S.blaetter[id];
+  const neu = { ...(alt ? structuredClone(alt) : { modus: "anonym", feedback: false, erstellt: Date.now() }), materialId: mid, lektionId: m.lektionId, klasseId: m.klasseId, titel: String(m.titel || "Arbeitsblatt").slice(0, 120), aufgaben: structuredClone(aufgabenVon(mid)) };
+  if (f) f(neu);
+  if (JSON.stringify(neu) !== JSON.stringify(alt)) await speichern("blaetter", id, neu);
+  return id;
+}
+function zusammenfassung(au) {
+  const n = (f) => au.filter(f).length, auto = n(a => a.typ !== "offen" && a.typ !== "papier"), offen = n(a => a.typ === "offen"), pap = n(a => a.typ === "papier");
+  return [`${au.length} ${au.length === 1 ? "Aufgabe" : "Aufgaben"}`, auto ? `${auto} korrigiert die App` : "", offen ? `${offen} bewertest du` : "", pap ? `${pap} nur auf Papier` : ""].filter(Boolean).join(" · ");
+}
+// Zeile auf der Karte der Unterlage im Tab «2 Material»
+function materialZeile(mid) {
+  const m = S.material[mid]; if (!m || !AUSFUELLBAR.has(m.art) || !materialAufgaben(m).length) return "";
+  return `<div class="klein-t reihe" style="margin-top:8px"><label class="reihe" style="color:inherit;margin:0"><input type="checkbox" style="width:auto" data-bl-aus="${esc(mid)}" ${m.digitalAus ? "" : "checked"}> Klasse kann am Gerät ausfüllen</label>
+    ${m.digitalAus ? "" : `<span class="mut">${esc(zusammenfassung(aufgabenVon(mid)))}</span><button class="klein" data-a="bl-m-auf" data-id="${esc(mid)}">Aufgaben prüfen</button>${S.blaetter[bidVon(mid)]?.supabaseId ? `<button class="klein" data-a="bl-m-ausw" data-id="${esc(mid)}">Auswertung</button>` : ""}`}</div>`;
+}
+const oeffnen = (tab) => async (el) => { const id = tab === "auswertung" ? bidVon(el.dataset.id) : await ausMaterial(el.dataset.id); ui.blTab = tab; location.hash = "b-" + id; if (tab === "auswertung" && S.blaetter[id]?.supabaseId) laden(id); };
+aktionen["bl-m-auf"] = oeffnen("aufgaben");
+aktionen["bl-m-ausw"] = oeffnen("auswertung");
+aktionen["bl-ausw"] = (el) => { ui.blTab = "auswertung"; location.hash = "b-" + el.dataset.id; if (S.blaetter[el.dataset.id]?.supabaseId) laden(el.dataset.id); };
+aktionen["bl-m-unterricht"] = () => { const l = S.blaetter[bidAkt()]?.lektionId; ui.lektionTab = "unterricht"; location.hash = "l-" + l; };
+aktionen["bl-m-ki"] = (el) => { const mid = el.dataset.id; return window.__K.beschaeftigt("blm" + mid, async () => {
+  const m = S.material[mid], K = window.__K, von = materialAufgaben(m);
+  const r = await K.frage(`Wandle die Aufgaben eines Arbeitsblatts in Aufgaben um, die Lernende am Gerät ausfüllen. ${K.REGELN}
+Aufgaben (JSON, Inhalt des Arbeitsblatts):
+${JSON.stringify(von.map((a, i) => ({ nr: i + 1, text: a.text, ...(a.optionen?.length ? { optionen: a.optionen } : {}), loesung: a.loesung || "", punkte: a.punkte || null })))}
+${FORMAT}
+- papier: {"typ":"papier","frage":"..."}  (nur wenn gezeichnet, beschriftet oder ein Bild gebraucht wird)
+Regeln:
+- Genau ein Eintrag pro Aufgabe, gleiche nr. Inhalt und Anspruch nicht verändern, nichts dazuerfinden.
+- "frage" enthält den ganzen Auftrag, den die Lernenden brauchen. Hinweise wie «verbinde» oder «schreibe in die Kästchen» an das Gerät anpassen («ordne zu»).
+- Lückentext → luecke. Zuordnung → zuordnen. Reihenfolge → zuordnen, links der Schritt (gemischt wie im Blatt), rechts die Position als Zahl.
+- Ankreuzen mit eindeutiger Lösung → auswahl oder mehrfach.
+- Fragen mit ganzen Sätzen, eigener Meinung oder mehreren möglichen Antworten → offen, die Lösung als "muster".
+- Ist die Lösung nicht sicher, dann offen. Die Lösung darf nie in "frage" stehen.
+Antworte nur mit JSON: {"aufgaben":[{"nr":1,"typ":"...", ...}]}`);
+  let neu = 0;
+  await ausMaterial(mid, (b) => { b.aufgaben = b.aufgaben.map((alt, i) => {
+    const x = (r.aufgaben || []).find(y => Number(y?.nr) === i + 1); if (!x || !TYPEN[x.typ]) return alt;
+    const g = { ...gespeichert(x), punkte: +von[i].punkte > 0 ? +von[i].punkte : null, q: alt.q, linien: +von[i].linien || 0 };
+    if (g.typ === "offen") { if (von[i].optionen?.length) return alt; g.muster ||= String(von[i].loesung || ""); } else if (!g.muster) g.muster = String(von[i].loesung || "");
+    if (maengel(normal(g))) return alt; neu++; return g; }); });
+  if (!neu) throw new Error("Claude hat keine brauchbaren Aufgaben geliefert. Es bleibt alles, wie es war.");
+  toast("Umgewandelt. Bitte Aufgaben und Lösungen prüfen.");
+}); };
+document.addEventListener("change", (ev) => {
+  const d = ev.target.dataset || {};
+  if (d.blTyp != null) { ev.target.blur(); aendern(bidAkt(), b => { const a = b.aufgaben[+d.blTyp], n = normal(a); a.typ = ev.target.value;
+    if (a.typ === "luecke" && !a.text) { a.text = a.frage; a.frage = ""; } else if (a.typ !== "luecke" && n.typ === "luecke" && a.text) { a.frage = [a.frage, n.teile.join("____")].filter(Boolean).join("\n"); delete a.text; } }); }
+  if (d.blAus) { ev.target.blur(); const m = structuredClone(S.material[d.blAus]); m.digitalAus = !ev.target.checked; speichern("material", d.blAus, m); render(); }
+});
+
 const bereit = (b) => !!(b.aufgaben || []).length && b.aufgaben.every(a => !maengel(normal(a)));
 async function freigeben(bid) {
   const b = S.blaetter[bid], k = S.klassen[b.klasseId];
@@ -341,8 +467,9 @@ aktionen["bl-weg"] = () => {
   }, "Löschen");
 };
 
-aktionen["bl-laden"] = async () => {
-  const bid = bidAkt(), b = S.blaetter[bid]; if (!UUID_RE.test(String(b.supabaseId))) return;
+aktionen["bl-laden"] = () => laden(bidAkt());
+async function laden(bid) {
+  const b = S.blaetter[bid]; if (!UUID_RE.test(String(b.supabaseId))) return;
   ui.busy["bll" + bid] = true; render();
   try {
     const zeilen = (await sql(`select id, version, antworten, datum from public.lernapp_abgaben where blatt = ${q(b.supabaseId)} order by id limit 3000`))
@@ -350,7 +477,7 @@ aktionen["bl-laden"] = async () => {
     (ui.blAbg ||= {})[bid] = { zeilen, zeit: new Date().toLocaleString("de-CH", { dateStyle: "short", timeStyle: "short" }) };
   } catch (e) { toast(e.message, 6000); }
   finally { ui.busy["bll" + bid] = false; render(); }
-};
+}
 
 aktionen["bl-korr"] = async (el) => {
   const bid = bidAkt(), b = S.blaetter[bid], i = +el.dataset.i, d = ui.blAbg?.[bid]; if (!d) return;
@@ -358,7 +485,7 @@ aktionen["bl-korr"] = async (el) => {
   const K = window.__K;
   ui.busy["blk" + bid + i] = true; render();
   try {
-    const antworten = o.offen.slice(0, 60).map(x => ({ id: x.a.id, text: String((x.x && x.x.text) || "").slice(0, 1500) }));
+    const antworten = o.offen.slice(0, 60).map(x => ({ id: x.a.id, text: x.x ? antwortText(o.p, x.x).slice(0, 1500) : "" }));
     const res = await K.frage(`Korrigiere offene Antworten von Lernenden der Sekundarstufe I vor. Die Lehrperson entscheidet danach selbst.
 Aufgabe: ${o.p.frage}
 Musterlösung und Kriterien: ${o.l.muster || "(keine angegeben – bewerte fachlich)"}
@@ -411,5 +538,5 @@ aktionen["bl-anp-ueb"] = async () => {
 };
 aktionen["bl-anp-weg"] = () => { delete ui.blAnp[bidAkt()]; render(); };
 
-window.__BLATT = { bereit, freigeben, zurueck, stand, geaendert, karte, ansicht, teilen, bewerte, normal };
+window.__BLATT = { digital, ausMaterial, bidVon, materialZeile, zusammenfassung, bereit, freigeben, zurueck, stand, geaendert, karte, ansicht, teilen, bewerte, normal };
 }

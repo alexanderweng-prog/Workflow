@@ -34,10 +34,10 @@ function phaseVorschlag(l, e) {
 function eintraege(lid) {
   const l = S.lektionen[lid], x = von(lid) || {}, r = [];
   for (const m of liste("material", m => m.lektionId === lid && !P.NUR_LP.has(m.art)).sort((a, b) => (a.erstellt || 0) - (b.erstellt || 0))) {
-    if (m.inhalt) r.push({ ref: "m:" + m.id, art: P.MATERIALARTEN[m.art] ? m.art : "arbeitsblatt", titel: m.titel || "Material", stand: kurz(JSON.stringify([m.titel, m.art, m.inhalt, window.__D?.design({ ...m })])) });
+    if (m.inhalt) { const dig = window.__BLATT.digital(m.id); r.push({ ref: "m:" + m.id, art: P.MATERIALARTEN[m.art] ? m.art : "arbeitsblatt", titel: m.titel || "Material", stand: kurz(JSON.stringify([m.titel, m.art, m.inhalt, window.__D?.design({ ...m }), ...(dig ? [dig.stand] : [])])), dig, fehlt: dig?.fehlt || "" }); }
     else if (urlOk(m.onedriveUrl)) r.push({ ref: "m:" + m.id, art: "link", titel: m.titel || "Datei", url: m.onedriveUrl, stand: kurz(m.titel + m.onedriveUrl), datei: true });
   }
-  for (const b of liste("blaetter", b => b.lektionId === lid)) r.push({ ref: "b:" + b.id, art: "blatt", titel: b.titel || "Arbeitsblatt", stand: window.__BLATT.stand(b), fehlt: window.__BLATT.bereit(b) ? "" : "noch nicht fertig (Aufgaben prüfen)" });
+  for (const b of liste("blaetter", b => b.lektionId === lid && !b.materialId)) r.push({ ref: "b:" + b.id, art: "blatt", titel: b.titel || "Arbeitsblatt", stand: window.__BLATT.stand(b), fehlt: window.__BLATT.bereit(b) ? "" : "noch nicht fertig (Aufgaben prüfen)" });
   for (const i of liste("lerninhalte", i => i.lektionId === lid)) { const n = i.inhalt || {}; r.push({ ref: "l:" + i.id, art: "lernapp", titel: "Üben: " + (n.kapitel?.titel || "Lern-App"), stand: window.__LI.stand(i), fehlt: n.kapitel?.karten?.length || n.uebungen?.length || n.sortieren?.length ? "" : "noch leer" }); }
   for (const t of x.teile || []) r.push({ ref: "e:" + t.id, art: EIGENE[t.art] ? t.art : "info", titel: t.titel || EIGENE[t.art] || "Auftrag", text: t.text || "", url: t.url || "", stand: kurz(JSON.stringify([t.art, t.titel, t.text, t.url])), eigen: t.id });
   const ph = l.phasen || [];
@@ -59,6 +59,7 @@ function gruppen(lid) {
   for (const e of eintraege(lid)) { const z = g[g.length - 1]; if (z && z.phase === e.phase) z.teile.push(e); else g.push({ phase: e.phase, name: phasenName(l, e.phase), teile: [e] }); }
   return g;
 }
+const bidE = (e) => e.art === "blatt" ? e.ref.slice(2) : e.dig ? e.dig.bid : ""; // digitales Blatt hinter einem Teil
 const freigebbar = (e) => !e.frei && !e.nurEinzeln && !e.fehlt;
 const neuFreigebbar = (e) => freigebbar(e) && !e.schon; // «Nächste Phase» holt bewusst Gesperrtes nicht zurück
 
@@ -110,20 +111,22 @@ function freigaben(lid, x) {
   const zeile = (e) => `<div class="un-zeile ${e.frei ? "an" : ""}">
     <div style="flex:1 1 200px;min-width:0"><strong>${esc(e.titel)}</strong> <span class="chip">${esc(EIGENE[e.art] && !e.datei ? EIGENE[e.art] : e.art === "blatt" ? "Digitales Arbeitsblatt" : e.art === "lernapp" ? "Lern-App" : e.datei ? "Datei in OneDrive" : P.MATERIALARTEN[e.art] || "Material")}</span>
       ${e.text ? `<br><span class="klein-t mut un-kurz">${esc(e.text)}</span>` : ""}${e.fehlt ? `<br><span class="klein-t" style="color:var(--schlecht)">${esc(e.fehlt)}</span>` : ""}
-      ${e.art === "blatt" && ui.unAbg?.[e.ref] != null ? `<br><span class="klein-t">${ui.unAbg[e.ref]} ${ui.unAbg[e.ref] === 1 ? "Abgabe" : "Abgaben"}</span>` : ""}</div>
+      ${e.dig ? `<br><span class="klein-t mut">Ausfüllbar: ${esc(window.__BLATT.zusammenfassung(e.dig.aufgaben))}</span>` : ""}${e.dig && e.frei && !S.blaetter[e.dig.bid]?.aktiv ? `<br><span class="klein-t">Die Klasse kann es bisher nur lesen. «Änderung freigeben» macht es ausfüllbar.</span>` : ""}
+      ${bidE(e) && ui.unAbg?.[e.ref] != null ? `<br><span class="klein-t">${ui.unAbg[e.ref]} ${ui.unAbg[e.ref] === 1 ? "Abgabe" : "Abgaben"}</span>` : ""}</div>
     <div class="reihe"><select data-un-phase="${esc(e.ref)}" aria-label="Phase für ${esc(e.titel)}" style="width:auto;max-width:170px">${[["", "Allgemein"], ...ph.map((p, i) => [i, `${i + 1}. ${p.phase || "Phase"}`]), [ZUSATZ, "Für Schnelle"], [HA, "Hausaufgaben"]].map(([v, n]) => `<option value="${esc(v)}" ${v === e.phase ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
       ${e.eigen ? `<button class="klein ghost" data-a="un-teil" data-id="${esc(e.eigen)}">Bearbeiten</button>` : ""}
+      ${S.blaetter[bidE(e)]?.supabaseId ? `<button class="klein" data-a="bl-ausw" data-id="${esc(bidE(e))}">Auswertung</button>` : e.dig ? `<button class="klein ghost" data-a="bl-m-auf" data-id="${esc(e.ref.slice(2))}">Aufgaben prüfen</button>` : ""}
       ${e.geaendert ? `<button class="klein" data-a="un-neu" data-v="${esc(e.ref)}" ${laeuft ? "disabled" : ""}>Änderung freigeben</button>` : ""}
       <button class="un-schalter" role="switch" aria-checked="${e.frei}" aria-label="${esc(e.titel)} freigeben" data-a="un-schalten" data-v="${esc(e.ref)}" ${!an || (e.fehlt && !e.frei) || laeuft ? "disabled" : ""}><i></i>${ui.busy["un" + e.ref] ? "…" : e.frei ? "Freigegeben" : "Gesperrt"}</button></div></div>`;
   return `<section class="karte" style="margin-bottom:18px">
-    <div class="reihe zwischen"><h2>Freigeben</h2>${g.some(z => z.teile.some(e => e.art === "blatt" && e.frei)) ? `<button class="klein" data-a="un-abgaben">Abgaben zählen</button>` : ""}</div>
+    <div class="reihe zwischen"><h2>Freigeben</h2>${g.some(z => z.teile.some(e => S.blaetter[bidE(e)]?.supabaseId)) ? `<button class="klein" data-a="un-abgaben">Abgaben zählen</button>` : ""}</div>
     ${!g.length ? `<p class="mut">Noch nichts da. Unterlagen erstellst du im Tab «2 Material», Aufträge unten.</p>` : ""}
     ${x?.code && !x.aktiv ? `<p class="hinweis">Die Lektion ist geschlossen: Die Klasse sieht nichts. Zum Freigeben zuerst wieder öffnen.</p>` : ""}
     ${an && naechste ? `<button class="pri un-weiter" data-a="un-phase" data-neu="1" data-v="${esc(naechste.phase)}" ${laeuft ? "disabled" : ""}>${laeuft ? '<span class="lade"></span> ' : ""}Nächste Phase freigeben: ${esc(naechste.name || "Allgemein")}</button>` : ""}
     ${g.map(z => `<div class="un-block"><div class="reihe zwischen"><h3>${esc(z.name || "Allgemein")}${typeof z.phase === "number" && ph[z.phase]?.minuten ? ` <span class="mut klein-t">${esc(ph[z.phase].minuten)}′</span>` : ""}</h3>
       ${an && z.teile.filter(freigebbar).length ? `<button class="klein" data-a="un-phase" data-v="${esc(z.phase)}" ${laeuft ? "disabled" : ""}>Alles in «${esc(z.name || "Allgemein")}» freigeben</button>` : ""}</div>${z.teile.map(zeile).join("")}</div>`).join("")}
     ${an && g.some(z => z.teile.some(e => e.frei)) ? `<div class="reihe" style="margin-top:12px"><button class="klein ghost" data-a="un-sperren" ${laeuft ? "disabled" : ""}>Alles sperren</button></div>` : ""}
-    <p class="mut klein-t">Die Geräte der Klasse zeigen eine Änderung nach etwa 5 Sekunden. Präparation und Methodenerklärung erscheinen hier nie. Lösungen gibst du nur einzeln frei.</p></section>`;
+    <p class="mut klein-t">Die Geräte der Klasse zeigen eine Änderung nach etwa 5 Sekunden. Präparation und Methodenerklärung erscheinen hier nie. Lösungen gibst du nur einzeln frei. Bevor du ein Arbeitsblatt sperrst, lass die Klasse abgeben: Nicht Abgegebenes kommt nicht in die Auswertung.</p></section>`;
 }
 function eigeneKarte(lid) {
   return `<section class="karte flach"><h2>Aufträge, Infos und Hausaufgaben</h2>
@@ -159,7 +162,11 @@ async function kopfSichern(lid) {
   return sid;
 }
 async function inhaltVon(e) {
-  if (e.ref.startsWith("m:") && !e.datei) return window.__D.fuerNetz({ id: e.ref.slice(2), ...S.material[e.ref.slice(2)] });
+  if (e.ref.startsWith("m:") && !e.datei) {
+    const mid = e.ref.slice(2), sid = e.dig && S.blaetter[e.dig.bid]?.supabaseId;
+    if (e.dig && !UUID_RE.test(String(sid))) throw new Error("Das Arbeitsblatt hat keine Kennung.");
+    return { ...await window.__D.fuerNetz({ id: mid, ...S.material[mid] }, e.dig?.aufgaben), ...(sid ? { blatt: sid } : {}) };
+  }
   if (e.art === "blatt") { const id = S.blaetter[e.ref.slice(2)]?.supabaseId; if (!UUID_RE.test(String(id))) throw new Error("Das Arbeitsblatt hat keine Kennung."); return { blatt: id }; }
   if (e.art === "lernapp") return {};
   return { ...(e.text ? { text: e.text } : {}), ...(urlOk(e.url) ? { url: e.url.trim() } : {}) };
@@ -170,6 +177,7 @@ async function setzen(lid, ref, frei) {
   const sid = await kopfSichern(lid), l = S.lektionen[lid], bid = ref.slice(2);
   if (frei) {
     if (e.fehlt) throw new Error(`«${e.titel}»: ${e.fehlt}.`);
+    if (e.dig) { const b = await window.__BLATT.ausMaterial(bid); if (!(S.blaetter[b].aktiv && !window.__BLATT.geaendert(S.blaetter[b]))) await window.__BLATT.freigeben(b); }
     if (e.art === "blatt" && !(S.blaetter[bid].aktiv && !window.__BLATT.geaendert(S.blaetter[bid]))) await window.__BLATT.freigeben(bid);
     if (e.art === "lernapp" && !(S.lerninhalte[bid].aktiv && !window.__LI.geaendert(S.lerninhalte[bid]))) await window.__LI.freigeben(lid);
     e = finde();
@@ -181,6 +189,7 @@ async function setzen(lid, ref, frei) {
   } else {
     await sql(`update public.lernapp_unterricht_teile set frei = false, geaendert = now() where unterricht = ${q(sid)} and ref = ${q(ref)} returning id`);
     await merke(lid, x => { (x.frei ||= {})[ref] = { ...(x.frei[ref] || {}), an: false }; });
+    const db = ref.startsWith("m:") && window.__BLATT.bidVon(bid); if (db && S.blaetter[db]?.aktiv) await window.__BLATT.zurueck(db);
     if (e.art === "blatt" && S.blaetter[bid]?.aktiv) await window.__BLATT.zurueck(bid);
     if (e.art === "lernapp" && S.lerninhalte[bid]?.aktiv) await window.__LI.zurueck(lid);
   }
@@ -231,7 +240,7 @@ aktionen["un-sperren"] = () => {
   }, "Alles sperren");
 };
 aktionen["un-abgaben"] = async () => {
-  const bs = eintraege(lidAkt()).filter(e => e.art === "blatt").map(e => [e.ref, S.blaetter[e.ref.slice(2)]?.supabaseId]).filter(([, id]) => UUID_RE.test(String(id))); if (!bs.length) return;
+  const bs = eintraege(lidAkt()).filter(bidE).map(e => [e.ref, S.blaetter[bidE(e)]?.supabaseId]).filter(([, id]) => UUID_RE.test(String(id))); if (!bs.length) return;
   try {
     const z = await sql(`select blatt, count(*)::int as n from public.lernapp_abgaben where blatt in (${bs.map(([, id]) => q(id)).join(", ")}) group by blatt`);
     ui.unAbg = { ...(ui.unAbg || {}), ...Object.fromEntries(bs.map(([r, id]) => [r, Number(z.find(y => y.blatt === id)?.n || 0)])) }; render();
@@ -302,7 +311,9 @@ async function vorLoeschen(koll, id, alt) {
       const sid = von(id).sid;
       if (UUID_RE.test(sid || "")) await sql(`delete from public.lernapp_unterricht where id = ${q(sid)} returning id`);
       await P.loeschen("unterricht", id);
-    } else { const pre = { material: "m:", blaetter: "b:", lerninhalte: "l:" }[koll]; if (pre && alt?.lektionId) await teilWeg(alt.lektionId, pre + id); }
+    } else { const pre = { material: "m:", blaetter: "b:", lerninhalte: "l:" }[koll]; if (pre && alt?.lektionId) await teilWeg(alt.lektionId, pre + id);
+      const b = koll === "material" && S.blaetter[window.__BLATT.bidVon(id)];
+      if (b) { if (UUID_RE.test(b.supabaseId || "")) await sql(`delete from public.lernapp_blaetter where id = ${q(b.supabaseId)} returning id`); await P.loeschen("blaetter", window.__BLATT.bidVon(id)); } }
   } catch (e) { console.warn(e); toast("Gelöscht, aber für die Klasse vielleicht noch sichtbar (keine Verbindung zu Supabase).", 8000); }
 }
 

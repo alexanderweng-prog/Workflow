@@ -468,6 +468,7 @@ function materialKarte(m) {
       <button class="klein" data-a="mat-zeigen" data-id="${esc(m.id)}">${ui.offen === m.id ? "Zuklappen" : "Ansehen"}</button>
       ${m.inhalt ? `<button class="klein" data-a="mat-edit" data-id="${esc(m.id)}">Bearbeiten</button>` : ""}
       <button class="klein ghost" data-a="mat-weg" data-id="${esc(m.id)}" aria-label="Material löschen">✕</button></div></div>
+    ${window.__BLATT && ui.bearbeiten !== m.id ? window.__BLATT.materialZeile(m.id) : ""}
     ${ui.bearbeiten === m.id ? editor(m) : ui.offen === m.id ? `<div style="margin-top:12px">${praes ? folienVorschau(i) : dokVorschau(i)}
       ${m.vorher ? `<p class="klein-t" style="margin-top:10px">Zuletzt geändert ${esc(fmtZeit(m.geaendertInhalt))}. <button class="klein ghost" data-a="mat-undo" data-id="${esc(m.id)}">Letzte Änderung rückgängig</button></p>` : ""}
       <div class="feld" style="margin-top:12px"><label for="rev-${esc(m.id)}">Überarbeiten: was soll Claude ändern?</label><textarea id="rev-${esc(m.id)}" rows="2" placeholder="z. B. Aufgabe 3 einfacher, eine Zuordnungsaufgabe ergänzen"></textarea></div>
@@ -870,7 +871,7 @@ aktionen["mat-undo"] = async (el) => {
   toast("Rückgängig gemacht. Nochmals klicken stellt die Änderung wieder her."); render();
 };
 aktionen["mat-zeigen"] = (el) => { ui.offen = ui.offen === el.dataset.id ? null : el.dataset.id; render(); };
-aktionen["mat-weg"] = (el) => dialog(`<h2>Material löschen?</h2><p>Eine Kopie in OneDrive bleibt bestehen.</p>`, async () => { await loeschen("material", el.dataset.id); }, "Löschen");
+aktionen["mat-weg"] = (el) => dialog(`<h2>Material löschen?</h2><p>Eine Kopie in OneDrive bleibt bestehen.${S.blaetter[window.__BLATT.bidVon(el.dataset.id)]?.supabaseId ? " Die Abgaben der Klasse zu diesem Arbeitsblatt werden auch gelöscht." : ""}</p>`, async () => { await loeschen("material", el.dataset.id); }, "Löschen");
 aktionen["mat-vorschlag"] = (el) => { const v = S.lektionen[route().id].materialVorschlaege.filter(v => !liste("material", m => m.lektionId === route().id).some(m => m.titel === v.titel))[+el.dataset.v]; $("#m-art").value = v.art in MATERIALARTEN ? v.art : "arbeitsblatt"; $("#m-titel").value = v.titel; $("#m-wunsch").value = v.zweck || ""; $("#m-wunsch").focus(); };
 aktionen.dl = async (el) => {
   const m = S.material[el.dataset.id]; const fmt = el.dataset.v;

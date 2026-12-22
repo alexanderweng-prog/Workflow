@@ -160,6 +160,14 @@ const KAPITEL = [
 <li>«Nach der Abgabe Lösungen und Punkte zeigen»: Die Lernenden sehen nach dem Abgeben ihre Punkte und die Lösungen. Bei einem Blatt, das andere später noch lösen, ausschalten.</li>
 <li>Offene Antworten: Schreibt jemand seinen Namen in eine Antwort, ist sie nicht mehr anonym. Beim Vorkorrigieren geht der Text an Claude.</li>
 </ul>
+<h3 id="hilfe-ausfuellen">Normale Arbeitsblätter ausfüllen lassen</h3>
+<ul>
+<li>Arbeitsblätter, Dossiers, Merkblätter und Postenblätter mit Aufgaben füllt die Klasse direkt am Gerät aus, sobald du sie im Tab «3 Unterricht» freigibst. Die Abgaben landen in der gleichen Auswertung.</li>
+<li>Tab «2 Material», beim Arbeitsblatt: ${K("Aufgaben prüfen")} zeigt, wie jede Aufgabe beantwortet wird und was als richtig gilt. ${K("Mit Claude umwandeln")} macht aus Lückentexten, Reihenfolgen und Zuordnungen Aufgaben, die sich selbst korrigieren. Kontrolliere danach die Lösungen.</li>
+<li>Was die App nicht sicher korrigieren kann, ist eine offene Antwort: Du bewertest sie, Claude kann vorkorrigieren. Aufgaben zum Zeichnen oder Beschriften bleiben auf Papier.</li>
+<li>Lösungen sieht die Klasse nach der Abgabe nur, wenn du «Nach der Abgabe Lösungen und Punkte zeigen» einschaltest.</li>
+<li>Häkchen bei «Klasse kann am Gerät ausfüllen» weg: Das Blatt ist nur zum Lesen da.</li>
+</ul>
 <h3>Versionen</h3>
 <p>Änderst du ein freigegebenes Blatt, gibst du es als neue Version frei. Ältere Abgaben werden mit der Version ausgewertet, für die sie abgegeben wurden. Die Übersicht pro Aufgabe zeigt nur die aktuelle Version.</p>`],
   ["unterricht", "Unterricht mit QR-Code", `
@@ -177,14 +185,14 @@ const KAPITEL = [
 <li>Schalter nochmals drücken sperrt den Teil wieder. Wer ihn gerade offen hat, kommt zur Übersicht zurück.</li>
 <li>Lösungen gibst du nur einzeln frei. Präparation, Methodenerklärung und Notizen zu den Folien sieht die Klasse nie.</li>
 <li>Änderst du Material nach der Freigabe, erscheint ${K("Änderung freigeben")}.</li>
-<li>Digitale Arbeitsblätter löst und gibt die Klasse direkt dort ab. ${K("Abgaben zählen")} zeigt, wie viele es sind. Gibst du ein digitales Arbeitsblatt oder Lern-App-Inhalte hier frei, erscheinen sie auch in der Lern-App; beim Sperren verschwinden sie auch dort.</li>
+<li>Arbeitsblätter füllt die Klasse direkt dort aus und gibt sie ab. ${K("Abgaben zählen")} zeigt, wie viele es sind, ${K("Auswertung")} die Ergebnisse. Lass abgeben, bevor du sperrst: Nicht Abgegebenes kommt nicht in die Auswertung. Gibst du ein digitales Arbeitsblatt oder Lern-App-Inhalte hier frei, erscheinen sie auch in der Lern-App; beim Sperren verschwinden sie auch dort.</li>
 </ul>
 <h3>Nach der Lektion</h3>
 <ul><li>Die Lektion bleibt offen, damit die Klasse Hausaufgaben und Unterlagen findet. ${K("Lektion schliessen")} beendet den Zugang.</li></ul>
 <h3>Gut zu wissen</h3>
 <ul>
 <li>Kein Konto, keine Namen. Wer den Link hat, kommt hinein; du siehst nicht, wer drin ist.</li>
-<li>Normale Arbeitsblätter sind zum Lesen da. Zum Ausfüllen am Gerät brauchst du ein digitales Arbeitsblatt.</li>
+<li>Angefangene Antworten bleiben auf dem Gerät gespeichert, auch nach dem Neuladen. Auf einem anderen Gerät sind sie nicht da.</li>
 <li>Eigene Word- oder PDF-Dateien erscheinen als Link, sobald sie in OneDrive sind. Ob die Klasse sie öffnen darf, bestimmt die Freigabe in OneDrive.</li>
 <li>Es braucht Internet, bei dir und bei der Klasse.</li>
 </ul>`],
