@@ -37,7 +37,8 @@ Entscheid Alex 22.12.2026: Variante 1. Alles wird in der Planungs-App freigegebe
   - Nächtliche Sicherungskopie nach GitHub: ja (Entscheid Alex 22.12.2026). Nur Sicherung, nicht zum Veröffentlichen.
     - Ablauf: GitHub-Zeitplan (Action) holt jede Nacht die Inhalte aus Supabase und speichert sie als JSON. Braucht einen Supabase-Schlüssel als GitHub-Secret.
     - Achtung: Workflow und Lernapp-Geruest sind öffentlich. Arbeitsblätter mit Lösungen und Abgaben (offene Antworten können Namen enthalten) dürfen dort nicht hin. Vorschlag: eigenes privates Repo nur für die Sicherung.
-    - Offen: Was wird gesichert (nur Lern-App-Inhalte oder auch Arbeitsblätter und Abgaben)? Wiederherstellen von Hand oder per Knopf?
+    - Entscheid Alex 22.12.2026: alles sichern (Lern-App-Inhalte, Klassen, Arbeitsblätter mit Lösungen, Abgaben, Antworten der Auswertung) in ein eigenes privates Repo (Name z. B. «Lernapp-Sicherung», anlegen beim Bauen).
+    - Offen: Wiederherstellen von Hand (mit Claude) oder per Knopf? Wie lange alte Stände behalten (Git-Verlauf behält alles)?
   - Wie gross darf eine Klasse an Inhalten werden (heute max. 200 Lektionen pro Abfrage)?
 - Bekannt: Pausiert Supabase, bekommen neue Geräte nichts; Geräte, die die App schon geöffnet haben, behalten den letzten Stand.
 
