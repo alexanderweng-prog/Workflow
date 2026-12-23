@@ -173,7 +173,7 @@ function render() {
   const scroll = window.scrollY;
   app.innerHTML = (dbFehler ? `<div class="hinweis fehler">${esc(dbFehler)}</div>` : "") + html;
   window.scrollTo(0, scroll);
-  nachRender(); if (window.__BE) window.__BE.nachRender();
+  nachRender(); if (window.__BE) window.__BE.nachRender(); if (window.__LV) window.__LV.nachRender();
 }
 let letzteRoute = "";
 window.addEventListener("hashchange", () => { const h = location.hash; if (h !== letzteRoute) { letzteRoute = h; window.scrollTo(0, 0); render(); } });

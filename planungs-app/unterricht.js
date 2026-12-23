@@ -92,7 +92,7 @@ function ansicht(lid) {
     <div class="reihe zwischen"><h2>Unterricht mit QR-Code</h2>${HL()}</div>
     <p>Die Klasse scannt den QR-Code und ist in dieser Lektion. Du gibst hier Schritt für Schritt frei, was sie sieht. Am Anfang ist alles gesperrt.</p>
     <button class="pri" data-a="un-start" ${ui.busy.un ? "disabled" : ""}>${ui.busy.un ? '<span class="lade"></span> Wird vorbereitet …' : "QR-Code und Link erstellen"}</button></section>`;
-  return kopf + window.__BE.karte(lid) + freigaben(lid, x) + eigeneKarte(lid);
+  return kopf + window.__LV.karte(lid) + window.__BE.karte(lid) + freigaben(lid, x) + eigeneKarte(lid);
 }
 function zugang(lid, x) {
   return `<section class="karte un-zugang" style="margin-bottom:18px;border-top:6px solid var(--acc)">

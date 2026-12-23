@@ -121,6 +121,11 @@ label.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 .un-qr{padding:0;border:1px solid var(--line);background:#fff;width:210px;border-radius:8px;overflow:hidden;cursor:zoom-in}.un-qr svg{display:block;width:100%}
 .un-qrgross svg{width:min(70vh,100%);background:#fff}
 .un-weiter{width:100%;min-height:56px;font-size:1.05em;justify-content:center;margin:4px 0 10px}
+.lv{list-style:none;margin:6px 0 12px;padding:0}.lv>li{border-top:1px solid var(--line)}.lv-zeile{display:grid;grid-template-columns:92px minmax(60px,1fr) minmax(0,290px);gap:4px 12px;align-items:center;width:100%;min-height:44px;padding:6px 8px;border:0;border-radius:6px;background:none;color:inherit;text-align:start;font-weight:400}.lv-zahl{font-size:.86em}
+.lv-balken{display:flex;gap:2px;height:16px}.lv-balken i{min-width:3px;border-radius:3px}.lv-gut{background:var(--gut)}.lv-teils{background:var(--mittel)}.lv-falsch{background:var(--schlecht)}.lv-text{background:var(--ink,#555)}.lv-offen{background:var(--line)}
+.lv-legende i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline:8px 2px;vertical-align:-1px}.lv-legende i:first-child{margin-inline-start:0}.lv-detail{padding:2px 8px 12px}.lv-detail ul{margin:4px 0 8px}
+.lv-alarm{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:var(--acc);color:var(--acc-ink);border-radius:8px;padding:10px 14px;margin:8px 0}.lv-alarm button{background:#fff;color:#111;border-color:#111}
+@media(max-width:640px){.lv-zeile{grid-template-columns:92px 1fr}.lv-zahl{grid-column:1/-1}}
 .un-block{border-top:1px solid var(--line);padding:10px 0 4px}.un-block h3{margin:0}
 .un-zeile{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 10px;margin:6px 0;border-radius:8px;background:var(--plane2);border-inline-start:5px solid var(--line)}
 .un-zeile.an{border-inline-start-color:var(--gut)}
@@ -165,6 +170,7 @@ label.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 <script src="woche.js"></script>
 <script src="lib/qrcode.js"></script>
 <script src="unterricht.js"></script>
+<script src="live.js"></script>
 <script src="beamer.js"></script>
 <script src="sicherung.js"></script>
 <script src="sprache.js"></script>

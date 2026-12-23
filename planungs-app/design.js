@@ -502,7 +502,7 @@ ${dig ? eingabeCss(D) : ""}
 </style></head><body><main>
 <header>${D.oben ? `<div><span class="fach">${e(label(m) || kopfText(m))}</span><h1>${e(i.titel || m.titel)}</h1></div>` : `<span>${e(label(m) || kopfText(m))}</span>`}${logo() ? `<img src="${logoUrl("grau")}" alt="Logo Sekundarschule Halingen">` : ""}</header>
 ${D.oben ? "" : `<h1><span>${e(i.titel || m.titel)}</span></h1>`}${i.untertitel ? `<p class="unter">${e(i.untertitel)}</p>` : ""}
-${dig ? `<p class="anonym">Deine Antworten sind anonym. Schreibe keine Namen hinein. Zum Schluss auf «Abgeben» tippen.</p>` : ""}${dig || NUR_LP.has(m.art) ? "" : `<div class="felder"><span>Name:</span><span>Klasse:</span><span>Datum:</span></div>`}
+${dig ? `<p class="anonym">Deine Antworten sind anonym. Deine Lehrperson sieht schon während dem Ausfüllen, wie die Klasse bei jeder Aufgabe steht. Schreibe keine Namen hinein. Zum Schluss auf «Abgeben» tippen.</p>` : ""}${dig || NUR_LP.has(m.art) ? "" : `<div class="felder"><span>Name:</span><span>Klasse:</span><span>Datum:</span></div>`}
 ${schema ? tab([["Aufgabe", "Punkte", "Erreicht"], ...schema.map((p, j) => ["Aufgabe " + (j + 1), String(p), ""]), ["Total", String(schema.reduce((a, b) => a + b, 0)), ""]], true, "schema") : ""}
 ${teile}
 ${dig ? `<p class="abgabe"><button type="button" id="abgeben">Abgeben</button></p>` : ""}

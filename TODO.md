@@ -2,16 +2,11 @@
 
 ## Als Nächstes
 
-### Live-Statistik im Unterricht (Wunsch Alex 23.12.2026, noch nicht gebaut)
-Während die Klasse ein digitales Arbeitsblatt ausfüllt, sieht Alex auf dem eigenen Bildschirm pro Aufgabe, wie viele sie richtig, falsch oder noch nicht gelöst haben. So kann er sofort unterbrechen und etwas nochmals erklären.
-- Heute: Antworten kommen erst an, wenn das ganze Blatt abgegeben ist. Im Tab «3 Unterricht» steht nur die Anzahl Abgaben, die Quote pro Aufgabe steht in der Auswertung des Blatts.
-- [ ] Zwischenstand senden: Das Gerät schickt jede fertige Aufgabe schon vor der Abgabe. Braucht eine neue Tabelle und Funktion in Supabase und eine neue Version der Lern-App.
-- [ ] Ansicht im Tab «3 Unterricht»: Balken pro Aufgabe (richtig, falsch, offen), Anzahl Geräte, häufigste falsche Antwort, Markierung ab z. B. 40 % falsch. Aktualisiert sich alle paar Sekunden.
+### Live-Statistik im Unterricht (gebaut 23.12.2026, Lern-App Version 21)
+Tab «3 Unterricht»: pro Aufgabe richtig, teilweise, falsch, offen, alle 5 Sekunden neu; Meldung ab 60 % falsch (einstellbar, ab 4 Antworten). Tabelle `lernapp_zwischen`, Funktion `lernapp_zwischenstand`.
+- [ ] Mit ein paar Geräten im Schul-WLAN ausprobieren.
+- [ ] Mit der Schulleitung klären: zufällige Kennung pro Gerät und Blatt, nach 20 Stunden gelöscht.
 - [ ] Knopf «Stopp»: Ampel auf dem Beamer rot, dazu die Aufgabe gross zeigen (Vorschlag).
-- Offene Antworten zählen nur als ausgefüllt, nicht als richtig oder falsch.
-- Zu entscheiden: Damit Korrekturen nicht doppelt zählen, braucht jedes Gerät pro Blatt eine zufällige Kennung (ohne Namen, danach löschen). Heute gibt es bewusst keine Geräte-Kennung; mit dem Datenschutz klären.
-- Zu entscheiden: Statistik nur für Alex oder auf Wunsch auch auf dem Beamer.
-- Zu prüfen: ob die Planungs-App Supabase alle paar Sekunden abfragen darf, und das Schul-WLAN.
 
 ### Lehrplanbezug in der Präparation für die PH (Wunsch Alex 23.12.2026, noch nicht gebaut)
 Alex lädt den Lehrplan als PDF hoch (Plakate). Die Präparation bekommt daraus einen offiziellen Lehrplanbezug und lässt sich so an der PH abgeben.
@@ -33,6 +28,7 @@ Nach der Lektion alles ablegen, vor allem Präsentation und Dokumente, und im n�
 - Nicht ins Archiv: Abgaben, Ergebnisse, Klassencode, Freigaben, QR-Code. In der neuen Klasse ist alles zuerst gesperrt.
 - Zu entscheiden: automatisch nach jeder Nachbesprechung (Vorschlag) oder nur auf Knopfdruck.
 - Zu prüfen: Speicherplatz bei vielen Videos und PDF.
+- [ ] Knopf «Klasse archivieren» (Wunsch Alex 23.12.2026): Die Klasse verschwindet aus der Übersicht, bleibt aber mit allem gespeichert und lässt sich zurückholen. Beim Archivieren fragen, ob der Zugang der Klasse zur Lern-App geschlossen wird. «Löschen» bleibt getrennt und warnt deutlich.
 
 ### Wochenüberblick (gebaut 23.12.2026)
 Menü «Woche»: pro Lektion Ablauf, Material, Drucken, Bereitlegen; dazu Prüfungen, offene Nachbesprechungen, fällige Wiederholungen. Rechnet nur mit den Daten der App, schickt keine Erinnerung.

@@ -538,5 +538,5 @@ aktionen["bl-anp-ueb"] = async () => {
 };
 aktionen["bl-anp-weg"] = () => { delete ui.blAnp[bidAkt()]; render(); };
 
-window.__BLATT = { berechnen, loesungText, digital, ausMaterial, bidVon, materialZeile, zusammenfassung, bereit, freigeben, zurueck, stand, geaendert, karte, ansicht, teilen, bewerte, normal };
+window.__BLATT = { antwortText, berechnen, loesungText, digital, ausMaterial, bidVon, materialZeile, zusammenfassung, bereit, freigeben, zurueck, stand, geaendert, karte, ansicht, teilen, bewerte, normal };
 }

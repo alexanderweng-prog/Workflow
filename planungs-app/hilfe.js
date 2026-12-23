@@ -215,6 +215,19 @@ const KAPITEL = [
 <li>${K("Als Vorlage speichern")} merkt sich Werkzeuge, Timer und Notiz unter einem Namen. Die Vorlage gibt es danach in jeder Lektion.</li>
 <li>Der Beamer zeigt auch, was für die Geräte der Klasse noch gesperrt ist. Zeigst du ein Lösungsblatt, sieht es die Klasse.</li>
 </ul>`],
+  ["live", "Live-Statistik", `
+<p>Tab «3 Unterricht» einer Lektion. Während die Klasse ein Arbeitsblatt ausfüllt, siehst du pro Aufgabe, wie viele sie richtig, teilweise, falsch oder noch nicht gelöst haben.</p>
+<ul>
+<li>Das Feld läuft von selbst, sobald ein ausfüllbares Arbeitsblatt freigegeben ist. Es schaut alle 5 Sekunden nach.</li>
+<li><strong>Achtung:</strong> Sind bei einer Aufgabe mindestens 60 % der Antworten falsch, erscheint eine Meldung (ab 4 Antworten). Die Grenze stellst du auf 50, 60 oder 70 %. ${K("Besprochen")} blendet die Meldung aus.</li>
+<li>Auf eine Aufgabe tippen zeigt, was gewählt wurde, die häufigsten falschen Antworten und die Lösung.</li>
+<li>«Teilweise» heisst: mindestens die Hälfte stimmt. Halb Ausgefülltes zählt erst, wenn das Gerät bei einer späteren Aufgabe ist oder abgegeben hat.</li>
+<li>Offene Antworten zählen nur als ausgefüllt.</li>
+<li>Das Feld ist nur bei dir zu sehen, nie auf dem Beamer. Dafür muss der Beamer als separates Display laufen.</li>
+<li>Die Klasse liest auf dem Blatt, dass du schon während dem Ausfüllen mitsiehst.</li>
+</ul>
+<h3>Datenschutz</h3>
+<p>Jedes Gerät bekommt pro Blatt eine zufällige Nummer, sonst würden Korrekturen doppelt zählen. Die App zeigt diese Nummer nicht. Texte aus offenen Aufgaben werden erst mit der Abgabe gesendet. Zwischenstände, die älter als 20 Stunden sind, löscht die App beim nächsten Gebrauch. In die Auswertung kommt nur, was abgegeben wurde.</p>`],
   ["unterricht", "Unterricht mit QR-Code", `
 <p>Tab «3 Unterricht» einer Lektion. Die Klasse scannt einen QR-Code und sieht nur, was du freigegeben hast.</p>
 <h3>Vorbereiten</h3>
