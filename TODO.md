@@ -28,7 +28,7 @@ Heute läuft die App nur in Claude: Datenbank, Dateispeicher, Anmeldung, KI, Dik
 ### Lern-App: anonyme Auswertung pro Aufgabe (gebaut und online seit 21.12.2026)
 Supabase-Projekt «NuT Gaming» (EU, Irland). Tabellen `lernapp_klassen`, `lernapp_antworten`, Funktion `lernapp_auswertung`. Lernende dürfen nur einfügen (mit aktivem Klassencode, max. 3000 pro Klasse und Tag), nichts lesen. Die alten Tabellen `players`, `challenge_results` sind unberührt.
 - [x] Lern-App-Gerüst hochgeladen (Version 13).
-- [ ] In der Claude-App prüfen: Supabase-Connector aus der Planungs-App (Computer und iPhone). Ungetestet.
+- [x] Supabase-Connector aus der Planungs-App funktioniert (Klasse, Lektionen und Arbeitsblätter angelegt, geprüft 23.12.2026). Auf welchem Gerät, ist nicht festgehalten.
 - [ ] Erster echter Durchgang: Code erstellen, mit Link üben, Ergebnisse laden. Bisher nur mit nachgebauter Gegenstelle getestet.
 - [ ] Datenschutz mit der Schulleitung bzw. den Vorgaben der Gemeinde klären.
 - Bekannt: Das Connector-Werkzeug `execute_sql` darf in der Planungs-App beliebiges SQL ausführen; die App nutzt nur Einfügen/Deaktivieren von Codes und die Lese-Funktion.
@@ -80,10 +80,11 @@ Word, PowerPoint, PDF und HTML folgen dem Halingen-Design (`planungs-app/design.
 ### Unterrichtsbereich mit QR-Code (gebaut 22.12.2026, Lern-App Version 17)
 Lektion → «3 Unterricht»: ein QR-Code und Link pro Lektion (Entscheid Alex), Freigabe pro Teil oder pro Phase. Seite der Klasse: `unterricht.html?l=CODE` der Lern-App. Supabase: `lernapp_unterricht`, `lernapp_unterricht_teile`; Lernende nur über `lernapp_unterricht_stand` und `lernapp_unterricht_teil`.
 - Gewählt: Lektion bleibt offen bis zum Schliessen; Freigaben lassen sich zurücknehmen; Geräte fragen alle 5 Sekunden; Abgaben nur als Anzahl; Lösungen nur einzeln.
-- [ ] Erster echter Durchgang, zuerst mit dem eigenen Handy (Supabase-Connector am iPhone ungetestet).
+- [x] Durchgang mit dem eigenen Handy (Alex, 23.12.2026): Lektion, Freigaben und Abgabe laufen über das echte Supabase-Projekt.
+- [ ] Erster Durchgang mit einer Klasse.
 - [ ] WLAN im Schulzimmer prüfen (ganze Klasse gleichzeitig).
 - [x] Normale Arbeitsblätter sind am Gerät ausfüllbar, Abgaben in der Auswertung (22.12.2026, Lern-App Version 18). Technik: Zu jeder Unterlage mit Aufgaben gehört ein Eintrag in `blaetter` (`materialId`, ID `d` + Material-ID); das Blatt läuft im Rahmen und meldet Eingaben per postMessage.
-- [ ] Am echten iPhone ausfüllen und abgeben (bisher nur simuliert).
+- [x] Am echten iPhone ausgefüllt und abgegeben (Alex, 23.12.2026; Abgabe in Supabase vorhanden).
 - Bekannt: Aufgaben zu Grafiken bleiben auf Papier. Nicht Abgegebenes kommt nicht in die Auswertung. Zweimal abgeben zählt zweimal (anonym, nicht zuordenbar).
 - Exporte und Seite der Klasse lassen Lösungen und Abschnitte «für die Lehrperson» weg (ausser Lösungsblatt, Präparation, Methodenerklärung).
 - Bekannt: Eigene Word-/PDF-Dateien erscheinen nur als OneDrive-Link.
