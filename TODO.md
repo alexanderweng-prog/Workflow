@@ -23,6 +23,17 @@ Alex lädt den Lehrplan als PDF hoch (Plakate). Die Präparation bekommt daraus 
 - Zu prüfen: ob die Schrift auf den Plakaten beim Einlesen gut genug lesbar ist und ob alle Kompetenzstufen darauf stehen. Sonst die Fachbereichs-PDF des Lehrplans nehmen.
 - PDF und Wortlaut bleiben in der privaten App, nicht im öffentlichen Repo.
 
+### Lektionen archivieren und nächstes Jahr wiederverwenden (Wunsch Alex 23.12.2026, noch nicht gebaut)
+Nach der Lektion alles ablegen, vor allem Präsentation und Dokumente, und im nächsten Schuljahr wieder herausholen, ohne neu zu generieren.
+- Heute: Lektionen und Material bleiben in der App gespeichert, solange die Klasse nicht gelöscht wird. Es gibt aber keine Suche über alte Lektionen und keinen Weg, sie in eine neue Klasse zu übernehmen. Wird die Klasse gelöscht, ist auch das Material weg.
+- [ ] Nach der Nachbesprechung «Ins Archiv»: Ablauf, Lernziele, Methoden, alle Unterlagen samt Bildern und Originaldateien, digitale Arbeitsblätter, Lern-App-Inhalte und die eigene Nachbesprechung.
+- [ ] Archiv mit Suche nach Fach, Thema und Stufe, unabhängig von der Klasse: Das Löschen einer Klasse lässt es unberührt.
+- [ ] «In diese Lektion übernehmen»: Alles kommt als Kopie in eine neue Lektion, das Archiv bleibt unverändert. Unterlagen einzeln wählbar. Zuerst zeigen, was laut Nachbesprechung zu ändern ist. Anderes Zeitgefäss (45′/90′) beachten.
+- [ ] Ganze Themen auf einmal übernehmen, verteilt auf die neuen Termine.
+- Nicht ins Archiv: Abgaben, Ergebnisse, Klassencode, Freigaben, QR-Code. In der neuen Klasse ist alles zuerst gesperrt.
+- Zu entscheiden: automatisch nach jeder Nachbesprechung (Vorschlag) oder nur auf Knopfdruck.
+- Zu prüfen: Speicherplatz bei vielen Videos und PDF.
+
 ### Wochenüberblick (gebaut 23.12.2026)
 Menü «Woche»: pro Lektion Ablauf, Material, Drucken, Bereitlegen; dazu Prüfungen, offene Nachbesprechungen, fällige Wiederholungen. Rechnet nur mit den Daten der App, schickt keine Erinnerung.
 - [ ] Mit einer echten Woche ausprobieren.
