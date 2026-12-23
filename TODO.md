@@ -2,6 +2,27 @@
 
 ## Als Nächstes
 
+### Live-Statistik im Unterricht (Wunsch Alex 23.12.2026, noch nicht gebaut)
+Während die Klasse ein digitales Arbeitsblatt ausfüllt, sieht Alex auf dem eigenen Bildschirm pro Aufgabe, wie viele sie richtig, falsch oder noch nicht gelöst haben. So kann er sofort unterbrechen und etwas nochmals erklären.
+- Heute: Antworten kommen erst an, wenn das ganze Blatt abgegeben ist. Im Tab «3 Unterricht» steht nur die Anzahl Abgaben, die Quote pro Aufgabe steht in der Auswertung des Blatts.
+- [ ] Zwischenstand senden: Das Gerät schickt jede fertige Aufgabe schon vor der Abgabe. Braucht eine neue Tabelle und Funktion in Supabase und eine neue Version der Lern-App.
+- [ ] Ansicht im Tab «3 Unterricht»: Balken pro Aufgabe (richtig, falsch, offen), Anzahl Geräte, häufigste falsche Antwort, Markierung ab z. B. 40 % falsch. Aktualisiert sich alle paar Sekunden.
+- [ ] Knopf «Stopp»: Ampel auf dem Beamer rot, dazu die Aufgabe gross zeigen (Vorschlag).
+- Offene Antworten zählen nur als ausgefüllt, nicht als richtig oder falsch.
+- Zu entscheiden: Damit Korrekturen nicht doppelt zählen, braucht jedes Gerät pro Blatt eine zufällige Kennung (ohne Namen, danach löschen). Heute gibt es bewusst keine Geräte-Kennung; mit dem Datenschutz klären.
+- Zu entscheiden: Statistik nur für Alex oder auf Wunsch auch auf dem Beamer.
+- Zu prüfen: ob die Planungs-App Supabase alle paar Sekunden abfragen darf, und das Schul-WLAN.
+
+### Lehrplanbezug in der Präparation für die PH (Wunsch Alex 23.12.2026, noch nicht gebaut)
+Alex lädt den Lehrplan als PDF hoch (Plakate). Die Präparation bekommt daraus einen offiziellen Lehrplanbezug und lässt sich so an der PH abgeben.
+- Heute: Pro Thema gibt es nur ein Textfeld «LP 21», das Claude aus eigenem Wissen vorschlägt. Es wird nicht mit dem echten Lehrplan verglichen.
+- [ ] Lehrplan pro Fach hochladen (Einstellungen). Claude liest Kompetenzbereiche, Kompetenzen, Stufen und Codes heraus, Alex prüft die Liste einmal.
+- [ ] Pro Thema und Lektion passende Kompetenzen vorschlagen, Alex wählt. Nur Einträge aus der geprüften Liste, Code und Wortlaut unverändert; nie erfundene Codes.
+- [ ] Abschnitt «Lehrplanbezug» in der Präparation (Word, PDF, HTML): Fachbereich, Kompetenz, Kompetenzstufe, Code, Bezug zu den Lernzielen, Quelle.
+- Braucht von Alex: die PDF (NuT, Sport, MuI) und die Vorlage oder Vorgaben der PH für Präparationen.
+- Zu prüfen: ob die Schrift auf den Plakaten beim Einlesen gut genug lesbar ist und ob alle Kompetenzstufen darauf stehen. Sonst die Fachbereichs-PDF des Lehrplans nehmen.
+- PDF und Wortlaut bleiben in der privaten App, nicht im öffentlichen Repo.
+
 ### Wochenüberblick (gebaut 23.12.2026)
 Menü «Woche»: pro Lektion Ablauf, Material, Drucken, Bereitlegen; dazu Prüfungen, offene Nachbesprechungen, fällige Wiederholungen. Rechnet nur mit den Daten der App, schickt keine Erinnerung.
 - [ ] Mit einer echten Woche ausprobieren.
