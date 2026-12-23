@@ -84,7 +84,7 @@ function nachher(lid) {
 
 // ---------- Claude ----------
 function grundlage(l, k, t) {
-  const ms = liste("material", m => m.lektionId === l.id && m.inhalt && !P.NUR_LP.has(m.art)).map(m => `${P.MATERIALARTEN[m.art]} «${m.titel}»: ${JSON.stringify(m.inhalt).slice(0, 5000)}`);
+  const ms = liste("material", m => m.lektionId === l.id && m.inhalt && !P.NUR_LP.has(m.art)).map(m => `${P.MATERIALARTEN[m.art]} «${m.titel}»: ${JSON.stringify(m.inhalt, (k, v) => k === "bild" || k === "video" ? undefined : v).slice(0, 5000)}`);
   return `${K().klasseText(k)}
 Thema (= Kapitel der App): ${t.titel}
 Lektion ${l.datum}: ${l.titel || ""}

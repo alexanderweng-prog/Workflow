@@ -110,10 +110,10 @@ const LERNAPP = "alexanderweng-prog/Lernapp-Geruest";
 const lernapp = (k) => (k && !k.lernappAus) ? LERNAPP : "";
 
 // ---------- Daten ----------
-const KOLL = ["klassen", "themen", "pruefungen", "lektionen", "material", "erfahrungen", "pakete", "einstellungen", "blaetter", "lerninhalte", "unterricht"];
+const KOLL = ["klassen", "themen", "pruefungen", "lektionen", "material", "erfahrungen", "pakete", "einstellungen", "blaetter", "lerninhalte", "unterricht", "beamer"];
 const S = Object.fromEntries(KOLL.map(k => [k, {}]));
 const geladen = new Set();
-let db = null, sample = null, mcp = null, downloads = null, diktat = null, tts = null;
+let db = null, sample = null, mcp = null, downloads = null, diktat = null, tts = null, assets = null;
 let dbFehler = "";
 
 const warteschlange = new Map();
@@ -134,7 +134,7 @@ function spaeterSpeichern(koll, id) {
   const t = setTimeout(() => { speichern(koll, id, S[koll][id]).finally(() => { if (verzoegert.get(key) === t) { verzoegert.delete(key); ungespeichert.delete(key); } }); }, 700);
   verzoegert.set(key, t);
 }
-async function loeschen(koll, id) { if (window.__UN && S[koll][id]) await window.__UN.vorLoeschen(koll, id, S[koll][id]); delete S[koll][id]; if (db) await db.doc(koll + "/" + id).delete(); }
+async function loeschen(koll, id) { if (window.__UN && S[koll][id]) await window.__UN.vorLoeschen(koll, id, S[koll][id]); const alt = S[koll][id]; if (koll === "lektionen" && S.beamer[id]) await loeschen("beamer", id); delete S[koll][id]; if (db) await db.doc(koll + "/" + id).delete(); if (koll === "material" && alt && window.__MED) await window.__MED.nachLoeschen(alt); }
 const hl = (x) => window.__HILFE_LINK ? window.__HILFE_LINK(x) : "";
 const anz = (n, e, m) => `${n} ${n === 1 ? e : m}`;
 const liste = (koll, filter = () => true) => Object.entries(S[koll]).map(([id, v]) => ({ id, ...v })).filter(filter);
@@ -156,7 +156,8 @@ function route() { const h = location.hash.slice(1) || "start"; const m = h.matc
 function render() {
   const { r, id } = route();
   $$("#nav a").forEach(a => a.classList.toggle("on", a.dataset.r === r || (r === "k" || r === "l" || r === "b") && a.dataset.r === "start"));
-  const app = $("#app");
+  const app = $("#app"), be = r === "beamer" && db && window.__BE;
+  document.body.classList.toggle("nur-beamer", !!be); if (be) return window.__BE.vollbild(id);
   let html;
   try {
     if (!db && !dbFehler) html = `<p class="mut">Daten werden geladen …</p>`;
@@ -171,7 +172,7 @@ function render() {
   const scroll = window.scrollY;
   app.innerHTML = (dbFehler ? `<div class="hinweis fehler">${esc(dbFehler)}</div>` : "") + html;
   window.scrollTo(0, scroll);
-  nachRender();
+  nachRender(); if (window.__BE) window.__BE.nachRender();
 }
 let letzteRoute = "";
 window.addEventListener("hashchange", () => { const h = location.hash; if (h !== letzteRoute) { letzteRoute = h; window.scrollTo(0, 0); render(); } });
@@ -441,6 +442,7 @@ function lektionMaterial(id) {
   </section>
   ${window.__LI ? window.__LI.vorher(id) : ""}
   ${window.__BLATT ? window.__BLATT.karte(id) : ""}
+  ${window.__MED ? window.__MED.karteHoch(id) : ""}
   <div class="karte flach" style="margin-bottom:18px">
     <h2>Einzelnes Dokument erstellen</h2>
     ${vorschlaege.length ? `<p class="klein-t">Vorschläge aus der Planung: ${vorschlaege.map((v, i) => `<button class="klein" data-a="mat-vorschlag" data-v="${i}">${esc(MATERIALARTEN[v.art] || v.art)}: ${esc(v.titel)}</button>`).join(" ")}</p>` : ""}
@@ -448,8 +450,8 @@ function lektionMaterial(id) {
     <div class="feld"><label for="m-titel">Titel</label><input id="m-titel" placeholder="z. B. Phishing-Mails erkennen"></div></div>
     <div class="feld"><label for="m-wunsch">Wünsche (Umfang, Niveau, Aufgabentypen, Bezug zu Lehrmittel)</label><textarea id="m-wunsch" rows="2"></textarea></div>
     <div class="reihe"><button class="pri" data-a="mat-ki" ${ui.busy.mat ? "disabled" : ""}>${ui.busy.mat ? '<span class="lade"></span> Claude erstellt …' : "Mit Claude erstellen"}</button>
-    <label class="btn" style="margin:0;color:inherit">Eigene Datei hinzufügen<input type="file" data-a="mat-datei" multiple hidden></label></div>
-    <p class="mut klein-t">Eigene Dateien (Word, PowerPoint, PDF …) werden beim Veröffentlichen in OneDrive hochgeladen. Bis dahin bleiben sie nur in diesem Fenster.</p>
+    <button data-a="mat-leer">Leer beginnen und selber schreiben</button></div>
+    <p class="klein-t" style="margin:12px 0 0"><label class="btn klein ghost" style="margin:0;color:inherit">Andere Datei nur für OneDrive<input type="file" data-a="mat-datei" multiple hidden></label> <span class="mut">bleibt bis zum Veröffentlichen nur in diesem Fenster</span></p>
   </div>
   ${window.__D ? window.__D.karte(id) : ""}
   ${ms.length ? ms.map(m => materialKarte(m)).join("") : `<p class="mut">Noch kein Material.</p>`}
@@ -459,6 +461,7 @@ const eigene = new Map(); // lektionId -> File[]
 const eigeneDateien = (id) => eigene.get(id) || [];
 
 function materialKarte(m) {
+  if (m.datei && window.__MED) return window.__MED.karteDatei(m);
   const praes = m.art === "praesentation";
   const i = m.inhalt || {};
   return `<article class="karte" style="margin-bottom:14px">
@@ -466,7 +469,7 @@ function materialKarte(m) {
     <div class="reihe">${praes ? `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="pptx">PowerPoint</button><button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="html">HTML</button>` : `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="docx">Word</button><button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="html">HTML</button>`}
       <button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="pdf">PDF</button>
       <button class="klein" data-a="mat-zeigen" data-id="${esc(m.id)}">${ui.offen === m.id ? "Zuklappen" : "Ansehen"}</button>
-      ${m.inhalt ? `<button class="klein" data-a="mat-edit" data-id="${esc(m.id)}">Bearbeiten</button>` : ""}
+      ${m.inhalt ? `<button class="klein" data-a="mat-edit" data-id="${esc(m.id)}">Bearbeiten</button>` : ""}${m.original ? `<button class="klein ghost" data-a="mat-original" data-id="${esc(m.id)}">Original</button>` : ""}
       <button class="klein ghost" data-a="mat-weg" data-id="${esc(m.id)}" aria-label="Material löschen">✕</button></div></div>
     ${window.__BLATT && ui.bearbeiten !== m.id ? window.__BLATT.materialZeile(m.id) : ""}
     ${ui.bearbeiten === m.id ? editor(m) : ui.offen === m.id ? `<div style="margin-top:12px">${praes ? folienVorschau(i) : dokVorschau(i)}
@@ -478,35 +481,37 @@ function materialKarte(m) {
   </article>`;
 }
 const fmtZeit = (t) => t ? new Date(t).toLocaleString("de-CH", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
-const ABSCHNITT_TYPEN = { text: "Text", liste: "Liste", merke: "Merke", tabelle: "Tabelle", formel: "Formel", aufgabe: "Aufgabe" };
+const ABSCHNITT_TYPEN = { text: "Text", liste: "Liste", merke: "Merke", tabelle: "Tabelle", formel: "Formel", aufgabe: "Aufgabe", bild: "Bild", link: "Link", video: "Video" };
 // Editor: arbeitet auf ui.entwurf (Kopie des Inhalts), gespeichert wird erst mit «Speichern»
 function editor(m) {
   const d = ui.entwurf || {}, praes = m.art === "praesentation";
   const f = (pfad, wert, typ = "text", label = "", zeilen = 2) => `<div class="feld"><label>${esc(label)}</label>${typ === "einzeilig" ? `<input data-ed="${pfad}" value="${esc(wert ?? "")}">` : typ === "zahl" ? `<input type="number" min="0" data-ed="${pfad}" data-edt="zahl" value="${esc(wert ?? "")}" style="max-width:120px">` : `<textarea rows="${zeilen}" data-ed="${pfad}" ${typ === "zeilen" ? 'data-edt="zeilen"' : typ === "tabelle" ? 'data-edt="tabelle"' : ""}>${esc(wert ?? "")}</textarea>`}</div>`;
-  const knopf = (i, n) => `<div class="reihe" style="gap:4px"><button class="klein ghost" data-a="ed-hoch" data-v="${i}" ${i ? "" : "disabled"} aria-label="nach oben">↑</button><button class="klein ghost" data-a="ed-weg" data-v="${i}" aria-label="entfernen">✕</button></div>`;
+  const knopf = (i, n) => `<div class="reihe" style="gap:4px"><button class="klein ghost" data-a="ed-hoch" data-v="${i}" ${i ? "" : "disabled"} aria-label="nach oben">↑</button><button class="klein ghost" data-a="ed-runter" data-v="${i}" ${i < (d.folien || d.abschnitte || []).length - 1 ? "" : "disabled"} aria-label="nach unten">↓</button><button class="klein ghost" data-a="ed-weg" data-v="${i}" aria-label="entfernen">✕</button></div>`;
   const teile = praes
-    ? (d.folien || []).map((s, i) => `<fieldset class="ed-teil"><div class="reihe zwischen"><strong>Folie ${i + 1}</strong>${knopf(i)}</div>
+    ? (d.folien || []).map((s, i) => `<fieldset class="ed-teil" data-teil="${i}"><div class="reihe zwischen"><strong>Folie ${i + 1}</strong>${knopf(i)}</div>
         ${f(`folien.${i}.titel`, s.titel, "einzeilig", "Titel")}
         <div class="reihe"><div class="feld"><label for="ed-lay-${i}">Aufbau</label><select id="ed-lay-${i}" data-ed="folien.${i}.layout" style="width:auto">${[["liste", "Aufzählung"], ["zahl", "Grosse Zahl"], ["ablauf", "Ablauf mit Pfeilen (2–5 Punkte)"]].map(([v, n]) => `<option value="${v}" ${(s.layout || "liste") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>${f(`folien.${i}.zahl`, s.zahl, "einzeilig", "Grosse Zahl oder Kernbegriff (nur für «Grosse Zahl»)")}</div>
-        ${f(`folien.${i}.punkte`, (s.punkte || []).join("\n"), "zeilen", "Punkte (eine Zeile pro Punkt)", 4)}${f(`folien.${i}.notiz`, s.notiz, "text", "Sprechernotiz")}</fieldset>`).join("")
-    : (d.abschnitte || []).map((x, i) => `<fieldset class="ed-teil"><div class="reihe zwischen"><strong>${esc(ABSCHNITT_TYPEN[x.typ] || "Text")}</strong>${knopf(i)}</div>
-        ${x.typ !== "merke" && x.typ !== "aufgabe" ? f(`abschnitte.${i}.ueberschrift`, x.ueberschrift, "einzeilig", "Überschrift") : ""}
+        ${f(`folien.${i}.punkte`, (s.punkte || []).join("\n"), "zeilen", "Punkte (eine Zeile pro Punkt)", 4)}${f(`folien.${i}.notiz`, s.notiz, "text", "Sprechernotiz")}${window.__MED.editorFelder(s, i, f, "folien")}<button class="klein ghost" data-a="ed-neu" data-v="folie" data-nach="${i}">+ Folie darunter</button></fieldset>`).join("")
+    : (d.abschnitte || []).map((x, i) => `<fieldset class="ed-teil" data-teil="${i}"><div class="reihe zwischen"><strong>${esc(ABSCHNITT_TYPEN[x.typ] || "Text")}</strong>${knopf(i)}</div>
+        ${!["merke", "aufgabe", "bild", "link", "video"].includes(x.typ) ? f(`abschnitte.${i}.ueberschrift`, x.ueberschrift, "einzeilig", "Überschrift") : ""}
         ${x.typ === "liste" ? f(`abschnitte.${i}.punkte`, (x.punkte || []).join("\n"), "zeilen", "Punkte (eine Zeile pro Punkt)", 5)
           : x.typ === "tabelle" ? f(`abschnitte.${i}`, [x.kopf || [], ...(x.zeilen || [])].map(z => z.join(" | ")).join("\n"), "tabelle", "Tabelle: erste Zeile = Kopf, Spalten mit | trennen", 8)
           : x.typ === "aufgabe" ? f(`abschnitte.${i}.text`, x.text, "text", "Auftrag", 3) + f(`abschnitte.${i}.optionen`, (x.optionen || []).join("\n"), "zeilen", "Antworten zum Ankreuzen (optional, eine pro Zeile)", 3)
               + `<div class="reihe">${f(`abschnitte.${i}.punkte`, x.punkte, "zahl", "Punkte")}${f(`abschnitte.${i}.linien`, x.linien, "zahl", "Schreiblinien")}</div>` + f(`abschnitte.${i}.loesung`, x.loesung, "text", "Lösung (optional)")
-          : f(`abschnitte.${i}.text`, x.text, "text", "Text", 4)}</fieldset>`).join("");
+          : window.__MED.editorFelder(x, i, f, "abschnitte") || f(`abschnitte.${i}.text`, x.text, "text", "Text", 4)}<div class="reihe ed-dazu"><span class="mut klein-t">Darunter einfügen:</span>${Object.entries(ABSCHNITT_TYPEN).map(([v, n]) => `<button class="klein ghost" data-a="ed-neu" data-typ="${v}" data-nach="${i}">+ ${n}</button>`).join("")}</div></fieldset>`).join("");
   return `<div class="editor" style="margin-top:12px">
     ${f("titel", d.titel, "einzeilig", "Titel")}${f("untertitel", d.untertitel, "einzeilig", "Untertitel")}
     ${teile}
     <div class="reihe" style="margin:10px 0">${praes ? `<button class="klein" data-a="ed-neu" data-v="folie">+ Folie</button>` : `<select id="ed-typ" style="width:auto" aria-label="Art des neuen Abschnitts">${Object.entries(ABSCHNITT_TYPEN).map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select><button class="klein" data-a="ed-neu">+ Abschnitt</button>`}</div>
-    <div class="reihe"><button class="pri" data-a="ed-save" data-id="${esc(m.id)}">Speichern</button><button class="ghost" data-a="ed-abbr">Abbrechen</button></div>
+    <p class="mut klein-t">Bilder kannst du auch kopieren und hier einfügen (Cmd+V oder Strg+V).</p>
+    <div class="reihe ed-leiste"><button class="pri" data-a="ed-save" data-id="${esc(m.id)}" ${ui.busy.edbild ? "disabled" : ""}>Speichern</button><button class="ghost" data-a="ed-abbr">Abbrechen</button></div>
   </div>`;
 }
 function dokVorschau(d) {
   let n = 0;
   return `<div class="vorschau"><h2>${esc(d.titel)}</h2>${d.untertitel ? `<p class="mut">${esc(d.untertitel)}</p>` : ""}
   ${(d.abschnitte || []).map(a => {
+    if (["bild", "link", "video"].includes(a.typ)) return window.__MED.ansehen(a);
     if (a.typ === "merke") return `<div class="merke"><strong>Merke:</strong> ${esc(a.text)}</div>`;
     if (a.typ === "aufgabe") { n++; return `<p><strong>Aufgabe ${n}${a.punkte ? ` (${esc(a.punkte)} P.)` : ""}:</strong> ${esc(a.text)}</p>${(a.optionen || []).length ? `<ul>${a.optionen.map(o => `<li>☐ ${esc(o)}</li>`).join("")}</ul>` : ""}${a.loesung ? `<p class="klein-t"><em>Lösung: ${esc(a.loesung)}</em></p>` : ""}${"<div class='linie'></div>".repeat(Math.min(+a.linien || 0, 6))}`; }
     if (a.typ === "liste") return `${a.ueberschrift ? `<h3>${esc(a.ueberschrift)}</h3>` : ""}<ul>${(a.punkte || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul>`;
@@ -515,7 +520,7 @@ function dokVorschau(d) {
   }).join("")}</div>`;
 }
 function folienVorschau(d) {
-  return `<div class="raster">${[{ titel: d.titel, punkte: d.untertitel ? [d.untertitel] : [] }, ...(d.folien || [])].map((f, i) => `<div class="folie"><span class="mut klein-t">${i + 1}</span><h4>${esc(f.titel)}</h4>${f.layout === "zahl" && f.zahl ? `<p style="font-size:28px;font-weight:700;margin:0">${esc(f.zahl)}</p>` : ""}<ul class="klein-t">${(f.punkte || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+  return `<div class="raster">${[{ titel: d.titel, punkte: d.untertitel ? [d.untertitel] : [] }, ...(d.folien || [])].map((f, i) => `<div class="folie"><span class="mut klein-t">${i + 1}</span><h4>${esc(f.titel)}</h4>${f.layout === "zahl" && f.zahl ? `<p style="font-size:28px;font-weight:700;margin:0">${esc(f.zahl)}</p>` : ""}<ul class="klein-t">${(f.punkte || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul>${window.__MED.ansehen(f)}</div>`).join("")}</div>`;
 }
 
 function lektionNach(id) {
@@ -569,7 +574,7 @@ function zusammenfassungsVorschlag(id, z) {
 
 function lektionPubl(id) {
   const l = S.lektionen[id], k = S.klassen[l.klasseId] || {}, t = themaVon(l);
-  const ms = liste("material", m => m.lektionId === id && !NUR_LP.has(m.art));
+  const ms = liste("material", m => m.lektionId === id && !NUR_LP.has(m.art) && (m.inhalt || m.datei));
   const eig = eigeneDateien(id);
   const e = einst();
   const ordner = `${e.hauptordner || "Workflow Unterricht"} / ${klassenName(k)} / ${t?.titel || "ohne Thema"}`;
@@ -582,7 +587,7 @@ function lektionPubl(id) {
     ${ms.length || eig.length ? `<fieldset style="border:0;padding:0">
       <legend class="klein-t mut">Was soll für die Klasse in OneDrive?</legend>
       ${ms.map(m => `<div class="reihe" style="margin:6px 0"><label class="reihe" style="color:inherit;margin:0;flex:1"><input type="checkbox" style="width:auto" data-pub="${esc(m.id)}" ${m.art !== "loesung" ? "checked" : ""}> ${esc(MATERIALARTEN[m.art] || m.art)}: ${esc(m.titel)}</label>
-        <select data-pubfmt="${esc(m.id)}" style="width:auto" aria-label="Format">${m.art === "praesentation" ? `<option value="pdf">PDF</option><option value="pptx">PowerPoint</option><option value="html">HTML (Browser)</option>` : `<option value="pdf">PDF</option><option value="docx">Word</option><option value="html">HTML (Browser)</option>`}</select>
+        <select data-pubfmt="${esc(m.id)}" style="width:auto" aria-label="Format">${m.datei ? `<option value="original">Originaldatei</option>` : m.art === "praesentation" ? `<option value="pdf">PDF</option><option value="pptx">PowerPoint</option><option value="html">HTML (Browser)</option>${m.original ? `<option value="original">Mein Original</option>` : ""}` : `<option value="pdf">PDF</option><option value="docx">Word</option><option value="html">HTML (Browser)</option>${m.original ? `<option value="original">Mein Original</option>` : ""}`}</select>
         ${m.onedriveUrl ? `<span class="chip gehalten">hochgeladen</span>` : ""}</div>`).join("")}
       ${eig.map((f, i) => `<label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" data-pubeigen="${i}" checked> ${esc(f.name)}</label>`).join("")}
       <label class="reihe" style="color:inherit;margin:10px 0"><input type="checkbox" style="width:auto" id="pub-ersetzen"> Vorhandene Dateien mit gleichem Namen ersetzen</label>
@@ -647,6 +652,7 @@ function ansichtEinstellungen() {
   <section class="karte"><h2>Sicherung</h2>
     <p class="klein-t">Alle Daten dieser App als JSON-Datei. Nicht ins öffentliche Repo «Workflow» legen: Die Datei enthält auch Lösungen der Arbeitsblätter.</p>
     <button data-a="export">Alles herunterladen</button>
+    ${window.__MED ? window.__MED.speicherKarte() : ""}
     ${window.__LI ? window.__LI.sicherungKarte() : ""}
     <p class="mut klein-t" style="margin-top:14px">Daten: ${KOLL.map(k => `${Object.keys(S[k]).length} ${k}`).join(" · ")}</p>
   </section></div>`;
@@ -854,13 +860,16 @@ aktionen["mat-edit"] = (el) => { const m = S.material[el.dataset.id]; ui.bearbei
 aktionen["ed-abbr"] = () => { ui.bearbeiten = null; ui.entwurf = null; render(); };
 aktionen["ed-neu"] = (el) => {
   const d = ui.entwurf; if (!d) return;
-  if (el.dataset.v === "folie") (d.folien ||= []).push({ titel: "Neue Folie", punkte: [] });
-  else { const typ = $("#ed-typ")?.value || "text"; (d.abschnitte ||= []).push(typ === "liste" ? { typ, punkte: [] } : typ === "tabelle" ? { typ, kopf: ["Spalte 1", "Spalte 2"], zeilen: [] } : typ === "aufgabe" ? { typ, text: "", linien: 3 } : { typ, text: "" }); }
+  const da = (l, x) => l.splice(el.dataset.nach == null ? l.length : +el.dataset.nach + 1, 0, x);
+  if (el.dataset.v === "folie") da(d.folien ||= [], { titel: "Neue Folie", punkte: [] });
+  else { const typ = el.dataset.typ || $("#ed-typ")?.value || "text"; da(d.abschnitte ||= [], typ === "liste" ? { typ, punkte: [] } : typ === "tabelle" ? { typ, kopf: ["Spalte 1", "Spalte 2"], zeilen: [] } : typ === "aufgabe" ? { typ, text: "", linien: 3 } : typ === "bild" ? { typ, breite: "mittel", text: "" } : { typ, text: "" }); }
   render();
 };
 aktionen["ed-weg"] = (el) => { const d = ui.entwurf; const l = d.folien || d.abschnitte; l.splice(+el.dataset.v, 1); render(); };
 aktionen["ed-hoch"] = (el) => { const d = ui.entwurf; const l = d.folien || d.abschnitte; const i = +el.dataset.v; if (i > 0) [l[i - 1], l[i]] = [l[i], l[i - 1]]; render(); };
+aktionen["ed-runter"] = (el) => { const d = ui.entwurf; const l = d.folien || d.abschnitte; const i = +el.dataset.v; if (i < l.length - 1) [l[i + 1], l[i]] = [l[i], l[i + 1]]; render(); };
 aktionen["ed-save"] = async (el) => {
+  const mangel = window.__MED.pruefen(ui.entwurf); if (mangel) return toast(mangel, 6000);
   const id = el.dataset.id, m = S.material[id];
   await speichern("material", id, { ...m, inhalt: ui.entwurf, vorher: m.inhalt, geaendertInhalt: Date.now(), titel: ui.entwurf.titel || m.titel });
   ui.bearbeiten = null; ui.entwurf = null; toast("Gespeichert."); render();
@@ -869,6 +878,11 @@ aktionen["mat-undo"] = async (el) => {
   const id = el.dataset.id, m = S.material[id]; if (!m.vorher) return;
   await speichern("material", id, { ...m, inhalt: m.vorher, vorher: m.inhalt, geaendertInhalt: Date.now(), titel: m.vorher.titel || m.titel });
   toast("Rückgängig gemacht. Nochmals klicken stellt die Änderung wieder her."); render();
+};
+aktionen["mat-leer"] = async () => {
+  const id = route().id, art = $("#m-art").value, titel = $("#m-titel").value.trim() || MATERIALARTEN[art], mid = neueId(), praes = art === "praesentation";
+  await speichern("material", mid, { lektionId: id, klasseId: S.lektionen[id].klasseId, art, titel, inhalt: { titel, untertitel: "", ...(praes ? { folien: [{ titel: "Neue Folie", punkte: [] }] } : { abschnitte: [{ typ: "text", ueberschrift: "", text: "" }] }) }, eigenes: true, erstellt: Date.now() });
+  ui.bearbeiten = ui.offen = mid; ui.entwurf = structuredClone(S.material[mid].inhalt); render(); $(".editor")?.scrollIntoView({ block: "start" });
 };
 aktionen["mat-zeigen"] = (el) => { ui.offen = ui.offen === el.dataset.id ? null : el.dataset.id; render(); };
 aktionen["mat-weg"] = (el) => dialog(`<h2>Material löschen?</h2><p>Eine Kopie in OneDrive bleibt bestehen.${S.blaetter[window.__BLATT.bidVon(el.dataset.id)]?.supabaseId ? " Die Abgaben der Klasse zu diesem Arbeitsblatt werden auch gelöscht." : ""}</p>`, async () => { await loeschen("material", el.dataset.id); }, "Löschen");
@@ -907,7 +921,7 @@ function dialog(html, ok, okText = "Speichern") {
 }
 
 // Weitere Aktionen (KI, Dateien, OneDrive) folgen in Teil 2.
-window.__P = { S, ui, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, loeschen, STATUS, route };
+window.__P = { S, ui, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
 
 // ---------- Start ----------
 async function start() {
@@ -927,10 +941,10 @@ async function start() {
         else if (!ungespeichert.has(k + "/" + id)) S[k][id] = structuredClone(ch.doc.data());
       }
       if (!snap.metadata.fromCache) { geladen.add(k); if (geladen.size === KOLL.length) { clearTimeout(ladeTimer); if (dbFehler.startsWith("Einige")) dbFehler = ""; } }
-      planeRender();
+      if (k === "beamer" && window.__BE) window.__BE.neu(); else planeRender();
     }, (e) => { dbFehler = e.code === "revoked" ? "Die Verbindung zur Datenbank wurde getrennt." : "Daten konnten nicht geladen werden (" + e.code + ")."; render(); });
   }
-  [sample, mcp, downloads, diktat, tts] = await Promise.all(["sample", "mcp", "downloads", "dictation", "tts"].map(n => c.use(n).catch(() => null)));
+  [sample, mcp, downloads, diktat, tts, assets] = await Promise.all(["sample", "mcp", "downloads", "dictation", "tts", "assets"].map(n => c.use(n).catch(() => null)));
   render();
 }
 letzteRoute = location.hash;

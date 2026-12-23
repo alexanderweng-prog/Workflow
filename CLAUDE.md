@@ -12,6 +12,8 @@ Einstieg: Skill `workflow` (Übersicht), Phasen in `workflow-jahresplanung`, `wo
 - Material und Lern-App-Inhalte ändern sich nur über die Planungs-App: Die Lern-App holt Inhalte, Arbeitsblätter und
   «aktuell/Repetition» über Supabase («NuT Gaming»), nur mit Klassenlink. `inhalt/thema.js` bleibt das leere Gerüst: nie Inhalte einfügen.
 - Unterrichtsbereich: `planungs-app/unterricht.js` (Freigabe pro Lektion) und `unterricht.html` der Lern-App. Gesperrtes, Lösungen in Aufgaben, Abschnitte für die Lehrperson und Notizen zu Folien nie an die Seite der Klasse liefern. Arbeitsblätter sind dort ausfüllbar (`blatt.js` → `ausMaterial`, `design.js` → `eingabeHtml`).
+- Medien: `planungs-app/medien.js` (Hochladen, Word-/PowerPoint-Import, Bild/Link/Video in Dokumenten, Speicher `assets`). In der Datenbank steht nur die Kennung, nie das Bild. Ein neuer Abschnitt-Typ muss in Vorschau, Word, PowerPoint, PDF, HTML und `fuerNetz` gerendert werden; `retten` schützt Medien, wenn Claude ein Dokument überarbeitet.
+- Beamer: `planungs-app/beamer.js`, Stand in der Sammlung `beamer` (ID der Lektion, Vorlagen `vorlage-…`). Zeigt auch Gesperrtes, aber nie Präparation und Methodenerklärung. Gruppen nur mit Nummern.
 - Sicherung: jede Nacht per GitHub Action in ein privates Repo (Repo `Sicherung-Workflow-App`, Vorlage `vorlagen/lernapp-sicherung/`). Nie Lösungen, Abgaben oder Antworten in ein öffentliches Repo.
   Verbunden ist nur das Lern-App-Gerüst (`config/apps.json` → `lernapp`); es hat keinen Editor, keinen KI-Import und kein «Material laden».
 - Die MuI-App (Klasse-Wartmann) und die Sporttheorie-App sind nicht verbunden: nie ändern.

@@ -102,7 +102,9 @@ function punkteschema(m) {
   return m.art !== "loesung" && !NUR_LP.has(m.art) && /prüfung|\btest\b|lernkontrolle/i.test(`${m.titel} ${m.inhalt?.titel || ""}`) && a.some(x => +x.punkte) ? a.map(x => +x.punkte || 0) : null;
 }
 const spalten = (zeilen, text) => { const n = Math.max(...zeilen.map(z => z.length)); const g = Array.from({ length: n }, (_, c) => Math.min(60, Math.max(13, ...zeilen.map(z => text(z[c] || "").length)))); const s = g.reduce((a, b) => a + b, 0); return g.map(x => x / s); };
-const layoutVon = (f) => f.layout === "zahl" && f.zahl ? "zahl" : f.layout === "ablauf" && (f.punkte || []).length >= 2 && f.punkte.length <= 5 ? "ablauf" : "liste";
+const layoutVon = (f) => f.bild || f.video ? "bild" : f.layout === "zahl" && f.zahl ? "zahl" : f.layout === "ablauf" && (f.punkte || []).length >= 2 && f.punkte.length <= 5 ? "ablauf" : "liste";
+
+const linkOk = (u) => window.__MED.urlOk(u) ? String(u).trim() : "", VIDEO_HIER = " (zeigt deine Lehrperson am Beamer)";
 
 // ---------- Word ----------
 async function alsDocx(m) {
@@ -135,7 +137,9 @@ async function alsDocx(m) {
       if (st === "retro" || st === "comic") for (const s of ["bottom", "right"]) r[s] = eins(D.tintLine, 48);
       if (st === "akte" || st === "halle") for (const s in r) r[s] = s === "left" ? eins(D.tintLine, 48) : eins(D.tint, 4);
       kinder.push(new Paragraph({ text: "", spacing: { after: 60 } }), new Table({ width: { size: breite, type: WidthType.DXA }, columnWidths: [breite], rows: [new TableRow({ cantSplit: true, children: [new TableCell({ borders: r, shading: { type: ShadingType.CLEAR, color: "auto", fill: D.tint }, margins: { top: 140, bottom: 140, left: 200, right: 200 }, children: [new Paragraph({ children: [T("★ Merksatz", { bold: true, color: D.merkInk, ...(st && !D.oben ? { font: F.titel } : {}) })], spacing: { after: 40 } }), new Paragraph({ children: [T(sauber(a.text), { color: st ? D.merkInk : D.ink })] })] })] })] }), new Paragraph({ text: "", spacing: { after: 60 } }));
-    } else if (a.typ === "liste") for (const p of a.punkte || []) kinder.push(new Paragraph({ text: sauber(p), bullet: { level: 0 }, spacing: { after: 40 } }));
+    } else if (a.typ === "bild") { const b = m._b?.[a.bild?.id]; if (b) { let bw = Math.min(breite / 15, breite / 15 * ({ klein: .35, gross: 1 }[a.breite] || .65)), bh = bw * a.bild.h / a.bild.w; if (bh > 700) { bw *= 700 / bh; bh = 700; } kinder.push(new Paragraph({ keepNext: !!a.text, children: [new ImageRun({ type: b.startsWith("data:image/png") ? "png" : "jpg", data: Uint8Array.from(atob(b.split(",")[1]), c => c.charCodeAt(0)), transformation: { width: Math.round(bw), height: Math.round(bh) }, altText: { name: "Bild", title: a.text || "Bild", description: a.text || "Bild" } })], spacing: { before: 120, after: a.text ? 40 : 160 } })); if (a.text) kinder.push(new Paragraph({ children: [T(sauber(a.text), { color: D.grau })], spacing: { after: 160 } })); } }
+    else if (a.typ === "link" || a.typ === "video") { const u = linkOk(a.url); kinder.push(new Paragraph({ spacing: { before: 60, after: 120 }, children: [T(a.typ === "video" ? "Video: " : "Link: ", { bold: true, color: D.dark }), ...(u ? [new d.ExternalHyperlink({ link: u, children: [T(sauber(a.text || u), { color: D.accent, underline: {} })] }), ...(a.text ? [T(" (" + u + ")", { color: D.grau })] : [])] : [T(sauber(a.text || "") + VIDEO_HIER)])] })); }
+    else if (a.typ === "liste") for (const p of a.punkte || []) kinder.push(new Paragraph({ text: sauber(p), bullet: { level: 0 }, spacing: { after: 40 } }));
     else if (a.typ === "tabelle") { const z = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); if (z.length) kinder.push(tabelle(z, !!(a.kopf || []).length), new Paragraph({ text: "" })); }
     else if (a.typ === "formel") kinder.push(new Paragraph({ children: [T(sauber(a.text), { font: F.mono, size: gr + 2, ...(st ? { color: D.merkInk } : {}) })], shading: { type: ShadingType.CLEAR, color: "auto", fill: st ? D.tint : GRAU.page }, spacing: { before: 120, after: 160 }, indent: { left: 200, right: 200 } }));
     else if (a.typ === "aufgabe") {
@@ -185,7 +189,12 @@ async function alsPptx(m) {
     const s = p.addSlide(), pk = (f.punkte || []).map(sauber), lay = layoutVon(f); grund(s, "folie", D.paper);
     s.addText(label(m), { x: 0.7, y: 0.4, w: 11.9, h: 0.35, margin: 0, fontFace: F.text, fontSize: 14, color: D.accent, bold: true });
     s.addText(sauber(f.titel), { x: 0.7, y: 0.75, w: 11.9, h: 0.9, margin: 0, fontFace: F.titel, fontSize: Math.round(34 * wf), bold: fett, color: D.folInk || D.titelInk, valign: "middle", fit: "shrink" });
-    if (lay === "zahl") {
+    if (lay === "bild") {
+      const b = m._b?.[f.bild?.id], bx = pk.length ? 6.85 : 0.7, bw = 12.6 - bx, bh = 4.6;
+      if (pk.length) s.addText(pk.map(x => ({ text: x, options: { bullet: { indent: 20 }, breakLine: true } })), { x: 0.7, y: 1.95, w: 5.8, h: bh, margin: 0, fontFace: F.text, fontSize: 24, color: D.ink, valign: "top", paraSpaceAfter: 12, fit: "shrink" });
+      if (b) { const k = Math.min(bw / f.bild.w, bh / f.bild.h), w = f.bild.w * k, h = f.bild.h * k; s.addImage({ data: b, x: bx + (bw - w) / 2, y: 1.95 + (bh - h) / 2, w, h, altText: sauber(f.titel) || "Bild" }); }
+      else if (f.video) s.addText("Video" + VIDEO_HIER, { x: bx, y: 1.95, w: bw, h: bh, fontFace: F.text, fontSize: 20, color: D.boxInk || D.ink, fill: { color: D.tint }, align: "center", valign: "middle" });
+    } else if (lay === "zahl") {
       s.addText(sauber(f.zahl), { x: 0.7, y: 2, w: 5.4, h: 3.8, margin: 0, fontFace: F.titel, fontSize: String(f.zahl).length > 6 ? 60 : 96, bold: fett, color: D.accent, valign: "middle", align: "center", fit: "shrink" });
       if (pk.length) s.addText(pk.map(x => ({ text: x, options: { breakLine: true } })), { x: 6.5, y: 2, w: 6.1, h: 3.8, margin: 0, fontFace: F.text, fontSize: 26, color: D.ink, valign: "middle", paraSpaceAfter: 12 });
     } else if (lay === "ablauf") {
@@ -196,6 +205,7 @@ async function alsPptx(m) {
         if (j) s.addShape(p.ShapeType.line, { x: lx - luecke + 0.06, y: 3.8, w: luecke - 0.12, h: 0, line: { color: D.accent, width: 2.5, endArrowType: "triangle" } });
       });
     } else if (pk.length) s.addText(pk.map(x => ({ text: x, options: { bullet: { indent: 20 }, breakLine: true } })), { x: 0.7, y: 1.95, w: 11.9, h: 4.6, margin: 0, fontFace: F.text, fontSize: 26, color: D.ink, valign: "top", paraSpaceAfter: 12, fit: "shrink" });
+    if (linkOk(f.url)) s.addText([{ text: f.url, options: { hyperlink: { url: linkOk(f.url) } } }], { x: 0.7, y: 6.72, w: 10.7, h: 0.4, margin: 0, fontFace: F.text, fontSize: 14, color: D.accent });
     bild(s, D.logo);
     if (f.notiz) s.addNotes(sauber(f.notiz));
   }
@@ -236,7 +246,12 @@ async function alsPdf(m) {
       doc.addPage(); hinten("folie"); const lay = layoutVon(f), pk = f.punkte || [];
       block(label(m), X, 16, W, 14, TX, "bold", D.accent);
       let y = 34 + block(f.titel, X, 34, W, 32 * tf, TF, "bold", D.folInk || D.titelInk) + 6;
-      if (lay === "zahl") {
+      if (lay === "bild") {
+        const b = m._b?.[f.bild?.id], bx = pk.length ? X + W * 0.53 : X, bw = B - X - bx, bh = H - 24 - y; let yy = y;
+        for (const q of pk) { flaeche(D.accent); doc.circle(X + 1.5, yy - 2.4, 1.1, "F"); yy += block(q, X + 8, yy, W * 0.5 - 8, 22, TX, "normal", D.ink) + 5; }
+        if (b) { const k = Math.min(bw / f.bild.w, bh / f.bild.h), w = f.bild.w * k, h = f.bild.h * k; doc.addImage(b, b.startsWith("data:image/png") ? "PNG" : "JPEG", bx + (bw - w) / 2, y - 6 + (bh - h) / 2, w, h, f.bild.id, "FAST"); }
+        else if (f.video) { flaeche(D.tint); doc.rect(bx, y - 6, bw, bh, "F"); block("Video" + VIDEO_HIER, bx + 6, y - 6 + bh / 2, bw - 12, 18, TX, "normal", D.boxInk || D.ink, { align: "center" }); }
+      } else if (lay === "zahl") {
         block(f.zahl, X, 108, W * 0.45, (String(f.zahl).length > 6 ? 56 : 92) * Math.min(1, tf), TF, "bold", D.accent, { align: "center" });
         let yy = 85; for (const q of pk) yy += block(q, X + W * 0.5, yy, W * 0.5, 24, TX, "normal", D.ink) + 5;
       } else if (lay === "ablauf") {
@@ -244,6 +259,7 @@ async function alsPdf(m) {
         pk.forEach((q, j) => { const x = X + j * (w + lu); flaeche(D.tint); strich(D.tintLine, st ? 1 : 0.4); doc.roundedRect(x, 66, w, 61, 0.8, 0.8, "FD"); const gr = n > 4 ? 16 : 20; schrift(TX, "normal", gr); const z = umbruch(q, w - 8); block(q, x + 4, 97 - (z.length - 1) * gr * 0.21, w - 8, gr, TX, "normal", D.boxInk || D.ink, { align: "center" });
           if (j) { strich(D.accent, 0.9); doc.line(x - lu + 1.5, 96.5, x - 4, 96.5); flaeche(D.accent); doc.triangle(x - 4.5, 94, x - 4.5, 99, x - 1, 96.5, "F"); } });
       } else for (const q of pk) { const gr = pk.length > 6 ? 20 : 24; flaeche(D.accent); doc.circle(X + 1.5, y - gr * 0.11, 1.1, "F"); y += block(q, X + 8, y, W - 8, gr, TX, "normal", D.ink) + 5; }
+      if (linkOk(f.url)) { const z = block(f.url, X, H - 9, W - 40, 14, TX, "normal", D.accent); doc.link(X, H - 14, Math.min(W - 40, doc.getTextWidth(f.url)), z, { url: linkOk(f.url) }); }
       bild(D.logo);
     }
     return doc.output("blob");
@@ -301,6 +317,10 @@ async function alsPdf(m) {
       flaeche(D.tint); strich(st === "akte" || st === "halle" ? D.tint : D.tintLine, { kritzel: 0.8, comic: 1, pixel: 1.3 }[st] || 0.4); if (st === "blaupause") doc.setLineDashPattern([1.5, 1], 0); doc.roundedRect(R, y - 2, B - 2 * R, h, rund, rund, "FD"); doc.setLineDashPattern([], 0); if (st === "akte" || st === "halle") { flaeche(D.tintLine); doc.rect(R, y - 2, 2.4, h, "F"); }
       schrift(kf, "bold", st ? (GR + 2) * ktf : GR); farbe(D.merkInk); doc.text("Merksatz", R + 6, y + 4.5);
       schrift(TX, "normal", GR); farbe(st ? D.merkInk : D.ink); z.forEach((q, j) => doc.text(q, R + 6, y + 10 + j * lh)); y += h + 5;
+    } else if (a.typ === "bild") {
+      const b = m._b?.[a.bild?.id]; if (b) { const W = B - 2 * R; let w = W * ({ klein: .35, gross: 1 }[a.breite] || .65), h = w * a.bild.h / a.bild.w; const max = H - OBEN - UNTEN - 14; if (h > max) { w *= max / h; h = max; } platz(h + (a.text ? 10 : 4)); doc.addImage(b, b.startsWith("data:image/png") ? "PNG" : "JPEG", R, y - 3, w, h, a.bild.id, "FAST"); y += h + 4; if (a.text) absatz(a.text, { col: D.grau, abstand: 3 }); else y += 2; }
+    } else if (a.typ === "link" || a.typ === "video") {
+      const u = linkOk(a.url), t = (a.typ === "video" ? "Video: " : "Link: ") + (a.text || "") + (u ? (a.text ? " – " : "") + u : VIDEO_HIER); y += 1; platz(8); const y0 = y, s0 = doc.getNumberOfPages(); absatz(t, { col: u ? D.accent : D.ink }); if (u && doc.getNumberOfPages() === s0) doc.link(R, y0 - 5, B - 2 * R, y - y0 + 2, { url: u });
     } else if (a.typ === "liste") { for (const q of a.punkte || []) absatz("•  " + q, { einzug: 3, abstand: 1 }); y += 2; }
     else if (a.typ === "tabelle") { const z = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); if (z.length) tabelle(z, !!(a.kopf || []).length); }
     else if (a.typ === "formel") { y += 2; const vor = erlaubt; if (eig?.formel) erlaubt = eig.formel; absatz(a.text, { font: eig?.formel ? "formel" : "courier", size: GR + 1, einzug: 4, abstand: 4 }); erlaubt = vor; }
@@ -337,6 +357,9 @@ function alsHtml(m) {
   const bild = (art) => logo() ? `<img class="logo" src="${logoUrl(art)}" alt="Logo Sekundarschule Halingen">` : "";
   const inhalt = (f) => {
     const pk = (f.punkte || []).map(e), lay = layoutVon(f);
+    const vl = linkOk(f.url) ? `<p class="flink"><a href="${esc(linkOk(f.url))}" target="_blank" rel="noopener noreferrer">${esc(f.url)}</a></p>` : "";
+    if (lay === "bild") { const b = m._b?.[f.bild?.id]; return `<div class="bt${pk.length ? "" : " nur"}">${pk.length ? `<ul>${pk.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}${b ? `<img src="${b}" alt="${e(f.titel)}">` : `<div class="vid"><p>Video${VIDEO_HIER}</p></div>`}</div>${vl}`; }
+    if (vl) return inhalt({ ...f, url: "" }) + vl;
     if (lay === "zahl") return `<div class="zahl"><strong>${e(f.zahl)}</strong><div>${pk.map(x => `<p>${x}</p>`).join("")}</div></div>`;
     if (lay === "ablauf") return `<ol class="ablauf">${pk.map(x => `<li>${x}</li>`).join("")}</ol>`;
     return pk.length ? `<ul>${pk.map(x => `<li>${x}</li>`).join("")}</ul>` : "";
@@ -359,6 +382,7 @@ h1{font-size:2.4em;margin:0 0 .35em;line-height:1.1}h2{font-size:1.6em;margin:0 
 .unter{font-size:1.15em;margin:0}.kopf{position:absolute;left:5.5%;bottom:5%;font-size:.68em;color:#${D.tSub};margin:0}
 .qr{position:absolute;right:5%;top:22%;width:23%;margin:0;background:#fff;color:#111;text-align:center;padding:0 0 .5em;font-size:.8em}.qr img{display:block;width:100%}.mitqr h1,.mitqr .unter{max-width:68%!important;overflow-wrap:anywhere}
 .logo{position:absolute;right:4.5%;bottom:4.5%;width:7.5%}
+.bt{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4%;margin-bottom:2.5%}.bt.nur{grid-template-columns:minmax(0,1fr)}.bt img{width:100%;height:100%;min-height:0;object-fit:contain}.vid{display:flex;align-items:center;justify-content:center;text-align:center;background:#${D.tint};color:#${D.boxInk || D.ink};padding:1em}.flink{position:absolute;left:5.5%;bottom:3.5%;max-width:80%;margin:0;font-size:.62em;overflow-wrap:anywhere}.flink a{color:#${D.accent}}
 ul{margin:.2em 0 0;padding-left:1.1em}li{margin:.45em 0;line-height:1.3}li::marker{color:#${D.accent}}
 .zahl{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:5%;align-items:center}.zahl strong{font-size:3.6em;line-height:1;color:#${D.accent};text-align:center;overflow-wrap:anywhere}.zahl p{margin:.4em 0;line-height:1.3}
 .ablauf{flex:1;display:flex;gap:4.5%;align-items:center;list-style:none;margin:0 0 6%;padding:0}.ablauf li{position:relative;flex:1;min-width:0;min-height:42%;display:flex;align-items:center;justify-content:center;text-align:center;background:#${D.tint};border:1px solid #${D.tintLine};border-radius:4px;padding:.6em;font-size:.86em;hyphens:auto;color:#${D.boxInk || D.ink}}
@@ -444,6 +468,8 @@ function dokHtml(m) {
   const teile = (i.abschnitte || []).map(a => {
     const h = a.ueberschrift && a.typ !== "aufgabe" ? `<h2>${e(a.ueberschrift)}</h2>` : "";
     if (a.typ === "merke") return `${h}<aside class="merke"><strong><span class="stern">★ </span>Merksatz</strong><p>${e(a.text)}</p></aside>`;
+    if (a.typ === "bild") { const b = m._b?.[a.bild?.id]; return b ? `<figure class="bild"><img src="${b}" alt="${e(a.text || "")}" style="width:${{ klein: 35, gross: 100 }[a.breite] || 65}%">${a.text ? `<figcaption>${e(a.text)}</figcaption>` : ""}</figure>` : ""; }
+    if (a.typ === "link" || a.typ === "video") { const u = linkOk(a.url), t = a.typ === "video" ? "Video" : "Link"; return `<p class="lk"><strong>${t}:</strong> ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${e(a.text || u)}</a>${a.text ? `<span class="adr"> (${esc(u)})</span>` : ""}` : e(a.text || "") + VIDEO_HIER}</p>`; }
     if (a.typ === "liste") return `${h}<ul>${(a.punkte || []).map(p => `<li>${e(p)}</li>`).join("")}</ul>`;
     if (a.typ === "tabelle") { const z = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); return h + (z.length ? tab(z, !!(a.kopf || []).length) : ""); }
     if (a.typ === "formel") return `${h}<p class="formel">${e(a.text)}</p>`;
@@ -468,6 +494,7 @@ h1,h2${st ? ",h3,.merke strong" : ""}{font-family:"${web ? web.titel : F.titel}"
 .wahl{list-style:none;padding-left:.6em}.wahl li{position:relative;padding-left:1.7em}.wahl li::before{content:"";position:absolute;left:0;top:.28em;width:.9em;height:.9em;border:1.5px solid #${D.grau};border-radius:2px}
 .loesung{color:#${D.accent}}.linie{height:2em;border-bottom:1px solid #${D.line}}
 footer{margin-top:36px;color:#${D.grau}}
+.bild{margin:18px 0}.bild img{display:block;max-width:100%;height:auto}.bild figcaption{color:#${D.grau};font-size:.92em;margin-top:.3em}.lk a{color:#${D.accent};overflow-wrap:anywhere}.lk .adr{display:none}@media(max-width:560px){.bild img{width:100%!important}}@media print{.bild{break-inside:avoid}.lk .adr{display:inline}}
 @page{size:A4 ${quer ? "landscape" : "portrait"};margin:${st ? 0 : "16mm"}}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff;font-size:${schema ? 12 : st === "kritzel" && !D.lesbar ? 14 : 11}pt}main{max-width:none;margin:0;padding:${st ? "12mm 14mm 12mm 18mm;min-height:296mm" : "0"}}.merke,tr,.wahl{break-inside:avoid}h2{break-after:avoid}.breit{overflow:visible}}
 ${st ? ST.CSS_DOK[st] : ""}
@@ -490,7 +517,7 @@ function fuerKlasse(m) {
   let weg = false;
   return { ...m, inhalt: { ...m.inhalt, abschnitte: m.inhalt.abschnitte.filter(a => { if (a.typ === "aufgabe") weg = false; else if (a.ueberschrift) weg = FUER_LP.test(a.ueberschrift); return !weg; }).map(({ loesung, ...a }) => a) } };
 }
-Object.assign(K, { exporte: Object.fromEntries(Object.entries({ docx: alsDocx, pptx: alsPptx, pdf: alsPdf, html: alsHtml }).map(([f, tu]) => [f, async (m) => { await festhalten(m); return tu(fuerKlasse(m)); }])) });
+Object.assign(K, { exporte: Object.fromEntries(Object.entries({ docx: alsDocx, pptx: alsPptx, pdf: alsPdf, html: alsHtml }).map(([f, tu]) => [f, async (m) => { await festhalten(m); return tu(await window.__MED.mitBildern(fuerKlasse(m))); }])) });
 
 // Fassung für den Unterrichtsbereich der Lern-App: Schriften und Hintergründe kommen von dort (Ordner stil/), Bilder nur einmal,
 // Lösungsfelder in Aufgaben fallen weg (ausser im Lösungsblatt). Kein QR-Code, die Klasse ist schon drin.
@@ -500,6 +527,7 @@ async function logoKlein(art) {
   c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); return c.toDataURL("image/png");
 }
 async function fuerNetz(m0, digital) {
+  if (m0.datei) return window.__MED.dateiNetz(m0);
   const m = { ...m0, ohneQr: true, inhalt: structuredClone(m0.inhalt) };
   if (digital) m.digital = digital;
   for (const f of m.inhalt.folien || []) delete f.notiz;
@@ -508,7 +536,8 @@ async function fuerNetz(m0, digital) {
   for (const [k, v] of Object.entries(window.__SCHRIFTEN || {})) ersetze("data:font/ttf;base64," + v.d, `stil/${k}.ttf`);
   if (st) for (const art of ["folie", "titel"]) if (m.art === "praesentation") ersetze(ST.deko(st, art, 338.67, 190.5), `stil/${st}-${art}.png`);
   if (logo()) for (const art of ["grau", "weiss"]) if (ersetze(logoUrl(art), `@@logo-${art}@@`)) bilder["logo-" + art] = await logoKlein(art);
+  for (const x of window.__MED.bilderVon(m.inhalt)) if (!bilder["bild-" + x.id] && ersetze(await window.__MED.bildDaten(x.id), `@@bild-${x.id}@@`)) bilder["bild-" + x.id] = await window.__MED.fuerGeraet(x.id);
   return { html, bilder };
 }
-window.__D = { fuerNetz, design, karte, FARBEN, SCHRIFTEN, farbeAuto };
+window.__D = { fuerNetz, design, fuerKlasse, karte, FARBEN, SCHRIFTEN, farbeAuto };
 }

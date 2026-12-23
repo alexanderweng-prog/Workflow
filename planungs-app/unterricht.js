@@ -35,6 +35,7 @@ function eintraege(lid) {
   const l = S.lektionen[lid], x = von(lid) || {}, r = [];
   for (const m of liste("material", m => m.lektionId === lid && !P.NUR_LP.has(m.art)).sort((a, b) => (a.erstellt || 0) - (b.erstellt || 0))) {
     if (m.inhalt) { const dig = window.__BLATT.digital(m.id); r.push({ ref: "m:" + m.id, art: P.MATERIALARTEN[m.art] ? m.art : "arbeitsblatt", titel: m.titel || "Material", stand: kurz(JSON.stringify([m.titel, m.art, m.inhalt, window.__D?.design({ ...m }), ...(dig ? [dig.stand] : [])])), dig, fehlt: dig?.fehlt || "" }); }
+    else if (m.datei) r.push({ ref: "m:" + m.id, art: "datei", titel: m.titel || "Datei", stand: kurz(JSON.stringify([m.titel, m.datei.seiten])), fehlt: m.datei.typ === "video" ? "nur am Beamer möglich" : "" });
     else if (urlOk(m.onedriveUrl)) r.push({ ref: "m:" + m.id, art: "link", titel: m.titel || "Datei", url: m.onedriveUrl, stand: kurz(m.titel + m.onedriveUrl), datei: true });
   }
   for (const b of liste("blaetter", b => b.lektionId === lid && !b.materialId)) r.push({ ref: "b:" + b.id, art: "blatt", titel: b.titel || "Arbeitsblatt", stand: window.__BLATT.stand(b), fehlt: window.__BLATT.bereit(b) ? "" : "noch nicht fertig (Aufgaben prüfen)" });
@@ -86,12 +87,12 @@ function qrPng(lid, px = 16) {
 const HL = () => window.__HILFE_LINK ? window.__HILFE_LINK("unterricht") : "";
 function ansicht(lid) {
   const l = S.lektionen[lid], k = S.klassen[l.klasseId] || {}, x = von(lid);
-  if (!P.lernapp(k)) return `<p class="mut">Der Unterrichtsbereich nutzt die Lern-App. Für ${esc(P.klassenName(k))} ist sie ausgeschaltet (Klasse → Einstellungen).</p>`;
+  if (!P.lernapp(k)) return window.__BE.karte(lid) + `<p class="mut">Der Unterrichtsbereich nutzt die Lern-App. Für ${esc(P.klassenName(k))} ist sie ausgeschaltet (Klasse → Einstellungen).</p>`;
   const kopf = x?.code ? zugang(lid, x) : `<section class="karte" style="margin-bottom:18px;border-top:6px solid var(--acc)">
     <div class="reihe zwischen"><h2>Unterricht mit QR-Code</h2>${HL()}</div>
     <p>Die Klasse scannt den QR-Code und ist in dieser Lektion. Du gibst hier Schritt für Schritt frei, was sie sieht. Am Anfang ist alles gesperrt.</p>
     <button class="pri" data-a="un-start" ${ui.busy.un ? "disabled" : ""}>${ui.busy.un ? '<span class="lade"></span> Wird vorbereitet …' : "QR-Code und Link erstellen"}</button></section>`;
-  return kopf + freigaben(lid, x) + eigeneKarte(lid);
+  return kopf + window.__BE.karte(lid) + freigaben(lid, x) + eigeneKarte(lid);
 }
 function zugang(lid, x) {
   return `<section class="karte un-zugang" style="margin-bottom:18px;border-top:6px solid var(--acc)">
@@ -109,7 +110,7 @@ function freigaben(lid, x) {
   const naechste = g.find(z => z.teile.some(neuFreigebbar) && z.phase !== HA && z.phase !== ZUSATZ);
   const l = S.lektionen[lid], ph = l.phasen || [];
   const zeile = (e) => `<div class="un-zeile ${e.frei ? "an" : ""}">
-    <div style="flex:1 1 200px;min-width:0"><strong>${esc(e.titel)}</strong> <span class="chip">${esc(EIGENE[e.art] && !e.datei ? EIGENE[e.art] : e.art === "blatt" ? "Digitales Arbeitsblatt" : e.art === "lernapp" ? "Lern-App" : e.datei ? "Datei in OneDrive" : P.MATERIALARTEN[e.art] || "Material")}</span>
+    <div style="flex:1 1 200px;min-width:0"><strong>${esc(e.titel)}</strong> <span class="chip">${esc(EIGENE[e.art] && !e.datei ? EIGENE[e.art] : e.art === "blatt" ? "Digitales Arbeitsblatt" : e.art === "lernapp" ? "Lern-App" : e.datei ? "Datei in OneDrive" : e.art === "datei" ? "Eigene Datei" : P.MATERIALARTEN[e.art] || "Material")}</span>
       ${e.text ? `<br><span class="klein-t mut un-kurz">${esc(e.text)}</span>` : ""}${e.fehlt ? `<br><span class="klein-t" style="color:var(--schlecht)">${esc(e.fehlt)}</span>` : ""}
       ${e.dig ? `<br><span class="klein-t mut">Ausfüllbar: ${esc(window.__BLATT.zusammenfassung(e.dig.aufgaben))}</span>` : ""}${e.dig && e.frei && !S.blaetter[e.dig.bid]?.aktiv ? `<br><span class="klein-t">Die Klasse kann es bisher nur lesen. «Änderung freigeben» macht es ausfüllbar.</span>` : ""}
       ${bidE(e) && ui.unAbg?.[e.ref] != null ? `<br><span class="klein-t">${ui.unAbg[e.ref]} ${ui.unAbg[e.ref] === 1 ? "Abgabe" : "Abgaben"}</span>` : ""}</div>
@@ -181,7 +182,17 @@ async function setzen(lid, ref, frei) {
     if (e.art === "blatt" && !(S.blaetter[bid].aktiv && !window.__BLATT.geaendert(S.blaetter[bid]))) await window.__BLATT.freigeben(bid);
     if (e.art === "lernapp" && !(S.lerninhalte[bid].aktiv && !window.__LI.geaendert(S.lerninhalte[bid]))) await window.__LI.freigeben(lid);
     e = finde();
-    const inhalt = JSON.stringify(await inhaltVon(e));
+    const ganz = await inhaltVon(e); let inhalt = JSON.stringify(ganz);
+    // Viele Bilder: einzeln übertragen, freigegeben wird erst, wenn alle da sind
+    const teile = inhalt.length > 600000 && ganz.bilder ? Object.entries(ganz.bilder) : [];
+    if (teile.length) {
+      inhalt = JSON.stringify({ ...ganz, bilder: {} });
+      const y = await sql(`insert into public.lernapp_unterricht_teile as t (unterricht, ref, art, titel, inhalt, frei) values (${q(sid)}, ${q(ref)}, ${q(e.art)}, ${q(e.titel)}, ${q(inhalt)}::jsonb, false) on conflict (unterricht, ref) do update set inhalt = excluded.inhalt, frei = false, version = t.version + 1 returning id`);
+      if (!UUID_RE.test(String(y[0]?.id))) throw new Error("Supabase hat die Übertragung nicht bestätigt.");
+      for (const [n, [k, v]] of teile.entries()) { toast(`Bild ${n + 1} von ${teile.length} wird übertragen …`, 20000); await sql(`update public.lernapp_unterricht_teile set inhalt = jsonb_set(inhalt, array['bilder', ${q(k)}], to_jsonb(${q(v)}::text)) where id = ${q(y[0].id)} returning id`); }
+      await sql(`update public.lernapp_unterricht_teile set phase = ${q(phasenName(l, e.phase))}, reihe = ${e.rang | 0}, titel = ${q(e.titel)}, art = ${q(e.art)}, frei = true, geaendert = now() where id = ${q(y[0].id)} returning id`);
+      const st = e.stand; toast("Freigegeben."); return void await merke(lid, x => { (x.frei ||= {})[ref] = { an: true, stand: st, zeit: Date.now() }; });
+    }
     const z = await sql(`insert into public.lernapp_unterricht_teile as t (unterricht, ref, art, titel, phase, reihe, inhalt, frei) values (${q(sid)}, ${q(ref)}, ${q(e.art)}, ${q(e.titel)}, ${q(phasenName(l, e.phase))}, ${e.rang | 0}, ${q(inhalt)}::jsonb, true)
       on conflict (unterricht, ref) do update set version = t.version + (case when t.inhalt is distinct from excluded.inhalt or t.titel <> excluded.titel then 1 else 0 end), art = excluded.art, titel = excluded.titel, phase = excluded.phase, reihe = excluded.reihe, inhalt = excluded.inhalt, frei = true, geaendert = now() returning id`);
     if (!z.length) throw new Error("Supabase hat die Freigabe nicht bestätigt.");
@@ -239,6 +250,11 @@ aktionen["un-sperren"] = () => {
     vorgang(es.map(e => e.ref), async () => { for (const e of es) await setzen(lid, e.ref, false); });
   }, "Alles sperren");
 };
+// Zahl aller Abgaben dieser Lektion, für den Beamer
+async function abgaben(lid) {
+  const ids = eintraege(lid).map(e => S.blaetter[bidE(e)]?.supabaseId).filter(id => UUID_RE.test(String(id))); if (!ids.length) throw new Error("Es ist noch kein ausfüllbares Arbeitsblatt freigegeben.");
+  return Number((await sql(`select count(*)::int as n from public.lernapp_abgaben where blatt in (${ids.map(q).join(", ")})`))[0]?.n || 0);
+}
 aktionen["un-abgaben"] = async () => {
   const bs = eintraege(lidAkt()).filter(bidE).map(e => [e.ref, S.blaetter[bidE(e)]?.supabaseId]).filter(([, id]) => UUID_RE.test(String(id))); if (!bs.length) return;
   try {
@@ -317,5 +333,5 @@ async function vorLoeschen(koll, id, alt) {
   } catch (e) { console.warn(e); toast("Gelöscht, aber für die Klasse vielleicht noch sichtbar (keine Verbindung zu Supabase).", 8000); }
 }
 
-window.__UN = { ansicht, link, qrPng, qrSvg, vorLoeschen };
+window.__UN = { ansicht, link, qrPng, qrSvg, vorLoeschen, eintraege, abgaben };
 }

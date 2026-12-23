@@ -170,6 +170,50 @@ const KAPITEL = [
 </ul>
 <h3>Versionen</h3>
 <p>Änderst du ein freigegebenes Blatt, gibst du es als neue Version frei. Ältere Abgaben werden mit der Version ausgewertet, für die sie abgegeben wurden. Die Übersicht pro Aufgabe zeigt nur die aktuelle Version.</p>`],
+  ["dateien", "Eigene Dateien, Bilder, Videos, Links", `
+<p>Tab «2 Material» einer Lektion.</p>
+<h3>Hochladen</h3>
+<ul>
+<li>${K("Dateien wählen")} oder Dateien hineinziehen. Höchstens 32 MB pro Datei.</li>
+<li><strong>Word (.docx) und PowerPoint (.pptx)</strong> werden zu bearbeitbaren Unterlagen in deinem Design. Text, Listen, Tabellen, Aufgaben, Bilder und Links kommen mit, das genaue Aussehen nicht. Textfelder, Diagramme und Animationen fehlen; die App meldet, was sie erkannt und nicht übernommen hat. ${K("Original")} lädt deine Datei unverändert herunter.</li>
+<li><strong>PDF</strong> bleibt genau, wie es ist (höchstens 60 Seiten). ${K("Bearbeitbar machen (Claude)")} erstellt daraus ein neues Dokument. Vergleiche es mit dem Original.</li>
+<li><strong>Bilder und Videos</strong> (MP4, WebM). MOV-Videos zuerst als MP4 speichern.</li>
+</ul>
+<h3>Bearbeiten und einfügen</h3>
+<ul>
+<li>${K("Bearbeiten")} beim Dokument. Unter jedem Abschnitt steht «Darunter einfügen» mit Text, Liste, Tabelle, Aufgabe, <strong>Bild, Link und Video</strong>. Mit ↑ und ↓ verschiebst du, ✕ löscht.</li>
+<li>Bei Folien liegt alles unter «Bild, Video, Link».</li>
+<li>Ein kopiertes Bild fügst du mit Cmd+V (Mac) oder Strg+V ein.</li>
+<li>Selber von Grund auf schreiben: Titel eingeben, ${K("Leer beginnen und selber schreiben")}.</li>
+</ul>
+<h3>Gut zu wissen</h3>
+<ul>
+<li>YouTube und andere Webseiten lassen sich nicht einbetten. Sie erscheinen als Link und öffnen in einem neuen Tab.</li>
+<li>Eigene Videos laufen am Beamer. Auf die Geräte der Klasse und in Word, PowerPoint oder PDF kommen sie nicht, dort steht ein Hinweis.</li>
+<li>Die Dateien liegen privat in dieser App. Lade keine Fotos von Schülerinnen und Schülern und keine Namen hoch. Beachte das Urheberrecht.</li>
+<li>Belegter Speicher: Einstellungen → ${K("Speicher anzeigen")}.</li>
+</ul>`],
+  ["beamer", "Beamer", `
+<p>Tab «3 Unterricht» einer Lektion. Der Beamer zeigt der Klasse Material und bis zu vier Werkzeuge.</p>
+<h3>Mit dem Mac und Apple TV</h3>
+<ol>
+<li>Bildschirm am Mac als <strong>separates Display</strong> verbinden, nicht synchronisieren.</li>
+<li>${K("Beamer in neuem Fenster öffnen")} und das Fenster auf den Beamer ziehen.</li>
+<li>Dort ${K("Vollbild")} und ${K("Steuerung ausblenden (H)")}. Die Taste H holt sie zurück. Der Klick erlaubt auch den Ton des Timers.</li>
+<li>Steuere vom Tab «3 Unterricht» aus. Der Beamer folgt.</li>
+</ol>
+<h3>Steuern</h3>
+<ul>
+<li><strong>Phase:</strong> übernimmt Zeit und Sozialform aus deiner Planung und stellt die Lautstärke dazu ein.</li>
+<li><strong>Zeigen:</strong> Unterlagen, eigene Dateien, Videos, Aufträge, QR-Code oder eigener Text. Folien blätterst du mit den Pfeiltasten, Blätter schiebst du mit ↑ und ↓. Links öffnen in einem neuen Tab.</li>
+<li><strong>Werkzeuge:</strong> Timer, Ampel, Sozialform, Lautstärke, Uhr, Materialliste, Abgaben, Zufallsgruppen, QR-Code, Notiz. Gruppen nur mit Nummern, nie mit Namen.</li>
+</ul>
+<h3>Speichern</h3>
+<ul>
+<li>Alles wird automatisch pro Lektion gespeichert. Unten in der Steuerung steht, wann zuletzt.</li>
+<li>${K("Als Vorlage speichern")} merkt sich Werkzeuge, Timer und Notiz unter einem Namen. Die Vorlage gibt es danach in jeder Lektion.</li>
+<li>Der Beamer zeigt auch, was für die Geräte der Klasse noch gesperrt ist. Zeigst du ein Lösungsblatt, sieht es die Klasse.</li>
+</ul>`],
   ["unterricht", "Unterricht mit QR-Code", `
 <p>Tab «3 Unterricht» einer Lektion. Die Klasse scannt einen QR-Code und sieht nur, was du freigegeben hast.</p>
 <h3>Vorbereiten</h3>
@@ -193,7 +237,7 @@ const KAPITEL = [
 <ul>
 <li>Kein Konto, keine Namen. Wer den Link hat, kommt hinein; du siehst nicht, wer drin ist.</li>
 <li>Angefangene Antworten bleiben auf dem Gerät gespeichert, auch nach dem Neuladen. Auf einem anderen Gerät sind sie nicht da.</li>
-<li>Eigene Word- oder PDF-Dateien erscheinen als Link, sobald sie in OneDrive sind. Ob die Klasse sie öffnen darf, bestimmt die Freigabe in OneDrive.</li>
+<li>Hochgeladene PDF und Bilder gibst du wie anderes Material frei, die Klasse sieht die Seiten als Bilder. Dateien, die nur in OneDrive liegen, erscheinen als Link. Ob die Klasse sie öffnen darf, bestimmt die Freigabe in OneDrive.</li>
 <li>Es braucht Internet, bei dir und bei der Klasse.</li>
 </ul>`],
   ["nach", "Nachbesprechung", `

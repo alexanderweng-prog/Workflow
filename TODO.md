@@ -2,25 +2,19 @@
 
 ## Als Nächstes
 
-### Idee: zweiter Bildschirm im Unterricht (Wunsch Alex 22.12.2026, noch nicht gebaut)
-Im Tab «3 Unterricht» einen zweiten Bildschirm für die Schülerinnen und Schüler öffnen (Beamer oder Wandbildschirm). Alex legt Unterrichtsmaterialien darauf, sein eigener Bildschirm mit Freigaben und Notizen bleibt privat.
-- Mögliche Inhalte: Folien (von Alex weitergeschaltet), Arbeitsblatt, Merkblatt, Auftrag, QR-Code, Timer, Anzahl Abgaben, einzelne Lösung.
-- Mögliche Technik: eigene Seite der Lern-App mit eigenem Link, gesteuert über Supabase wie die Seite der Klasse. Vorteil: läuft auch auf einem anderen Gerät als dem von Alex. Nachteil: braucht Internet, Wechsel verzögert.
-- Entscheid Alex 22.12.2026: Der Beamer zeigt immer, was Alex auswählt. Auf den Geräten der Klasse erscheint ein Knopf «Mitschauen»; das Bild wechselt dort nie von selbst, damit niemand aus einem Arbeitsblatt gerissen wird.
-- Vor dem Bauen testen: Verzögerung beim Weiterschalten von Folien. Heute fragen die Geräte alle 5 Sekunden; schneller ginge es wohl mit einer Live-Verbindung über Supabase (Gratisplan und Schul-WLAN mit ganzer Klasse ungeprüft).
-- Entscheide Alex 22.12.2026:
-  - Projiziert wird vom Mac über Apple TV: Beamer als separater Bildschirm, die Planung bleibt auf dem Mac privat.
-  - Alle Werkzeuge unten kommen hinein; Alex wählt aus, welche gerade zu sehen sind.
-  - Eine Oberfläche mit mehreren Teilen gleichzeitig: Material gross, daneben Werkzeuge.
-  - Auf dem Beamer darf auch stehen, was für die Geräte der Klasse noch gesperrt ist. «Mitschauen» zeigt Gesperrtes nicht, sondern nur Freigegebenes (Vorschlag, noch zu bestätigen).
-- Gewünschte Werkzeuge: Timer, Ampel, Bild der Sozialform (Einzel-, Partner-, Gruppenarbeit, Plenum), Anzeige Stillarbeit / Redezeit.
-- Weitere Werkzeuge (von Alex angenommen): Uhrzeit und Ende der Phase, Ablauf der Lektion mit aktueller Phase, Auftrag gross, QR-Code, Anzahl Abgaben, Zufallsgruppen und Zufallsnummer (nur Nummern, keine Namen), Materialliste («Das brauchst du»), Notizfeld.
-- Empfehlung: höchstens drei bis vier Werkzeuge gleichzeitig zeigen; die Auswahl pro Lektion merken.
-- Idee: Sozialform und Timer aus der Phase der Planung vorschlagen, Alex ändert mit einem Tipp.
-- Technik Apple TV: Apple TV hat keinen Browser, das Bild kommt per AirPlay von einem Gerät. Vom Mac geht der Beamer als separater Bildschirm. Reine Bildschirmsynchronisierung (iPhone, iPad) würde den privaten Bildschirm zeigen; dann braucht es ein zweites Gerät für die Beamer-Seite.
-- Vor dem Bauen klären:
-  - [ ] Am Mac testen: Apple TV als separater Bildschirm (nicht synchronisiert), Beamer-Seite im Vollbild.
-  - [ ] Probe-Bildschirm abnehmen (22.12.2026 als eigenes privates Artifact «Probe Beamer-Bildschirm» gebaut, mit Beispieldaten, nicht mit der Planungs-App verbunden): Aufbau, Bilder der Sozialformen, Werkzeuge.
+### Beamer im Unterricht (gebaut 23.12.2026)
+Tab «3 Unterricht» → «Beamer»: Material gross, daneben bis zu vier Werkzeuge. Steuerung im Tab, Anzeige im zweiten Fenster (`#beamer-<Lektion>`). Der Stand ist pro Lektion automatisch gespeichert, dazu Vorlagen.
+- Entscheide Alex 22.12.2026: Der Beamer zeigt immer, was Alex auswählt, auch Gesperrtes. Projiziert wird vom Mac über Apple TV als separater Bildschirm.
+- [ ] Am Mac testen: Apple TV als separater Bildschirm, Beamer-Fenster im Vollbild, Ton des Timers.
+- [ ] Aufbau, Bilder der Sozialformen und Werkzeuge abnehmen.
+- [ ] «Mitschauen» auf den Geräten der Klasse: nur ein Knopf, nie automatisch, nur Freigegebenes (Vorschlag, noch zu bestätigen). Vorher die Verzögerung testen: Heute fragen die Geräte alle 5 Sekunden; eine Live-Verbindung über Supabase ist mit Gratisplan und Schul-WLAN ungeprüft.
+
+### Eigene Dateien, Bilder, Videos, Links (gebaut 23.12.2026)
+Tab «2 Material»: Word und PowerPoint werden bearbeitbar übernommen, PDF, Bilder und MP4 bleiben, wie sie sind. Editor mit Bild, Link und Video. Die Dateien liegen im privaten Speicher des Artifacts.
+- [ ] Mit echten Word- und PowerPoint-Dateien von Alex testen (bisher nur mit einfachen Testdateien).
+- Bekannt: Das genaue Aussehen von Word und PowerPoint geht verloren; Textfelder in Word und Diagramme fehlen.
+- Bekannt: Die JSON-Sicherung enthält die Dateien nicht, nur die Dokumente mit Verweisen.
+- Bekannt: Lange PDF auf den Geräten der Klasse brauchen Datenvolumen (Test: 10 Seiten rund 3 MB pro Gerät).
 
 ### Lern-App: anonyme Auswertung pro Aufgabe (gebaut und online seit 21.12.2026)
 Supabase-Projekt «NuT Gaming» (EU, Irland). Tabellen `lernapp_klassen`, `lernapp_antworten`, Funktion `lernapp_auswertung`. Lernende dürfen nur einfügen (mit aktivem Klassencode, max. 3000 pro Klasse und Tag), nichts lesen. Die alten Tabellen `players`, `challenge_results` sind unberührt.
