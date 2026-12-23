@@ -16,6 +16,14 @@ Tab «2 Material»: Word und PowerPoint werden bearbeitbar übernommen, PDF, Bil
 - Bekannt: Die JSON-Sicherung enthält die Dateien nicht, nur die Dokumente mit Verweisen.
 - Bekannt: Lange PDF auf den Geräten der Klasse brauchen Datenvolumen (Test: 10 Seiten rund 3 MB pro Gerät).
 
+### Planungs-App teilen, exportieren und ohne Claude nutzen (Wunsch Alex 23.12.2026, noch nicht gebaut)
+Heute läuft die App nur in Claude: Datenbank, Dateispeicher, Anmeldung, KI, Diktat und die Verbindungen zu OneDrive und Supabase kommen von dort. Der Code liegt offen auf GitHub, startet allein aber nicht.
+- [ ] **Exportieren:** vollständige Sicherung als eine Datei (Daten und hochgeladene Dateien) und Wiedereinlesen. Heute enthält «Alles herunterladen» nur die Daten. Grundlage für die beiden anderen Punkte.
+- [ ] **Teilen:** andere Lehrpersonen mit eigenen, getrennten Daten. Klären: Kopie pro Person in Claude (braucht je ein Claude-Konto) oder eigene Web-Version mit Anmeldung. Vorher: Logo der Schule, eigene Lern-App und eigenes Supabase-Projekt pro Person, Datenschutz.
+- [ ] **Ohne Claude nutzen:** eigene Web-Version. Daten, Dateien und Anmeldung über Supabase oder den Mac zu Hause (Docker). OneDrive bräuchte eine eigene Anmeldung bei Microsoft, die das Schulkonto erlauben muss (ungeprüft).
+- Zu entscheiden: ganz ohne KI (Planung, Editor, Beamer, Freigaben von Hand) oder mit KI über einen eigenen API-Zugang (kostet nach Verbrauch, zusätzlich zum Claude-Abo).
+- Vorschlag Reihenfolge: zuerst Export, dann Version ohne Claude, dann Teilen.
+
 ### Lern-App: anonyme Auswertung pro Aufgabe (gebaut und online seit 21.12.2026)
 Supabase-Projekt «NuT Gaming» (EU, Irland). Tabellen `lernapp_klassen`, `lernapp_antworten`, Funktion `lernapp_auswertung`. Lernende dürfen nur einfügen (mit aktivem Klassencode, max. 3000 pro Klasse und Tag), nichts lesen. Die alten Tabellen `players`, `challenge_results` sind unberührt.
 - [x] Lern-App-Gerüst hochgeladen (Version 13).
