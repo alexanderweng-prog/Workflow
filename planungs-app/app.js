@@ -164,6 +164,7 @@ function render() {
     else if (r === "k" && S.klassen[id]) html = ansichtKlasse(id);
     else if (r === "l" && S.lektionen[id]) html = ansichtLektion(id);
     else if (r === "b" && S.blaetter[id] && window.__BLATT) html = window.__BLATT.ansicht(id);
+    else if (r === "woche" && window.__WO) html = window.__WO.ansicht();
     else if (r === "erfahrungen") html = ansichtErfahrungen();
     else if (r === "einstellungen") html = ansichtEinstellungen();
     else if (r === "hilfe" || r === "hilfe-") html = window.__HILFE ? window.__HILFE(id) : "";
@@ -205,7 +206,7 @@ function ansichtStart() {
     ${offen.length ? ` ${offen.length} gehaltene Lektion${offen.length > 1 ? "en warten" : " wartet"} auf die Nachbesprechung.` : ""}</p>
   </section>
   <div class="zwei" style="margin-top:20px">
-    <section><h2>Nächste 7 Tage</h2>${woche.length ? woche.map(l => lektionZeile(l, true)).join("") : `<p class="mut">Nichts geplant.</p>`}</section>
+    <section><div class="reihe zwischen"><h2>Nächste 7 Tage</h2><a class="btn klein" href="#woche">Wochenüberblick</a></div>${woche.length ? woche.map(l => lektionZeile(l, true)).join("") : `<p class="mut">Nichts geplant.</p>`}</section>
     <section><h2>Nachbesprechung offen</h2>${offen.length ? offen.map(l => lektionZeile(l, true)).join("") : `<p class="mut">Alles besprochen.</p>`}</section>
   </div>
   <section style="margin-top:28px">

@@ -2,6 +2,15 @@
 
 ## Als Nächstes
 
+### Wochenüberblick (gebaut 23.12.2026)
+Menü «Woche»: pro Lektion Ablauf, Material, Drucken, Bereitlegen; dazu Prüfungen, offene Nachbesprechungen, fällige Wiederholungen. Rechnet nur mit den Daten der App, schickt keine Erinnerung.
+- [ ] Mit einer echten Woche ausprobieren.
+
+### Wiederholung in der Lern-App (gebaut 23.12.2026, Lern-App Version 20)
+Klasse → «Lern-App-Auswertung» → «Wiederholung»: Aufgaben unter 60 % (mindestens 5 Antworten, Lern-App und digitale Arbeitsblätter) kommen nach 2 bis 6 Wochen als Kapitel «Nochmals üben» wieder, gleich oder von Claude neu gestellt. Nur mit Freigabe von Alex. Nutzt `lernapp_inhalte`, keine Änderung an Supabase.
+- [ ] Mit echten Ergebnissen einer Klasse prüfen (bisher nur mit nachgebauter Gegenstelle getestet).
+- Bekannt: Alle bekommen dieselben Aufgaben, weil die Daten anonym sind.
+
 ### Beamer im Unterricht (gebaut 23.12.2026)
 Tab «3 Unterricht» → «Beamer»: Material gross, daneben bis zu vier Werkzeuge. Steuerung im Tab, Anzeige im zweiten Fenster (`#beamer-<Lektion>`). Der Stand ist pro Lektion automatisch gespeichert, dazu Vorlagen.
 - Entscheide Alex 22.12.2026: Der Beamer zeigt immer, was Alex auswählt, auch Gesperrtes. Projiziert wird vom Mac über Apple TV als separater Bildschirm.

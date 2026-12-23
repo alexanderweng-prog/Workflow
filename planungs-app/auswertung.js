@@ -47,7 +47,7 @@ function ansicht(kid) {
   const code = k.lernCode;
   const daten = ui.ausw?.[kid];
   const themen = liste("themen", t => t.klasseId === kid);
-  const titelVon = (kap) => kap === "probetest" ? "Probetest" : (themen.find(t => t.kapitelId === kap)?.titel || kap);
+  const titelVon = (kap) => kap === "probetest" ? "Probetest" : kap === "nochmals" ? "Nochmals üben" : (themen.find(t => t.kapitelId === kap)?.titel || kap);
   let teil = "";
   if (!code) teil = `<div class="karte"><h2>Klassencode</h2>
     <p>Mit einem Klassencode sendet die Lern-App anonym, welche Aufgaben richtig oder falsch gelöst wurden. Ohne Code wird nichts gesendet.</p>
@@ -62,7 +62,7 @@ function ansicht(kid) {
       <div class="reihe"><label class="klein-t" for="au-von">ab</label><input id="au-von" type="date" data-b="klassen|${esc(kid)}|auswVon" value="${esc(vonDatum(k))}"><button data-a="au-laden" ${ui.busy["au-" + kid] ? "disabled" : ""}>${ui.busy["au-" + kid] ? "Lädt …" : daten ? "Aktualisieren" : "Laden"}</button></div></div>
       ${daten ? ergebnisse(kid, daten, titelVon) : `<p class="mut">Noch nicht geladen.</p>`}</div>`;
   }
-  return teil + arbeitsblaetter(kid);
+  return teil + (window.__WH ? window.__WH.karte(kid) : "") + arbeitsblaetter(kid);
 }
 function arbeitsblaetter(kid) {
   const bs = liste("blaetter", b => b.klasseId === kid && b.supabaseId).map(b => ({ ...b, l: S.lektionen[b.lektionId] })).sort((a, b) => String(b.l?.datum || "").localeCompare(String(a.l?.datum || "")));

@@ -282,6 +282,28 @@ const KAPITEL = [
 <li>Gespeichert wird im Supabase-Projekt «NuT Gaming» (Rechenzentrum in Irland). Lernende können dort nur Ergebnisse einfügen, nichts lesen. Lesen kann nur, wer Zugang zu deinem Supabase-Konto hat.</li>
 <li>Im Gratis-Plan pausiert Supabase ein Projekt nach rund einer Woche ohne Nutzung. Dann gehen keine Ergebnisse ein, bis du es im Supabase-Dashboard wieder startest.</li>
 </ul>`],
+  ["wiederholung", "Wiederholung", `
+<p>Aufgaben, die der Klasse schwerfielen, kommen nach einigen Wochen in der Lern-App als Kapitel «Nochmals üben» wieder.</p>
+<ol>
+<li>Klasse → Tab «Lern-App-Auswertung» → «Wiederholung» → ${K("Fällige Aufgaben suchen")}. Die App nimmt Aufgaben aus der Lern-App und von digitalen Arbeitsblättern mit weniger als 60 % richtig und mindestens 5 Antworten, die länger als die Wartezeit zurückliegen (2 bis 6 Wochen, einstellbar).</li>
+<li>Auswahl anpassen. ${K("Mit Claude neue Aufgaben erstellen")} macht zu jeder Aufgabe eine neue mit gleichem Lernziel und dazu kurze Lernkarten. ${K("Gleiche Aufgaben nehmen")} übernimmt sie unverändert.</li>
+<li>Entwurf prüfen, Unpassendes mit ✕ entfernen, dann ${K("Für die Lern-App freigeben")}.</li>
+</ol>
+<ul>
+<li>Ohne deine Freigabe sieht die Klasse nichts. Pro Klasse läuft eine Runde; die nächste ersetzt sie.</li>
+<li>Bleibt eine Aufgabe auch in der Wiederholung unter 60 %, kommt sie nach der Wartezeit nochmals. Ist sie besser, verschwindet sie aus der Liste.</li>
+<li>Lückentexte und Zahlen kann nur Claude umformen. Offene Antworten kommen nicht vor.</li>
+<li>Die Ergebnisse sind anonym: Alle bekommen dieselben Aufgaben, nicht jede Person ihre eigenen Fehler.</li>
+</ul>`],
+  ["woche", "Wochenüberblick", `
+<p>Menü «Woche»: alle Lektionen einer Woche mit dem, was noch fehlt. Ab Freitag 14 Uhr zeigt er die nächste Woche, mit ← und → wechselst du.</p>
+<ul>
+<li><strong>Ablauf fehlt, Material fehlt:</strong> Die Knöpfe daneben führen direkt an die richtige Stelle. Braucht eine Lektion keine Unterlagen (z. B. Sport), tippe auf ${K("Braucht keines")}.</li>
+<li><strong>Drucken:</strong> Arbeitsblätter, Dossiers, Merkblätter und Postenkarten mit PDF-Knopf. Abhaken, wenn gedruckt, oder ${K("Nicht drucken")}, wenn die Klasse am Gerät arbeitet.</li>
+<li><strong>Bereitlegen:</strong> kommt aus der Spalte «Material» im Ablauf.</li>
+<li><strong>Ausserdem:</strong> offene Nachbesprechungen und fällige Wiederholungen. Die Zahl der fälligen Aufgaben stammt von der letzten Suche.</li>
+<li>${K("Als Text kopieren")} gibt eine Liste zum Abhaken. Die App schickt keine Erinnerung.</li>
+</ul>`],
   ["erfahrungen", "Erfahrungen", `
 <ul>
 <li>Was in deinem Unterricht funktioniert hat und was nicht, nach Bereichen (Sozialformen, Methoden, Material, Zeitplanung, Klassen).</li>

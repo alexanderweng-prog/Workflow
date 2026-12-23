@@ -15,6 +15,8 @@ Einstieg: Skill `workflow` (Übersicht), Phasen in `workflow-jahresplanung`, `wo
 - Medien: `planungs-app/medien.js` (Hochladen, Word-/PowerPoint-Import, Bild/Link/Video in Dokumenten, Speicher `assets`). In der Datenbank steht nur die Kennung, nie das Bild. Ein neuer Abschnitt-Typ muss in Vorschau, Word, PowerPoint, PDF, HTML und `fuerNetz` gerendert werden; `retten` schützt Medien, wenn Claude ein Dokument überarbeitet.
 - Beamer: `planungs-app/beamer.js`, Stand in der Sammlung `beamer` (ID der Lektion, Vorlagen `vorlage-…`). Zeigt auch Gesperrtes, aber nie Präparation und Methodenerklärung. Gruppen nur mit Nummern.
 - Sicherung: `planungs-app/sicherung.js` (ZIP mit `daten.json`, `inhalt.json`, `dateien/`, `Unterlagen/`). Einlesen löscht nie etwas und ändert Supabase nicht, gleicht nur den Freigabestand ab. Neue Kennungen der Dateien stehen in `einstellungen/dateiwege`. ZIP nie ins Repo legen.
+- Wiederholung: `planungs-app/wiederholung.js`, ein Dokument `lerninhalte/wh-<Klasse>` pro Klasse, Kapitel-id `nochmals` in der Lern-App (`inhalte.js` zieht die Fragen aus ihrem Kapitel dorthin um). Nie ohne Freigabe von Alex.
+- Wochenüberblick: `planungs-app/woche.js` (`material.druck`, `lektionen.ohneMaterial`).
 - Sicherung: jede Nacht per GitHub Action in ein privates Repo (Repo `Sicherung-Workflow-App`, Vorlage `vorlagen/lernapp-sicherung/`). Nie Lösungen, Abgaben oder Antworten in ein öffentliches Repo.
   Verbunden ist nur das Lern-App-Gerüst (`config/apps.json` → `lernapp`); es hat keinen Editor, keinen KI-Import und kein «Material laden».
 - Die MuI-App (Klasse-Wartmann) und die Sporttheorie-App sind nicht verbunden: nie ändern.

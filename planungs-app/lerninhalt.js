@@ -262,5 +262,5 @@ aktionen["si-schluessel"] = () => {
   }, "Erstellen");
 };
 
-window.__LI = { stand, geaendert, freigeben, zurueck: zurueckziehen, vorher, nachher, bereichSetzen, alleBereiche, sicherungKarte };
+window.__LI = { status, richtigText, stand, geaendert, freigeben, zurueck: zurueckziehen, vorher, nachher, bereichSetzen, alleBereiche, sicherungKarte };
 }

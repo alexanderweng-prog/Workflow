@@ -90,6 +90,7 @@ pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.woche{grid-template-columns:1fr}}
 body.nur-beamer{overflow:hidden}body.nur-beamer>header,body.nur-beamer>main,body.nur-beamer>#sp-knopf,body.nur-beamer>#sp{display:none!important}
 #be-leer{position:fixed;inset:0;display:grid;place-items:center}
+.wo-l{margin-bottom:10px}.wo-d{padding:4px 0}.wo-kurz{margin:0 0 10px;padding:0;list-style:none}.chip.wo-fehlt{background:var(--acc);color:var(--acc-ink);font-weight:600}
 .si-wahl{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:inherit;margin:10px 0}.si-wahl input{width:22px;height:22px;flex:none;margin:0}
 .med{margin:12px 0}.med img,.med video{display:block;max-width:100%;height:auto;border-radius:4px}.folie .med{margin:4px 0;height:55%}.folie .med img,.folie .med video{width:auto!important;max-height:100%}
 .med-klein{max-width:200px;max-height:130px;border-radius:4px;display:block}.med-gross{width:100%;max-height:70vh}
@@ -140,6 +141,7 @@ label.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
   <a class="marke" href="#start"><i></i>Unterrichtsplanung</a>
   <nav id="nav">
     <a href="#start" data-r="start">Übersicht</a>
+    <a href="#woche" data-r="woche">Woche</a>
     <a href="#erfahrungen" data-r="erfahrungen">Erfahrungen</a>
     <a href="#einstellungen" data-r="einstellungen">Einstellungen</a>
     <a href="#hilfe" data-r="hilfe">❓ Hilfe</a>
@@ -159,6 +161,8 @@ label.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 <script src="auswertung.js"></script>
 <script src="blatt.js"></script>
 <script src="lerninhalt.js"></script>
+<script src="wiederholung.js"></script>
+<script src="woche.js"></script>
 <script src="lib/qrcode.js"></script>
 <script src="unterricht.js"></script>
 <script src="beamer.js"></script>
