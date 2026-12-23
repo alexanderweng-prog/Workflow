@@ -348,12 +348,12 @@ async function dateiNetz(m) {
 const benutzt = (ohne) => { const r = new Set(); for (const [id, m] of Object.entries(S.material)) if (id !== ohne) for (const k of kennungen(m)) r.add(k); for (const k of ui.entwurf ? kennungen({ inhalt: ui.entwurf }) : []) r.add(k); return r; };
 async function nachLoeschen(m) { if (!P.assets) return; const b = benutzt(); for (const k of new Set(kennungen(m))) if (!b.has(k)) try { await P.assets.delete(k); } catch (e) { console.warn(e); } }
 const MB = (n) => `${(n / 1048576).toLocaleString("de-CH", { maximumFractionDigits: 1 })} MB`;
-const speicherKarte = () => `<h3 style="margin-top:14px">Dateien</h3><p class="klein-t" id="sp-stand">Hochgeladene Dateien, Bilder und Videos sind nicht in der JSON-Datei enthalten.</p><button class="klein" data-a="sp-pruefen">Speicher anzeigen</button>`;
+const speicherKarte = () => `<h3 style="margin-top:14px">Dateien</h3><p class="klein-t" id="sp-stand">Wie viel Platz deine hochgeladenen Dateien, Bilder und Videos brauchen.</p><button class="klein" data-a="sp-pruefen">Speicher anzeigen</button>`;
 aktionen["sp-pruefen"] = async () => {
   if (!P.bereit) return toast("Die Daten sind noch nicht vollständig geladen. Bitte kurz warten.");
   const { assets, usage } = await speicherDa().list(), b = benutzt(), alt = assets.filter(a => !b.has(a.id) && Date.now() - Date.parse(a.createdAt) > 36e5), g = alt.reduce((s, a) => s + a.sizeBytes, 0);
   dialog(`<h2>Speicher</h2><p>${MB(usage.bytes)} von ${MB(usage.maxBytes)} belegt, ${usage.files} Dateien.</p>${alt.length ? `<p>${alt.length} Dateien (${MB(g)}) werden in keiner Unterlage mehr verwendet. Beim Löschen sind sie endgültig weg.</p>` : "<p>Es gibt keine ungenutzten Dateien.</p>"}`, alt.length ? async () => { let n = 0; for (const a of alt) { await P.assets.delete(a.id); n++; } toast(`${n} Dateien gelöscht.`); } : null, "Ungenutzte löschen");
 };
 
-window.__MED = { url, ID_RE, urlOk, bilderVon, mitBildern, bildDaten, fuerGeraet, retten, editorFelder, pruefen, ansehen, karteHoch, karteDatei, dateiNetz, original, originalName, nachLoeschen, speicherKarte, hochladen, wordEinlesen, pptxEinlesen };
+window.__MED = { kennungen, holen, originalHolen, ablegen, alsDaten, url, ID_RE, urlOk, bilderVon, mitBildern, bildDaten, fuerGeraet, retten, editorFelder, pruefen, ansehen, karteHoch, karteDatei, dateiNetz, original, originalName, nachLoeschen, speicherKarte, hochladen, wordEinlesen, pptxEinlesen };
 }

@@ -206,6 +206,7 @@ const KAPITEL = [
 <ul>
 <li><strong>Phase:</strong> übernimmt Zeit und Sozialform aus deiner Planung und stellt die Lautstärke dazu ein.</li>
 <li><strong>Zeigen:</strong> Unterlagen, eigene Dateien, Videos, Aufträge, QR-Code oder eigener Text. Folien blätterst du mit den Pfeiltasten, Blätter schiebst du mit ↑ und ↓. Links öffnen in einem neuen Tab.</li>
+<li><strong>Textfeld:</strong> Was du dort schreibst, steht unten auf dem Beamer in einem Band über die ganze Breite, zusätzlich zu Material und Werkzeugen. ${K("Schrift grösser")}, ${K("Schrift kleiner")}, ${K("Sichtbar")} (ein- und ausblenden) und ${K("Leeren")}. Langer Text wird automatisch kleiner. Sind Material und Werkzeuge aus, füllt der Text den ganzen Bildschirm. Der Text gehört zur Lektion und kommt nicht in Vorlagen.</li>
 <li><strong>Werkzeuge:</strong> Timer, Ampel, Sozialform, Lautstärke, Uhr, Materialliste, Abgaben, Zufallsgruppen, QR-Code, Notiz. Gruppen nur mit Nummern, nie mit Namen.</li>
 </ul>
 <h3>Speichern</h3>
@@ -309,7 +310,9 @@ const KAPITEL = [
 <li><strong>Schuljahr und Ferienplan:</strong> siehe <a href="#hilfe-schuljahr">Schuljahr und Ferienplan</a>.</li>
 <li><strong>OneDrive:</strong> Hauptordner für alle Klassen. Es gilt das Microsoft-Konto, das in claude.ai unter Einstellungen → Connectors mit «Microsoft 365» verbunden ist.</li>
 <li><strong>Methodenkatalog:</strong> siehe <a href="#hilfe-methoden">Methodenkatalog</a>.</li>
-<li><strong>Alles herunterladen:</strong> alle Daten als JSON-Datei, als Sicherung oder für das Repo «Workflow».</li>
+<li><strong>Sicherung:</strong> ${K("Vollständige Sicherung herunterladen")} erstellt eine ZIP-Datei mit allen Daten und hochgeladenen Dateien. Im Ordner «Unterlagen» liegt jedes Dokument als HTML und lässt sich ohne Claude öffnen. Mach das vor den Ferien und vor grossen Änderungen.</li>
+<li><strong>Wiederherstellen:</strong> ${K("Sicherung einlesen")} und das ZIP wählen (nicht entpacken). Du siehst zuerst, was fehlt und was anders ist. «Nur Fehlendes ergänzen» holt Gelöschtes zurück, «Auch Geändertes zurücksetzen» ersetzt Neueres. Gelöscht wird nichts.</li>
+<li>Nicht in der Sicherung: Abgaben der Klasse und Antworten aus der Lern-App. Sie liegen in Supabase. Löschst du ein freigegebenes Arbeitsblatt, sind seine Abgaben weg, auch nach dem Wiederherstellen.</li>
 <li>Die Daten liegen bei dieser App in claude.ai und sind privat, solange du die App nicht teilst.</li>
 </ul>`],
   ["probleme", "Häufige Probleme", `

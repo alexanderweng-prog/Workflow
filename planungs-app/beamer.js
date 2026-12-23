@@ -11,7 +11,7 @@ const pad = (n) => String(n).padStart(2, "0"), klemm = (n, a, b) => Math.max(a, 
 const WZ = { timer: "Timer", ampel: "Ampel", sozial: "Sozialform", laut: "Lautstärke", uhr: "Uhr und Ende", brauchst: "Das brauchst du", abgaben: "Abgaben", zufall: "Zufall", qrw: "QR-Code", notiz: "Notiz" };
 const SOZ = { einzel: "Einzelarbeit", partner: "Partnerarbeit", gruppe: "Gruppenarbeit", plenum: "Plenum" }, LAUT = { still: ["Stillarbeit", "Niemand spricht."], fluestern: ["Flüstern", "Nur dein Tisch hört dich."], reden: ["Redezeit", "Du darfst sprechen."] };
 const AMP = { gruen: ["Weiter so", "Arbeitet weiter."], gelb: ["Leiser", "Es ist zu laut."], rot: ["Stopp", "Alle schauen nach vorne."] };
-const START = { phase: -1, mat: "", folie: 0, y: 0, zoom: 1, spielt: false, wz: ["timer", "ampel", "sozial", "laut"], soz: "plenum", laut: "reden", ampel: "gruen", dauer: 600, rest: 600, ende: 0, ton: true, brauchst: "", notiz: "", text: "", anz: 20, gr: 3, zufall: null, abg: null };
+const START = { phase: -1, mat: "", folie: 0, y: 0, zoom: 1, spielt: false, wz: ["timer", "ampel", "sozial", "laut"], soz: "plenum", laut: "reden", ampel: "gruen", dauer: 600, rest: 600, ende: 0, ton: true, brauchst: "", notiz: "", text: "", feld: "", feldAn: true, feldGr: 2, anz: 20, gr: 3, zufall: null, abg: null };
 const NUR = Object.keys(START);
 let z = { ...START }, lid = "", ganz = false; // z gilt immer für die Lektion lid
 
@@ -43,7 +43,7 @@ function lese(id) {
     r = { ...START, ...(alt ? { wz: [...alt.wz], ton: alt.ton, anz: alt.anz, gr: alt.gr } : {}) };
     const p = S.lektionen[id]?.phasen?.[0]; if (p) r = { ...r, ...ausPhase(p, 0) };
   }
-  if (!Array.isArray(r.wz)) r.wz = []; r.wz = r.wz.filter(w => WZ[w]).slice(0, 4); if (!AMP[r.ampel]) r.ampel = "gruen"; if (!SOZ[r.soz]) r.soz = "plenum"; if (!LAUT[r.laut]) r.laut = "reden";
+  if (!Array.isArray(r.wz)) r.wz = []; r.wz = r.wz.filter(w => WZ[w]).slice(0, 4); if (!AMP[r.ampel]) r.ampel = "gruen"; if (!SOZ[r.soz]) r.soz = "plenum"; if (!LAUT[r.laut]) r.laut = "reden"; r.feld = String(r.feld || ""); r.feldGr = klemm(+r.feldGr || 2, 1, 4);
   if (r.ende && Date.now() - r.ende > 36e5) { r.ende = 0; r.rest = r.dauer; } // von einer früheren Stunde
   return r;
 }
@@ -83,6 +83,7 @@ function links() {
   const m = matVon(), r = []; for (const x of [...(m?.inhalt?.abschnitte || []), ...(m?.inhalt?.folien || [])]) if (M.urlOk(x.url)) r.push([x.url.trim(), x.text && x.typ ? x.text : x.titel || x.url]);
   const t = z.mat.startsWith("e:") && (S.unterricht[lid]?.teile || []).find(t => t.id === z.mat.slice(2)); if (t && M.urlOk(t.url)) r.push([t.url.trim(), t.titel || t.url]);
   if (z.mat === "text") for (const u of z.text.match(/https:\/\/[^\s"<>]+/g) || []) r.push([u, u.replace(/^https:\/\/(www\.)?/, "").slice(0, 40)]);
+  if (z.feldAn) for (const u of z.feld.match(/https:\/\/[^\s"<>]+/g) || []) r.push([u, u.replace(/^https:\/\/(www\.)?/, "").slice(0, 40)]);
   return r;
 }
 
@@ -91,12 +92,14 @@ const CSS = `:host{color-scheme:light;--ink:#1a1d21;--grau:#5b6470;--linie:#c7cc
 *{box-sizing:border-box;min-width:0}
 #be{position:fixed;inset:0;z-index:1;background:#fff;color:var(--ink);font:18px/1.4 "Source Sans 3",Carlito,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 h1,h2,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}button,input,select,textarea{font:inherit;color:inherit}
-#schirm{flex:1;min-height:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 31%;background:var(--t)}
+#schirm{flex:1;min-height:0;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 31%;background:var(--t)}
 header{grid-column:1/-1;display:flex;align-items:center;gap:2vw;padding:1.1vh 2vw;background:#fff;border-bottom:3px solid var(--a)}
 header h1{font:700 clamp(18px,2.1vw,38px)/1.1 var(--titel);color:var(--d);white-space:nowrap}
 #ablauf{flex:1;display:flex;gap:5px}#ablauf li{flex:1;text-align:center;padding:.5vh .5vw;font-size:clamp(13px,1.35vw,25px);background:var(--t);color:var(--d);border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ablauf li.war{background:var(--l)}#ablauf li.an{background:var(--d);color:#fff;font-weight:700}
 header img{width:clamp(70px,8vw,150px);margin-left:auto}
+#feld{grid-column:1/-1;background:#fff;border-top:3px solid var(--a);color:var(--d);padding:1.6vh 2vw;max-height:42vh;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere;font-weight:600;line-height:1.25}
+#schirm.nurfeld{grid-template:auto minmax(0,1fr)/1fr}.nurfeld #feld{max-height:none;border-top:0;display:flex;align-items:center;justify-content:center;text-align:center}
 #mat{background:#fff;position:relative;container-type:size;overflow:hidden}
 #mat>div{position:absolute;inset:0;padding:5cqh 5cqw;display:flex;flex-direction:column;font-size:max(15px,min(3.1cqw,5.2cqh))}
 #mat h2{font:700 1.75em/1.1 var(--titel);color:var(--d);margin-bottom:.5em}
@@ -121,7 +124,7 @@ header img{width:clamp(70px,8vw,150px);margin-left:auto}
 #steuer button[aria-pressed=true]{background:#fff;color:#1a1d21;border-color:#fff;font-weight:700}#steuer input[type=number]{width:74px}#steuer textarea{flex:1 1 240px;height:44px;padding-top:9px}
 #steuer label{display:flex;align-items:center;gap:6px}#sagt{color:#ffd9a0;min-height:1.3em}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #7cc4e8;outline-offset:2px}
-#zeigen{position:fixed;left:12px;bottom:12px;min-height:44px;padding:0 16px;border:0;border-radius:4px;background:#1a1d21;color:#fff;cursor:pointer;opacity:0;transition:opacity .2s}#be.maus #zeigen,#zeigen:focus-visible{opacity:1}
+#zeigen{position:fixed;right:12px;bottom:12px;min-height:44px;padding:0 16px;border:0;border-radius:4px;background:#1a1d21;color:#fff;cursor:pointer;opacity:0;transition:opacity .2s}#be.maus #zeigen,#zeigen:focus-visible{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:760px){#be{overflow:auto;display:block}#schirm,#schirm.ohnemat{display:block}header{flex-wrap:wrap;padding:10px 16px}#ablauf{order:3;flex:1 0 100%}#mat{height:62vw;min-height:300px}#rail,.ohnemat #rail{grid-template-columns:1fr;grid-auto-rows:190px;padding:3px 0 0}#steuer{max-height:none}#steuer .z>b{width:100%}}
 
@@ -133,8 +136,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #be.fern{position:static;overflow:visible;display:block}.fern #steuer{max-height:none;border-radius:8px}
 #steuer a{color:#fff}#steuer a.kn{min-height:44px;display:inline-flex;align-items:center;border:1.5px solid #6b7480;border-radius:4px;padding:4px 13px;text-decoration:none;max-width:280px;overflow:hidden}
 #steuer button{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#steuer .z>.z{flex:1 1 0}#steuer .z>span.breit{flex:0 1 auto}`;
-const FERTIG = `<div id="be"><div id="schirm"><header><h1 id="titel"></h1><ol id="ablauf"></ol><img id="logo" alt="Sekundarschule Halingen"></header><main id="mat" aria-live="polite"></main><section id="rail" aria-label="Werkzeuge"></section></div>
-<section id="steuer" aria-label="Steuerung der Lehrperson"><div class="z" id="z-phase"><b>Phase</b><span class="z" id="s-phase"></span></div><div class="z"><b>Zeigen</b><span class="z" id="s-mat"></span></div><div class="z" id="z-blatt"><b></b><span class="z" id="s-blatt"></span></div><div class="z"><b>Werkzeuge</b><span class="z" id="s-wz"></span></div><div class="z" id="s-mehr"></div>
+const FERTIG = `<div id="be"><div id="schirm"><header><h1 id="titel"></h1><ol id="ablauf"></ol><img id="logo" alt="Sekundarschule Halingen"></header><main id="mat" aria-live="polite"></main><section id="rail" aria-label="Werkzeuge"></section><div id="feld" aria-live="polite" hidden></div></div>
+<section id="steuer" aria-label="Steuerung der Lehrperson"><div class="z" id="z-phase"><b>Phase</b><span class="z" id="s-phase"></span></div><div class="z"><b>Zeigen</b><span class="z" id="s-mat"></span></div><div class="z"><b>Textfeld</b><span class="z"><textarea id="feld-ein" placeholder="Text für die Klasse, erscheint unten auf dem Beamer" aria-label="Textfeld auf dem Beamer" style="height:66px"></textarea><span class="z breit" id="s-feld"></span></span></div><div class="z" id="z-blatt"><b></b><span class="z" id="s-blatt"></span></div><div class="z"><b>Werkzeuge</b><span class="z" id="s-wz"></span></div><div class="z" id="s-mehr"></div>
 <div class="z"><b>Vorlagen</b><span class="z" id="s-vor"></span></div>
 <div class="z"><b>Ansicht</b><span class="z"><button id="voll">Vollbild</button><button id="weg">Steuerung ausblenden (H)</button><a class="kn" id="heim">Zurück zur Planung</a><span id="sagt" role="status">Wird automatisch gespeichert.</span></span></div></section><button id="zeigen">Steuerung zeigen (H)</button></div>`;
 const host = document.createElement("div"); host.id = "beamer-host";
@@ -156,6 +159,15 @@ const WHTML = {
 const zeilen = (t) => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
 const SPALTE = new Set(["uhr", "abgaben", "zufall", "notiz"]);
 function werkzeug(w) { const e = $("w-" + w); if (!e) return; e.firstChild.innerHTML = WHTML[w](); if (w === "timer") e.classList.toggle("um", !rest()); }
+
+// Textfeld: Band unter Material und Werkzeugen. Zu langer Text wird kleiner, bis er Platz hat.
+const feldDa = () => z.feldAn && !!z.feld.trim();
+function feld() {
+  if (!ganz) return; const e = $("feld"), da = feldDa(); e.hidden = !da; $("schirm").className = (z.mat ? "" : "ohnemat ") + (z.wz.length ? "" : "ohnewz ") + (da && !z.mat && !z.wz.length ? "nurfeld" : ""); if (!da) return;
+  e.textContent = z.feld.trim(); let g = Math.max(17, Math.min(innerWidth, innerHeight * 1.8) * [0, .018, .027, .038, .055][z.feldGr] * ($("schirm").classList.contains("nurfeld") ? 1.6 : 1)); e.style.fontSize = g + "px";
+  for (let i = 0; i < 30 && g > 14 && e.scrollHeight > e.clientHeight + 1; i++) e.style.fontSize = (g *= .93) + "px";
+}
+addEventListener("resize", () => { if (ganz && host.isConnected && lid) feld(); });
 
 // ---------- Material auf dem Schirm ----------
 const LENKER = `<style>nav{display:none!important}html{scrollbar-width:none}html,body{background:#dfe3e7!important}</style><script>(function(){var s=document.querySelectorAll("section"),folien=FOLIEN;function an(d){if(folien){s.forEach(function(x,k){x.classList.toggle("an",k===d.folie)});return}
@@ -220,7 +232,7 @@ function alles() {
   $("titel").textContent = l.titel || themaVon(l)?.titel || "Lektion"; const lg = $("logo"); if (window.__LOGO && ganz) { if (!lg.src) lg.src = "data:image/png;base64," + window.__LOGO.grau; } else lg.hidden = true;
   if (ganz) {
     $("ablauf").innerHTML = ph.map((p, i) => `<li class="${i === z.phase ? "an" : i < z.phase ? "war" : ""}"${i === z.phase ? ' aria-current="step"' : ""}>${esc(p.phase || "Phase")}</li>`).join("");
-    $("schirm").className = (z.mat ? "" : "ohnemat ") + (z.wz.length ? "" : "ohnewz"); material();
+    feld(); material();
     $("rail").className = "n" + z.wz.length; $("rail").innerHTML = z.wz.map(w => `<article class="wz ${w}" id="w-${w}"><div class="${SPALTE.has(w) ? "spalte" : w === "brauchst" ? "liste" : ""}"></div></article>`).join(""); z.wz.forEach(werkzeug);
   }
   $("z-phase").hidden = !ph.length; $("s-phase").innerHTML = ph.map((p, i) => kn("phase", i, `${p.phase || "Phase"} ${p.minuten || ""}′`, i === z.phase)).join("");
@@ -229,6 +241,7 @@ function alles() {
   $("z-blatt").hidden = !(b || y || g || s === "video" || ls.length); $("s-blatt").innerHTML = b + y + g + (s === "video" ? kn("tu", "film", z.spielt ? "Pause" : "Abspielen") : "") + ls.map(([u, n]) => `<a class="kn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">↗ ${esc(n)}</a>`).join("");
   $("s-wz").innerHTML = Object.entries(WZ).map(([v, n]) => kn("wz", v, n, z.wz.includes(v))).join("");
   $("s-vor").innerHTML = vorlagen().map(([i, v]) => kn("vor", i, v.name || "Vorlage")).join("") + kn("tu", "vorlage", "Als Vorlage speichern") + (vorlagen().length ? kn("tu", "vorlagen", "Vorlagen löschen") : "");
+  const fe = $("feld-ein"); if (wurzel.activeElement !== fe) fe.value = z.feld; $("s-feld").innerHTML = kn("tu", "feldan", z.feldAn ? "Sichtbar" : "Verborgen", z.feldAn) + kn("tu", "feldklein", "Schrift kleiner") + kn("tu", "feldgross", "Schrift grösser") + kn("tu", "feldleer", "Leeren");
   if (!tippt()) mehr();
   if (spur && !tippt()) wurzel.querySelector(`#steuer [${spur}="${CSS_ESC(wert)}"]`)?.focus();
 }
@@ -239,6 +252,7 @@ const stelle = (s, an = laeuft()) => { s = klemm(s, 0, 5940); z.rest = s; z.ende
 const misch = (n) => { const a = [...Array(n).keys()].map(i => i + 1); for (let i = n - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const TU = {
   start() { if (laeuft()) stelle(rest(), false); else stelle(rest() || z.dauer, true); }, plus() { const r = rest() + 60; z.dauer = Math.max(z.dauer, r); stelle(r); }, minus() { stelle(rest() - 60); }, ton() { z.ton = !z.ton; },
+  feldan() { z.feldAn = !z.feldAn; }, feldklein() { z.feldGr = klemm(z.feldGr - 1, 1, 4); }, feldgross() { z.feldGr = klemm(z.feldGr + 1, 1, 4); }, feldleer() { z.feld = ""; $("feld-ein").value = ""; },
   vor() { z.folie = Math.min(seitenZahl() - 1, z.folie + 1); z.y = 0; }, zurueck() { z.folie = Math.max(0, z.folie - 1); z.y = 0; }, hoch() { z.y = Math.max(0, z.y - 1); }, runter() { z.y = Math.min(500, z.y + 1); },
   gross() { z.zoom = Math.min(sorte() === "blatt" ? 2 : 1.5, +(z.zoom + .25).toFixed(2)); }, klein() { z.zoom = Math.max(sorte() === "blatt" ? .5 : 1, +(z.zoom - .25).toFixed(2)); if (z.zoom <= 1 && sorte() !== "blatt") z.y = 0; },
   film() { z.spielt = !z.spielt; }, nummer() { z.zufall = { nr: 1 + Math.floor(Math.random() * z.anz) }; },
@@ -257,7 +271,7 @@ $("steuer").addEventListener("click", (ev) => {
   else return;
   alles(); merke();
 });
-$("steuer").addEventListener("input", (ev) => { const i = ev.target.id; if (["brauchst", "notiz", "text"].includes(i)) { z[i] = ev.target.value; if (i === "text") { if (ganz) material(); } else werkzeug(i); merke(true); } else if (i === "anz" || i === "gr") { const n = Math.round(+ev.target.value); if (n >= 2 && n <= (i === "anz" ? 40 : 10)) { z[i] = n; merke(true); } } });
+$("steuer").addEventListener("input", (ev) => { const i = ev.target.id; if (i === "feld-ein") { z.feld = ev.target.value.slice(0, 2000); feld(); merke(true); } else if (["brauchst", "notiz", "text"].includes(i)) { z[i] = ev.target.value; if (i === "text") { if (ganz) material(); } else werkzeug(i); merke(true); } else if (i === "anz" || i === "gr") { const n = Math.round(+ev.target.value); if (n >= 2 && n <= (i === "anz" ? 40 : 10)) { z[i] = n; merke(true); } } });
 const leiste = (an) => { $("steuer").hidden = !an; $("zeigen").hidden = an; };
 $("weg").onclick = () => { try { ac ||= new AudioContext(); } catch { /* ohne Ton */ } leiste(false); }; $("zeigen").onclick = () => leiste(true);
 $("voll").onclick = async () => { try { ac ||= new AudioContext(); } catch { /* ohne Ton */ } try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { status("Vollbild ist hier nicht möglich. Nimm das Vollbild des Browsers."); } };

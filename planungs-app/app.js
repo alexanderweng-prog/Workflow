@@ -650,8 +650,7 @@ function ansichtEinstellungen() {
     <p class="mut klein-t">${methodenKatalog().length} Methoden · <a href="https://www.methodenkartei.uni-oldenburg.de/methoden/">Methodenkartei Oldenburg</a></p>
   </section>
   <section class="karte"><h2>Sicherung</h2>
-    <p class="klein-t">Alle Daten dieser App als JSON-Datei. Nicht ins öffentliche Repo «Workflow» legen: Die Datei enthält auch Lösungen der Arbeitsblätter.</p>
-    <button data-a="export">Alles herunterladen</button>
+    ${window.__SI ? window.__SI.karte() : ""}
     ${window.__MED ? window.__MED.speicherKarte() : ""}
     ${window.__LI ? window.__LI.sicherungKarte() : ""}
     <p class="mut klein-t" style="margin-top:14px">Daten: ${KOLL.map(k => `${Object.keys(S[k]).length} ${k}`).join(" · ")}</p>
@@ -921,7 +920,7 @@ function dialog(html, ok, okText = "Speichern") {
 }
 
 // Weitere Aktionen (KI, Dateien, OneDrive) folgen in Teil 2.
-window.__P = { S, ui, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
+window.__P = { S, KOLL, ui, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
 
 // ---------- Start ----------
 async function start() {
