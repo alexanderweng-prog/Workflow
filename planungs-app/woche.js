@@ -19,8 +19,8 @@ function lage(l) {
   return { ms, ablauf, digital, legen, druck, ohne: !!l.ohneMaterial, fehlt: !ms.length && !digital && !l.ohneMaterial, vorbei: l.status === "gehalten" || l.status === "besprochen" };
 }
 function daten(m) {
-  const bis = plus(m, 6), ls = liste("lektionen", l => l.datum >= m && l.datum <= bis && l.status !== "ausfall").sort((a, b) => a.datum.localeCompare(b.datum) || (a.nr || 0) - (b.nr || 0) || klassenName(S.klassen[a.klasseId]).localeCompare(klassenName(S.klassen[b.klasseId]))).map(l => ({ l, ...lage(l) }));
-  const offen = ls.filter(x => !x.vorbei); return { bis, ls, plan: offen.filter(x => !x.ablauf), mat: offen.filter(x => x.fehlt), druck: offen.flatMap(x => x.druck.filter(y => y.druck !== "ja").map(y => ({ m: y, l: x.l }))), pr: liste("pruefungen", p => p.datum >= m && p.datum <= bis && p.status !== "geschrieben").sort((a, b) => a.datum.localeCompare(b.datum)) };
+  const bis = plus(m, 6), ls = liste("lektionen", l => l.datum >= m && l.datum <= bis && l.status !== "ausfall" && P.lektionAktiv(l)).sort((a, b) => a.datum.localeCompare(b.datum) || (a.nr || 0) - (b.nr || 0) || klassenName(S.klassen[a.klasseId]).localeCompare(klassenName(S.klassen[b.klasseId]))).map(l => ({ l, ...lage(l) }));
+  const offen = ls.filter(x => !x.vorbei); return { bis, ls, plan: offen.filter(x => !x.ablauf), mat: offen.filter(x => x.fehlt), druck: offen.flatMap(x => x.druck.filter(y => y.druck !== "ja").map(y => ({ m: y, l: x.l }))), pr: liste("pruefungen", p => p.datum >= m && p.datum <= bis && p.status !== "geschrieben" && P.lektionAktiv(p)).sort((a, b) => a.datum.localeCompare(b.datum)) };
 }
 const name = (l) => `${klassenName(S.klassen[l.klasseId])}: ${l.titel || P.themaVon(l)?.titel || "Lektion"}`;
 const zurLektion = (l, tab, text) => `<button class="klein" data-a="wo-zu" data-id="${esc(l.id)}" data-v="${tab}">${text}</button>`;
@@ -35,9 +35,9 @@ function lektion({ l, ms, ablauf, digital, legen, druck, ohne, fehlt, vorbei }) 
     ${ms.some(m => PAPIER.has(m.art) && m.druck === "nein") ? `<p class="mut klein-t" style="margin:6px 0 0">Nicht drucken: ${ms.filter(m => PAPIER.has(m.art) && m.druck === "nein").map(m => `${esc(m.titel)} <button class="klein ghost" data-a="wo-nicht" data-id="${esc(m.id)}">Doch drucken</button>`).join(" ")}</p>` : ""}</article>`;
 }
 function ansicht() {
-  const m = mo(), d = daten(m), tage = [...new Set(d.ls.map(x => x.l.datum))], naechste = d.ls.length ? null : liste("lektionen", l => l.datum > d.bis && l.status !== "ausfall").sort((a, b) => a.datum.localeCompare(b.datum))[0];
-  const nach = liste("lektionen", l => l.datum < heute() && (l.status || "geplant") !== "besprochen" && l.status !== "ausfall").length;
-  const wh = window.__WH ? liste("klassen", k => k.lernCode && P.lernapp(k)).map(k => ({ k, s: window.__WH.faellig(k.id) })).filter(x => !x.s || x.s.n || x.s.datum < plus(heute(), -7)) : [];
+  const m = mo(), d = daten(m), tage = [...new Set(d.ls.map(x => x.l.datum))], naechste = d.ls.length ? null : liste("lektionen", l => l.datum > d.bis && l.status !== "ausfall" && P.lektionAktiv(l)).sort((a, b) => a.datum.localeCompare(b.datum))[0];
+  const nach = liste("lektionen", l => l.datum < heute() && (l.status || "geplant") !== "besprochen" && l.status !== "ausfall" && P.lektionAktiv(l)).length;
+  const wh = window.__WH ? P.klassenAktiv().filter(k => k.lernCode && P.lernapp(k)).map(k => ({ k, s: window.__WH.faellig(k.id) })).filter(x => !x.s || x.s.n || x.s.datum < plus(heute(), -7)) : [];
   const punkt = (n, t, gut) => `<li>${n ? `<strong>${t}</strong>` : `✓ ${gut}`}</li>`;
   return `<div class="reihe zwischen"><h1>Woche ${P.kw(m)}</h1><div class="reihe">${window.__HILFE_LINK ? window.__HILFE_LINK("woche") : ""}<button data-a="wo-w" data-v="-7" aria-label="Woche zurück">←</button><button data-a="wo-w" data-v="0">Aktuell</button><button data-a="wo-w" data-v="7" aria-label="Woche vor">→</button></div></div>
   <p class="mut">${esc(fmt(m, false))} bis ${esc(fmt(plus(m, 4), false))}${d.bis.slice(0, 4)}</p>

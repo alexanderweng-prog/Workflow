@@ -114,13 +114,17 @@ aktionen["au-link"] = () => { const k = S.klassen[kidAkt()]; if (k.lernCode) kop
 aktionen["au-code-aus"] = () => {
   const kid = kidAkt(), k = S.klassen[kid];
   dialog(`<h2>Klassencode deaktivieren?</h2><p>Die Lern-App kann danach für diese Klasse nichts mehr senden. Die bisherigen Ergebnisse bleiben in Supabase. Danach kannst du einen neuen Code erstellen.</p>`, async () => {
+    await codeAus(kid);
+    toast("Code deaktiviert.");
+  }, "Deaktivieren");
+};
+async function codeAus(kid) {
+  const k = S.klassen[kid]; if (!k.lernCode) return;
     await sql(`update public.lernapp_klassen set aktiv = false where code = ${lit(k.lernCode, CODE_RE)} returning code`);
     const { lernCode, ...rest } = k; await speichern("klassen", kid, { ...rest, lernCodeAlt: [...(k.lernCodeAlt || []), lernCode] });
     if (ui.ausw) delete ui.ausw[kid];
     if (ui.auswKI) delete ui.auswKI[kid];
-    toast("Code deaktiviert.");
-  }, "Deaktivieren");
-};
+}
 
 async function laden(kid) {
   const k = S.klassen[kid]; const von = vonDatum(k);
@@ -170,5 +174,5 @@ aktionen["au-erf"] = async () => {
   toast("Als Erfahrung gespeichert. Claude berücksichtigt sie beim Planen.");
 };
 
-window.__AUSW = { codeErstellen, ansicht, laden, sql };
+window.__AUSW = { codeAus, codeErstellen, ansicht, laden, sql };
 }

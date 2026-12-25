@@ -236,7 +236,7 @@ Material: ${liste("material", m => m.lektionId === l.id).map(m => `${MATERIALART
 function kontext() {
   const { r, id } = P.route();
   const teile = [`Heute: ${heute()} (${fmtLang(heute())}).`, `Die Lehrperson ist gerade bei: ${ortText()}.`];
-  const ks = liste("klassen");
+  const ks = P.klassenAktiv();
   teile.push(`Klassen (id | Name | Schuljahr | Start–Ende | Unterrichtstage):\n${ks.map(k => `${k.id} | ${klassenName(k)} | ${k.schuljahr || ""} | ${k.start || "?"}–${k.ende || "?"} | ${(k.tage || []).map(t => ["", "Mo", "Di", "Mi", "Do", "Fr"][t.tag] + " " + t.dauer + "′").join(", ")}${k.notiz ? " | Notiz: " + kurz(k.notiz, 120) : ""}`).join("\n") || "(noch keine)"}`);
   let kid = r === "k" ? id : r === "l" ? S.lektionen[id]?.klasseId : "";
   if (kid && S.klassen[kid]) {
@@ -248,7 +248,7 @@ function kontext() {
   }
   // Lektionen aller Klassen rund um heute, damit «die Lektion vom Montag in der 7a» auffindbar ist
   const von = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10), bis = new Date(Date.now() + 28 * 864e5).toISOString().slice(0, 10);
-  const nah = liste("lektionen", l => l.klasseId !== kid && l.datum >= von && l.datum <= bis).sort((a, b) => a.datum.localeCompare(b.datum));
+  const nah = liste("lektionen", l => l.klasseId !== kid && l.datum >= von && l.datum <= bis && P.lektionAktiv(l)).sort((a, b) => a.datum.localeCompare(b.datum));
   if (nah.length) teile.push(`Lektionen anderer Klassen (3 Wochen zurück bis 4 Wochen voraus):\n${nah.map(lektionZeile).join("\n")}`);
   if (r === "l" && S.lektionen[id]) teile.push("Aktuelle Lektion im Detail:\n" + lektionDetail({ id, ...S.lektionen[id] }));
   // Weitere Lektionen, die im Gespräch schon vorkamen, im Detail

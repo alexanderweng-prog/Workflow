@@ -91,13 +91,14 @@ pre,.scroll{overflow-x:auto}
 body.nur-beamer{overflow:hidden}body.nur-beamer>header,body.nur-beamer>main,body.nur-beamer>#sp-knopf,body.nur-beamer>#sp{display:none!important}
 #be-leer{position:fixed;inset:0;display:grid;place-items:center}
 .wo-l{margin-bottom:10px}.wo-d{padding:4px 0}.wo-kurz{margin:0 0 10px;padding:0;list-style:none}.chip.wo-fehlt{background:var(--acc);color:var(--acc-ink);font-weight:600}
+.ar-l{border-top:1px solid var(--line);padding:10px 0;margin-top:10px}.ar-mehr{padding:8px 0 2px}.ar-mehr ol,.ar-mehr ul{margin:4px 0 10px;padding-inline-start:1.3em}
 .si-wahl{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:inherit;margin:10px 0}.si-wahl input{width:22px;height:22px;flex:none;margin:0}
 .med{margin:12px 0}.med img,.med video{display:block;max-width:100%;height:auto;border-radius:4px}.folie .med{margin:4px 0;height:55%}.folie .med img,.folie .med video{width:auto!important;max-height:100%}
 .med-klein{max-width:200px;max-height:130px;border-radius:4px;display:block}.med-gross{width:100%;max-height:70vh}
 .med-seiten{display:grid;gap:10px;margin-top:14px;max-height:75vh;overflow:auto;background:var(--plane2);padding:10px;border-radius:8px}.med-seiten img{display:block;width:100%;max-width:820px;height:auto;margin:auto;background:#fff}
 .ed-dazu{gap:2px;margin-top:8px;border-top:1px dashed var(--line);padding-top:4px}.ed-leiste{position:sticky;bottom:0;background:var(--bg);padding:10px 0;z-index:3}
 label.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
-.jv-abschnitt{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0;background:var(--bg)}
+.jv-kopf{border:0;padding:0;font:inherit;font-size:18px;min-height:40px;text-align:start}.jv-abschnitt{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0;background:var(--bg)}
 .jv-balken{display:flex;gap:2px;height:22px;margin:8px 0;border-radius:4px;overflow:hidden}
 .jv-balken span{display:flex;align-items:center;justify-content:center;font-size:12px;min-width:3px;border-radius:2px}
 .jv-liste{list-style:none;margin:0;padding:0}
@@ -147,6 +148,7 @@ label.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
   <nav id="nav">
     <a href="#start" data-r="start">Übersicht</a>
     <a href="#woche" data-r="woche">Woche</a>
+    <a href="#archiv" data-r="archiv">Archiv</a>
     <a href="#erfahrungen" data-r="erfahrungen">Erfahrungen</a>
     <a href="#einstellungen" data-r="einstellungen">Einstellungen</a>
     <a href="#hilfe" data-r="hilfe">❓ Hilfe</a>
@@ -173,6 +175,8 @@ label.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 <script src="live.js"></script>
 <script src="beamer.js"></script>
 <script src="sicherung.js"></script>
+<script src="archiv.js"></script>
+<script src="lehrplan.js"></script>
 <script src="sprache.js"></script>
 <script src="hilfe.js"></script>
 </body>

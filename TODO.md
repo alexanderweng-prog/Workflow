@@ -6,29 +6,20 @@
 Tab «3 Unterricht»: pro Aufgabe richtig, teilweise, falsch, offen, alle 5 Sekunden neu; Meldung ab 60 % falsch (einstellbar, ab 4 Antworten). Tabelle `lernapp_zwischen`, Funktion `lernapp_zwischenstand`.
 - [ ] Mit ein paar Geräten im Schul-WLAN ausprobieren.
 - [ ] Mit der Schulleitung klären: zufällige Kennung pro Gerät und Blatt, nach 20 Stunden gelöscht.
-- [ ] Knopf «Stopp»: Ampel auf dem Beamer rot, dazu die Aufgabe gross zeigen (Vorschlag).
+- [x] Knopf «Stopp» (25.12.2026): Ampel rot, Timer angehalten, Aufgabe gross ohne Lösung; «Weiter arbeiten» stellt den Stand davor her.
 
-### Lehrplanbezug in der Präparation für die PH (Wunsch Alex 23.12.2026, noch nicht gebaut)
-Alex lädt den Lehrplan als PDF hoch (Plakate). Die Präparation bekommt daraus einen offiziellen Lehrplanbezug und lässt sich so an der PH abgeben.
-- Heute: Pro Thema gibt es nur ein Textfeld «LP 21», das Claude aus eigenem Wissen vorschlägt. Es wird nicht mit dem echten Lehrplan verglichen.
-- [ ] Lehrplan pro Fach hochladen (Einstellungen). Claude liest Kompetenzbereiche, Kompetenzen, Stufen und Codes heraus, Alex prüft die Liste einmal.
-- [ ] Pro Thema und Lektion passende Kompetenzen vorschlagen, Alex wählt. Nur Einträge aus der geprüften Liste, Code und Wortlaut unverändert; nie erfundene Codes.
-- [ ] Abschnitt «Lehrplanbezug» in der Präparation (Word, PDF, HTML): Fachbereich, Kompetenz, Kompetenzstufe, Code, Bezug zu den Lernzielen, Quelle.
-- Braucht von Alex: die PDF (NuT, Sport, MuI) und die Vorlage oder Vorgaben der PH für Präparationen.
-- Zu prüfen: ob die Schrift auf den Plakaten beim Einlesen gut genug lesbar ist und ob alle Kompetenzstufen darauf stehen. Sonst die Fachbereichs-PDF des Lehrplans nehmen.
+### Lehrplanbezug in der Präparation für die PH (gebaut 25.12.2026)
+Einstellungen → Lehrplan: PDF pro Fach, Claude liest die Kompetenzen, die App vergleicht Code und Wortlaut mit dem PDF, Alex gibt die Liste frei. Auswahl pro Thema und Lektion, Abschnitt «Lehrplanbezug» in der Präparation.
+- [ ] Alex: Lehrplan-PDF (NuT, Sport, MuI) hochladen und Liste prüfen. Bisher nur mit einem selbst gemachten Test-PDF getestet.
+- [ ] Prüfen, ob die Plakate reichen (auswählbarer Text, alle Stufen). Sonst die PDF des Fachbereichs nehmen.
+- [ ] Alex: Vorlage oder Vorgaben der PH für Präparationen, damit Aufbau und Angaben stimmen.
 - PDF und Wortlaut bleiben in der privaten App, nicht im öffentlichen Repo.
 
-### Lektionen archivieren und nächstes Jahr wiederverwenden (Wunsch Alex 23.12.2026, noch nicht gebaut)
-Nach der Lektion alles ablegen, vor allem Präsentation und Dokumente, und im nächsten Schuljahr wieder herausholen, ohne neu zu generieren.
-- Heute: Lektionen und Material bleiben in der App gespeichert, solange die Klasse nicht gelöscht wird. Es gibt aber keine Suche über alte Lektionen und keinen Weg, sie in eine neue Klasse zu übernehmen. Wird die Klasse gelöscht, ist auch das Material weg.
-- [ ] Nach der Nachbesprechung «Ins Archiv»: Ablauf, Lernziele, Methoden, alle Unterlagen samt Bildern und Originaldateien, digitale Arbeitsblätter, Lern-App-Inhalte und die eigene Nachbesprechung.
-- [ ] Archiv mit Suche nach Fach, Thema und Stufe, unabhängig von der Klasse: Das Löschen einer Klasse lässt es unberührt.
-- [ ] «In diese Lektion übernehmen»: Alles kommt als Kopie in eine neue Lektion, das Archiv bleibt unverändert. Unterlagen einzeln wählbar. Zuerst zeigen, was laut Nachbesprechung zu ändern ist. Anderes Zeitgefäss (45′/90′) beachten.
-- [ ] Ganze Themen auf einmal übernehmen, verteilt auf die neuen Termine.
-- Nicht ins Archiv: Abgaben, Ergebnisse, Klassencode, Freigaben, QR-Code. In der neuen Klasse ist alles zuerst gesperrt.
-- Zu entscheiden: automatisch nach jeder Nachbesprechung (Vorschlag) oder nur auf Knopfdruck.
-- Zu prüfen: Speicherplatz bei vielen Videos und PDF.
-- [ ] Knopf «Klasse archivieren» (Wunsch Alex 23.12.2026): Die Klasse verschwindet aus der Übersicht, bleibt aber mit allem gespeichert und lässt sich zurückholen. Beim Archivieren fragen, ob der Zugang der Klasse zur Lern-App geschlossen wird. «Löschen» bleibt getrennt und warnt deutlich.
+### Archiv für Lektionen und Klassen (gebaut 25.12.2026)
+Menü «Archiv»: vergangene Lektionen stehen von selbst dort, Suche, Übernahme als Kopie (einzeln oder ganzes Thema), Klassen archivieren und zurückholen. Beim Löschen einer Klasse bleiben ihre vergangenen Lektionen im Archiv.
+- [ ] Mit einer echten gehaltenen Lektion ausprobieren.
+- Bekannt: Dateien, die nur in OneDrive liegen, werden nicht kopiert.
+- Bekannt: Der Speicher ist auf 100 MB Daten begrenzt; Bilder und Videos zählen beim Kopieren nicht doppelt.
 
 ### Wochenüberblick (gebaut 23.12.2026)
 Menü «Woche»: pro Lektion Ablauf, Material, Drucken, Bereitlegen; dazu Prüfungen, offene Nachbesprechungen, fällige Wiederholungen. Rechnet nur mit den Daten der App, schickt keine Erinnerung.
@@ -157,7 +148,7 @@ Lektion → «3 Unterricht»: ein QR-Code und Link pro Lektion (Entscheid Alex),
 - Versionswarnung des Lern-App-Gerüsts weg?
 
 ## Bekannte Schwächen
-- Zeitleiste der Jahresplanung wird bei vielen Blöcken lang.
+- [x] Zeitleiste der Jahresplanung war bei vielen Blöcken lang (25.12.2026): Abschnitte sind zuklappbar, bei langen Plänen ist nur der erste offen.
 
 ## Aufräumen (Entscheid offen)
 - Repos «Workflow» und «Lernapp-Geruest» sind öffentlich (GitHub Pages braucht beim Gratis-Konto ein öffentliches Repo).

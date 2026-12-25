@@ -110,7 +110,7 @@ const LERNAPP = "alexanderweng-prog/Lernapp-Geruest";
 const lernapp = (k) => (k && !k.lernappAus) ? LERNAPP : "";
 
 // ---------- Daten ----------
-const KOLL = ["klassen", "themen", "pruefungen", "lektionen", "material", "erfahrungen", "pakete", "einstellungen", "blaetter", "lerninhalte", "unterricht", "beamer"];
+const KOLL = ["klassen", "themen", "pruefungen", "lektionen", "material", "erfahrungen", "pakete", "einstellungen", "blaetter", "lerninhalte", "unterricht", "beamer", "lehrplan"];
 const S = Object.fromEntries(KOLL.map(k => [k, {}]));
 const geladen = new Set();
 let db = null, sample = null, mcp = null, downloads = null, diktat = null, tts = null, assets = null;
@@ -137,6 +137,9 @@ function spaeterSpeichern(koll, id) {
 async function loeschen(koll, id) { if (window.__UN && S[koll][id]) await window.__UN.vorLoeschen(koll, id, S[koll][id]); const alt = S[koll][id]; if (koll === "lektionen" && S.beamer[id]) await loeschen("beamer", id); delete S[koll][id]; if (db) await db.doc(koll + "/" + id).delete(); if (koll === "material" && alt && window.__MED) await window.__MED.nachLoeschen(alt); }
 const hl = (x) => window.__HILFE_LINK ? window.__HILFE_LINK(x) : "";
 const anz = (n, e, m) => `${n} ${n === 1 ? e : m}`;
+// Archivierte Klassen bleiben gespeichert, erscheinen aber in keiner Übersicht (siehe archiv.js)
+const klassenAktiv = () => liste("klassen", k => !k.archiviert);
+const lektionAktiv = (l) => !S.klassen[l.klasseId]?.archiviert;
 const liste = (koll, filter = () => true) => Object.entries(S[koll]).map(([id, v]) => ({ id, ...v })).filter(filter);
 const einst = () => S.einstellungen.allgemein || {};
 const methodenKatalog = () => (einst().methoden ?? METHODEN_START).split("\n").map(z => z.trim()).filter(z => z && /\s[–-]\s/.test(z)).map(z => { const [name, ...rest] = z.split(/\s+[–-]\s+/); return { name: name.trim(), text: rest.join(" – ").trim() }; });
@@ -161,10 +164,12 @@ function render() {
   let html;
   try {
     if (!db && !dbFehler) html = `<p class="mut">Daten werden geladen …</p>`;
-    else if (r === "k" && S.klassen[id]) html = ansichtKlasse(id);
+    else if (r === "k" && S.klassen[id] && !S.klassen[id].nurArchiv) html = ansichtKlasse(id);
     else if (r === "l" && S.lektionen[id]) html = ansichtLektion(id);
     else if (r === "b" && S.blaetter[id] && window.__BLATT) html = window.__BLATT.ansicht(id);
     else if (r === "woche" && window.__WO) html = window.__WO.ansicht();
+    else if ((r === "archiv" || r === "k" && S.klassen[id]) && window.__AR) html = window.__AR.ansicht();
+    else if (r === "lehrplan" && S.lehrplan[id] && window.__LP) html = window.__LP.ansicht(id);
     else if (r === "erfahrungen") html = ansichtErfahrungen();
     else if (r === "einstellungen") html = ansichtEinstellungen();
     else if (r === "hilfe" || r === "hilfe-") html = window.__HILFE ? window.__HILFE(id) : "";
@@ -194,10 +199,10 @@ function lektionZeile(l, mitKlasse) {
 }
 
 function ansichtStart() {
-  const klassen = liste("klassen").sort((a, b) => klassenName(a).localeCompare(klassenName(b)));
+  const klassen = klassenAktiv().sort((a, b) => klassenName(a).localeCompare(klassenName(b)));
   const h = heute(), bis = plusTage(h, 7);
-  const woche = liste("lektionen", l => l.datum >= h && l.datum <= bis && l.status !== "ausfall").sort((a, b) => a.datum.localeCompare(b.datum));
-  const offen = liste("lektionen", l => l.datum < h && (l.status || "geplant") !== "besprochen" && l.status !== "ausfall").sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 8);
+  const woche = liste("lektionen", l => l.datum >= h && l.datum <= bis && l.status !== "ausfall" && lektionAktiv(l)).sort((a, b) => a.datum.localeCompare(b.datum));
+  const offen = liste("lektionen", l => l.datum < h && (l.status || "geplant") !== "besprochen" && l.status !== "ausfall" && lektionAktiv(l)).sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 8);
   const ohnePlan = woche.filter(l => !(l.phasen || []).length);
   return `
   <section class="held">
@@ -213,6 +218,7 @@ function ansichtStart() {
     <div class="reihe zwischen"><h2>Klassen und Fächer</h2><div class="reihe">${hl("start")}<button class="pri" data-a="klasse-neu">+ Klasse / Fach</button></div></div>
     ${klassen.length ? `<div class="raster">${klassen.map(klassenKarte).join("")}</div>` :
       `<div class="leer"><p><strong>Noch keine Klasse.</strong></p><p class="mut">Lege für jede Kombination aus Fach und Klasse einen Eintrag an, z. B. «MuI 7a» und «Sport 7a». Danach erstellst du die Jahresplanung.</p><button class="pri" data-a="klasse-neu">Erste Klasse anlegen</button></div>`}
+    ${Object.values(S.klassen).some(k => k.archiviert && !k.nurArchiv) ? `<p style="margin-top:14px"><a href="#archiv">Archivierte Klassen ansehen</a></p>` : ""}
   </section>`;
 }
 function klassenKarte(k) {
@@ -243,7 +249,7 @@ function ansichtKlasse(id) {
   return `<p class="klein-t"><a href="#start">← Übersicht</a></p>
   <div class="reihe zwischen"><h1 style="border-inline-start:10px solid ${esc(farbe(k))};padding-inline-start:12px">${esc(klassenName(k))}</h1><span class="mut">${esc(k.schuljahr || "")}</span></div>
   <div class="tabs" role="tablist">${tabs.map(([t, n]) => `<button role="tab" aria-selected="${ui.klasseTab === t}" class="${ui.klasseTab === t ? "on" : ""}" data-a="ktab" data-v="${t}">${n}</button>`).join("")}${hl({ plan: "jahresplanung", themen: "themen", ausw: "auswertung", einst: "klassen" }[ui.klasseTab] || "klassen")}</div>
-  ${inhalt}`;
+  ${window.__AR ? window.__AR.banner(id) : ""}${inhalt}`;
 }
 
 function klassePlan(id) {
@@ -296,7 +302,7 @@ function klasseThemen(id) {
     ${ts.map(t => { const n = ls.filter(l => l.themaId === t.id); const g = n.filter(l => l.status === "gehalten" || l.status === "besprochen").length;
       return `<tr><td><input data-b="themen|${esc(t.id)}|titel" value="${esc(t.titel)}" aria-label="Titel"></td>
       <td><input data-b="themen|${esc(t.id)}|kapitelId" value="${esc(t.kapitelId)}" aria-label="Kapitel-id" pattern="[a-z0-9-]+"></td>
-      <td><input data-b="themen|${esc(t.id)}|lp21" value="${esc(t.lp21 || "")}" aria-label="LP 21"></td>
+      <td><input data-b="themen|${esc(t.id)}|lp21" value="${esc(t.lp21 || "")}" aria-label="LP 21">${window.__LP ? window.__LP.knopfThema(t.id) : ""}</td>
       <td>${g} / ${n.length}</td><td><button class="klein ${t.bereich === "repetition" ? "" : "ghost"}" data-a="thema-bereich" data-id="${esc(t.id)}" title="Bereich in der Lern-App umschalten" aria-label="Lern-App-Bereich: ${t.bereich === "repetition" ? "Repetition" : "aktuell"}, umschalten">${t.bereich === "repetition" ? "Repetition" : "aktuell"} ⇄</button></td>
       <td><div class="reihe" style="flex-wrap:nowrap"><button class="klein" data-a="thema-verteilen" data-id="${esc(t.id)}">Lektionen verteilen</button><button class="klein ghost" data-a="thema-weg" data-id="${esc(t.id)}" aria-label="Thema löschen">✕</button></div></td></tr>`; }).join("")}
     </tbody></table>` : `<p class="mut">Noch keine Themen.</p>`}
@@ -338,7 +344,7 @@ function klasseEinstellungen(id) {
       <p class="mut klein-t">Verbunden ist nur das Lern-App-Gerüst (<code>${esc(LERNAPP)}</code>). Die MuI- und die Sporttheorie-App sind nicht verbunden und bleiben unverändert.</p></div>
     <div class="feld"><label for="k-notiz">Notizen zur Klasse (ohne Namen von Schüler/innen)</label><textarea id="k-notiz" data-b="klassen|${esc(id)}|notiz">${esc(k.notiz || "")}</textarea></div>
   </div></div>
-  <div class="reihe" style="margin-top:16px"><button data-a="termine-neu">Termine neu berechnen</button><button class="ghost" data-a="lektionen-alle-weg">Lektionen löschen …</button><button class="ghost" data-a="klasse-weg">Klasse löschen</button></div>`;
+  <div class="reihe" style="margin-top:16px"><button data-a="termine-neu">Termine neu berechnen</button><button class="ghost" data-a="lektionen-alle-weg">Lektionen löschen …</button>${window.__AR && !k.archiviert ? `<button data-a="ar-k-weg">Klasse archivieren …</button>` : ""}<button class="ghost" data-a="klasse-weg">Klasse löschen …</button></div>`;
 }
 
 // ---------- Ansicht: Lektion ----------
@@ -355,7 +361,7 @@ function ansichtLektion(id) {
   const ls = lektionenVon(l.klasseId), i = ls.findIndex(x => x.id === id);
   return `<p class="klein-t"><a href="#k-${esc(l.klasseId)}">← ${esc(klassenName(k))}</a></p>
   <div class="reihe zwischen"><h1>${esc(l.titel || t?.titel || "Lektion")}</h1>
-    <div class="reihe">${i > 0 ? `<a class="btn klein" href="#l-${esc(ls[i - 1].id)}" aria-label="Vorherige Lektion">←</a>` : ""}${i < ls.length - 1 ? `<a class="btn klein" href="#l-${esc(ls[i + 1].id)}" aria-label="Nächste Lektion">→</a>` : ""}<button class="klein ghost" data-a="lektion-weg" aria-label="Lektion löschen" title="Lektion löschen">🗑 Löschen</button></div></div>
+    <div class="reihe">${i > 0 ? `<a class="btn klein" href="#l-${esc(ls[i - 1].id)}" aria-label="Vorherige Lektion">←</a>` : ""}${i < ls.length - 1 ? `<a class="btn klein" href="#l-${esc(ls[i + 1].id)}" aria-label="Nächste Lektion">→</a>` : ""}${window.__AR ? window.__AR.knopf(id) : ""}<button class="klein ghost" data-a="lektion-weg" aria-label="Lektion löschen" title="Lektion löschen">🗑 Löschen</button></div></div>
   <div class="reihe" style="margin-bottom:6px">
     <input type="date" data-b="lektionen|${esc(id)}|datum" value="${esc(l.datum || "")}" style="width:auto" aria-label="Datum">
     <select data-b="lektionen|${esc(id)}|dauer" style="width:auto" aria-label="Dauer"><option value="45" ${+l.dauer !== 90 ? "selected" : ""}>45′</option><option value="90" ${+l.dauer === 90 ? "selected" : ""}>90′</option></select>
@@ -388,10 +394,12 @@ function lektionPlanung(id) {
   const ph = l.phasen || [];
   const summe = ph.reduce((s, p) => s + (+p.minuten || 0), 0), dauer = +l.dauer || 45;
   return `
+  ${window.__AR ? window.__AR.herkunft(id) : ""}
   <div class="karte flach" style="margin-bottom:18px">
     <div class="feld"><label for="pl-wunsch">Wünsche an die Planung (Methode, Sozialform, vorhandenes Material, was in der Klasse los ist)</label>
     <textarea id="pl-wunsch" rows="2" data-b="lektionen|${esc(id)}|wunsch">${esc(l.wunsch || "")}</textarea></div>
-    <button class="pri" data-a="plan-ki" ${ui.busy.plan ? "disabled" : ""}>${ui.busy.plan ? '<span class="lade"></span> Claude plant …' : ph.length ? "Neu planen mit Claude" : "Mit Claude planen"}</button>
+    <button class="pri" data-a="plan-ki" ${ui.busy.plan ? "disabled" : ""}>${ui.busy.plan ? '<span class="lade"></span> Claude plant …' : l.aus?.ablauf && ph.length ? "Mit Claude anpassen" : ph.length ? "Neu planen mit Claude" : "Mit Claude planen"}</button>
+    ${window.__AR ? `<button data-a="ar-suchen">Aus dem Archiv übernehmen</button>` : ""}
     <span class="mut klein-t">Berücksichtigt Jahresplanung, letzte Nachbesprechung und deine Erfahrungen.</span>
   </div>
   <div class="zwei">
@@ -399,6 +407,7 @@ function lektionPlanung(id) {
     <div class="feld"><label for="pl-ziel">Ziel in einem Satz (für die Jahresplanung)</label><input id="pl-ziel" data-b="lektionen|${esc(id)}|ziel" value="${esc(l.ziel || "")}"></div>
   </div>
   <div class="feld"><label for="pl-ziele">Lernziele (eine Zeile pro Ziel: Die SuS können …)</label><textarea id="pl-ziele" rows="3" data-b="lektionen|${esc(id)}|ziele">${esc(l.ziele || "")}</textarea></div>
+  ${window.__LP ? window.__LP.boxLektion(id) : ""}
   <div class="reihe zwischen"><h2>Ablauf</h2><span class="${summe === dauer ? "mut" : ""}" ${summe !== dauer ? 'style="color:var(--schlecht)"' : ""}>${summe}′ von ${dauer}′</span></div>
   <div class="scroll"><table class="phasen stack"><thead><tr><th style="width:130px">Phase</th><th style="width:70px">Min.</th><th>Inhalt / Auftrag</th><th style="width:150px">Sozialform</th><th style="width:160px">Methode</th><th style="width:150px">Material</th><th style="width:90px"></th></tr></thead><tbody>
   ${ph.map((p, i) => `<tr>
@@ -516,7 +525,7 @@ function dokVorschau(d) {
     if (a.typ === "merke") return `<div class="merke"><strong>Merke:</strong> ${esc(a.text)}</div>`;
     if (a.typ === "aufgabe") { n++; return `<p><strong>Aufgabe ${n}${a.punkte ? ` (${esc(a.punkte)} P.)` : ""}:</strong> ${esc(a.text)}</p>${(a.optionen || []).length ? `<ul>${a.optionen.map(o => `<li>☐ ${esc(o)}</li>`).join("")}</ul>` : ""}${a.loesung ? `<p class="klein-t"><em>Lösung: ${esc(a.loesung)}</em></p>` : ""}${"<div class='linie'></div>".repeat(Math.min(+a.linien || 0, 6))}`; }
     if (a.typ === "liste") return `${a.ueberschrift ? `<h3>${esc(a.ueberschrift)}</h3>` : ""}<ul>${(a.punkte || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul>`;
-    if (a.typ === "tabelle") return `<div class="scroll"><table><thead><tr>${(a.kopf || []).map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${(a.zeilen || []).map(z => `<tr>${z.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    if (a.typ === "tabelle") return `${a.ueberschrift ? `<h3>${esc(a.ueberschrift)}</h3>` : ""}<div class="scroll"><table><thead><tr>${(a.kopf || []).map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${(a.zeilen || []).map(z => `<tr>${z.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     return `${a.ueberschrift ? `<h3>${esc(a.ueberschrift)}</h3>` : ""}<p>${esc(a.text)}</p>`;
   }).join("")}</div>`;
 }
@@ -622,7 +631,7 @@ function ansichtErfahrungen() {
   const es = liste("erfahrungen", e => !f || e.klasseId === f).sort((a, b) => (b.datum || "").localeCompare(a.datum || ""));
   return `<div class="reihe zwischen"><h1>Erfahrungen</h1>${hl("erfahrungen")}</div>
   <p class="mut">Was in deinem Unterricht funktioniert hat und was nicht. Claude liest diese Liste bei jeder Planung.</p>
-  <div class="reihe" style="margin-bottom:14px"><select id="erf-filter" style="width:auto" aria-label="Klasse"><option value="">Alle Klassen</option>${liste("klassen").map(k => `<option value="${esc(k.id)}" ${f === k.id ? "selected" : ""}>${esc(klassenName(k))}</option>`).join("")}</select>
+  <div class="reihe" style="margin-bottom:14px"><select id="erf-filter" style="width:auto" aria-label="Klasse"><option value="">Alle Klassen</option>${liste("klassen", k => !k.archiviert || k.id === f || liste("erfahrungen", e => e.klasseId === k.id).length).map(k => `<option value="${esc(k.id)}" ${f === k.id ? "selected" : ""}>${esc(klassenName(k))}</option>`).join("")}</select>
   <button class="klein" data-a="erf-neu">+ Eintrag</button></div>
   ${BEREICHE.map(b => { const x = es.filter(e => e.bereich === b); return x.length ? `<h2 style="margin-top:20px">${b}</h2>${x.map(e => `<div class="reihe" style="align-items:flex-start;border-bottom:1px solid var(--line);padding:8px 0">
     <span class="mut klein-t" style="width:110px">${esc(fmt(e.datum, false))}${e.datum ? e.datum.slice(0, 4) : ""}<br>${esc(klassenName(S.klassen[e.klasseId]))}</span>
@@ -642,6 +651,7 @@ function ansichtEinstellungen() {
     <p class="mut klein-t">Es gilt das Microsoft-Konto, das in claude.ai unter Einstellungen → Connectors mit «Microsoft 365» verbunden ist.</p>
   </section>
   ${window.__JAHR ? window.__JAHR.karte() : ""}
+  ${window.__LP ? window.__LP.karte() : ""}
   <section class="karte" style="grid-column:1/-1"><h2>Methodenkatalog</h2>
     <div class="zwei"><div class="feld"><label for="m-neu-name">Neue Methode</label><input id="m-neu-name" placeholder="z. B. Kugellager mit Bildkarten"></div>
     <div class="feld"><label for="m-neu-text">Kurzbeschreibung</label><input id="m-neu-text" placeholder="Wie läuft sie ab?"></div></div>
@@ -738,9 +748,7 @@ aktionen["klasse-neu"] = () => dialog(`<h2>Klasse / Fach anlegen</h2>
   await speichern("klassen", id, { fach, klasse, schuljahr: $("#n-sj", d).value.trim(), farbe: farben[Object.keys(S.klassen).length % farben.length], tage: [], erstellt: Date.now() });
   ui.klasseTab = "einst"; location.hash = "k-" + id;
 });
-aktionen["klasse-weg"] = () => { const id = route().id; dialog(`<h2>${esc(klassenName(S.klassen[id]))} löschen?</h2><p>Alle Lektionen, Themen, Prüfungen und Materialien dieser Klasse werden gelöscht.</p>`, async () => {
-  for (const koll of ["lektionen", "themen", "pruefungen", "material", "blaetter", "lerninhalte"]) for (const x of liste(koll, x => x.klasseId === id)) await loeschen(koll, x.id);
-  await loeschen("klassen", id); location.hash = "start"; }, "Löschen"); };
+// Klasse löschen und archivieren: archiv.js
 
 // Termine
 function ferienListe(text) {
@@ -921,7 +929,7 @@ function dialog(html, ok, okText = "Speichern") {
 }
 
 // Weitere Aktionen (KI, Dateien, OneDrive) folgen in Teil 2.
-window.__P = { S, KOLL, ui, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
+window.__P = { S, KOLL, ui, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, klassenAktiv, lektionAktiv, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
 
 // ---------- Start ----------
 async function start() {

@@ -160,5 +160,5 @@ function karte() {
     <p class="klein-t" id="si-status" role="status" style="min-height:1.4em">${esc(ui.siStatus || "")}</p>
     <p class="mut klein-t">Die Sicherung enthält Lösungen: nicht öffentlich ablegen, auch nicht im Repo «Workflow». Abgaben der Klasse sind nicht dabei, sie liegen in Supabase.</p>`;
 }
-window.__SI = { karte, erstellen, lesen, einlesen };
+window.__SI = { ohneVerbindung, karte, erstellen, lesen, einlesen };
 }

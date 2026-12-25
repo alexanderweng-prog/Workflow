@@ -50,7 +50,7 @@ Lektion: ${fmtLang(l.datum)}, ${l.dauer || 45} Minuten. Thema: ${t ? `${t.titel}
 Bisher zu diesem Thema: ${gleichesThema.map(x => `${x.datum}: ${x.titel || x.ziel || ""}`).join("; ") || "nichts, dies ist der Einstieg"}.
 Letzte gehaltene Lektion: ${vorher ? `${vorher.datum} ${vorher.titel || ""}. Erreicht: ${vorher.feedback?.erreicht || "?"}. Offen: ${vorher.feedback?.offen || "?"}` : "keine"}.
 Danach geplant: ${danach.map(x => `${x.datum}: ${themaVon(x)?.titel || ""} – ${x.ziel || ""}`).join("; ") || "nichts"}.
-Wünsche der Lehrperson: ${l.wunsch || "(keine)"}
+${window.__AR ? window.__AR.grundlage(l) : ""}${window.__LP?.kompVon(l).length ? "Kompetenzen des Lehrplans für diese Lektion:\n" + window.__LP.textVon(l) + "\n" : ""}Wünsche der Lehrperson: ${l.wunsch || "(keine)"}
 Erfahrungen der Lehrperson (berücksichtigen):
 ${erfahrungenText(l.klasseId)}
 
@@ -121,7 +121,7 @@ function materialAuftrag(art, l) {
     const sport = /sport|bewegung/i.test(S.klassen[l.klasseId]?.fach || "");
     return `Eine Präparation (Lektionsplanung) für die Lehrperson, wie sie in der Schweizer Lehrpersonenbildung üblich ist. Abschnitte in dieser Reihenfolge:
 1. typ "liste", Überschrift «Rahmen»: Klasse, Fach, Datum, Dauer, Thema, Raum/Anlage (wenn nicht bekannt: «prüfen»).
-2. typ "liste", Überschrift «Lernziele»: die Lernziele der Lektion, überprüfbar formuliert («Die Schülerinnen und Schüler können …»), mit LP21-Kompetenz, falls sicher, sonst «prüfen».
+2. typ "liste", Überschrift «Lernziele»: die Lernziele der Lektion, überprüfbar formuliert («Die Schülerinnen und Schüler können …»)${window.__LP?.kompVon(l).length ? "" : ", mit LP21-Kompetenz, falls sicher, sonst «prüfen»"}.
 3. typ "text", Überschrift «Voraussetzungen»: Vorwissen aus früheren Lektionen, ohne Namen.
 4. typ "tabelle", Überschrift «Verlaufsplanung», kopf genau ["Zeit","Phase","Tätigkeit Lehrperson","Tätigkeit Schülerinnen und Schüler","Sozialform / Methode","Material"]. Eine Zeile pro Phase des Ablaufs, Zeit als Minutenbereich (z. B. «0–5'»). Konkret: Was sagt/zeigt die Lehrperson, welcher Auftrag genau, was tun die Lernenden.
 5. typ "liste", Überschrift «Differenzierung»: für Schnelle und für Lernende mit Unterstützungsbedarf.
@@ -153,10 +153,11 @@ async function erstelleMaterial(id, art, titel, wunsch) {
   const prompt = `Erstelle ${NUR_LP.has(art) ? "ein Dokument für die Lehrperson" : "Unterrichtsmaterial"}: ${MATERIALARTEN[art]} «${titel}». ${REGELN}
 ${materialKontext(l)}
 Wünsche: ${wunsch || "(keine)"}
-${materialAuftrag(art, l)}
+${materialAuftrag(art, l)}${art === "praeparation" && window.__LP ? "\n" + window.__LP.vorgabe(l) : ""}
 Antworte nur mit JSON nach diesem Muster (Abschnitt-Typen nach Bedarf):
 ${praes ? SCHEMA_PRAES : SCHEMA_DOK}`;
   const r = await frage(prompt, { tier: art === "dossier" || NUR_LP.has(art) ? "complex" : "default" });
+  if (art === "praeparation" && window.__LP) window.__LP.einsetzen(l, r);
   const alt = NUR_LP.has(art) ? liste("material", m => m.lektionId === id && m.art === art)[0] : null;
   if (alt) { await speichern("material", alt.id, { ...S.material[alt.id], inhalt: r, vorher: S.material[alt.id].inhalt, geaendertInhalt: Date.now(), wunsch }); return alt.id; }
   const mid = neueId();
@@ -204,7 +205,7 @@ Bisheriges Material (JSON):
 ${JSON.stringify(m.inhalt)}
 Abschnitte und Felder zu Bildern, Links und Videos (typ bild, link, video; Felder bild, url, video) unverändert an ihrem Platz lassen.
 Antworte nur mit dem vollständigen überarbeiteten JSON im gleichen Aufbau.`);
-  window.__MED.retten(m.inhalt, r);
+  window.__MED.retten(m.inhalt, r); if (window.__LP && m.art === "praeparation") window.__LP.bewahren(m.inhalt, r);
   await speichern("material", el.dataset.id, { ...S.material[el.dataset.id], inhalt: r, vorher: m.inhalt, ueberarbeitet: Date.now(), geaendertInhalt: Date.now() });
   toast("Überarbeitet.");
 }); };
@@ -215,7 +216,7 @@ ${materialKontext(l)}
 Material (JSON):
 ${JSON.stringify(m.inhalt)}
 Antworte nur mit JSON.`);
-  window.__MED.retten(m.inhalt, r);
+  window.__MED.retten(m.inhalt, r); if (window.__LP && m.art === "praeparation") window.__LP.bewahren(m.inhalt, r);
   const mid = neueId();
   await speichern("material", mid, { lektionId: m.lektionId, klasseId: m.klasseId, art: "loesung", titel: "Lösung " + m.titel, inhalt: r, zu: el.dataset.id, erstellt: Date.now() });
   ui.offen = mid; toast("Lösung erstellt.");
@@ -344,7 +345,7 @@ aktionen["zus-ok"] = async () => {
     await speichern("lektionen", a.lektionId, x); m++;
   }
   ui.zusammenfassung = null;
-  toast(`${n} Erfahrung${n === 1 ? "" : "en"} gespeichert, ${m} Lektion${m === 1 ? "" : "en"} angepasst.`);
+  toast(`${n} Erfahrung${n === 1 ? "" : "en"} gespeichert, ${m} Lektion${m === 1 ? "" : "en"} angepasst. Die Lektion steht im Archiv.`);
   ui.lektionTab = "publ"; render();
 };
 

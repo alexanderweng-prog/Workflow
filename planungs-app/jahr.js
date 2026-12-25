@@ -230,7 +230,7 @@ function pruefen(kid, e, bel = belegen(kid, e)) {
     if (t.lektionen && Math.abs(ist - t.lektionen) >= Math.max(2, t.lektionen * 0.25)) f("info", `«${t.titel}»: ${ist} statt ${t.lektionen} Lektionen geplant.`);
   }
   // Prüfungsdichte über alle Klassen (nur Hinweis)
-  const andere = liste("pruefungen", p => p.klasseId !== kid && istDatum(p.datum) && S.klassen[p.klasseId]);
+  const andere = liste("pruefungen", p => p.klasseId !== kid && istDatum(p.datum) && S.klassen[p.klasseId] && P.lektionAktiv(p));
   for (const b of prs) {
     const d = b.slots[0].datum, woche = (x) => `${x.slice(0, 4)}-${kw(x)}`;
     const gleich = andere.filter(p => woche(p.datum) === woche(d));
@@ -248,7 +248,7 @@ function abschnittText(kid, abs) {
   return abs.map(a => `A${a.nr} | ${a.von} bis ${a.bis} | ${a.einheiten} Lektionen à 45′ (${a.slots.length} Termine${a.slots.some(s => +s.dauer === 90) ? ", mit Doppellektionen" : ""}) | ${a.nach ? "nach " + a.nach : "Beginn"} | ${a.vor ? "danach " + a.vor : "bis Schuljahresende"} | Semester ${semester(k, a.von)}${semester(k, a.von) !== semester(k, a.bis) ? "→2 (Zeugnis " + zg.grenze + " liegt in diesem Abschnitt)" : ""}`).join("\n");
 }
 function andereText(kid) {
-  const ps = liste("pruefungen", p => p.klasseId !== kid && istDatum(p.datum) && p.datum >= heute() && S.klassen[p.klasseId]).sort((a, b) => a.datum.localeCompare(b.datum));
+  const ps = liste("pruefungen", p => p.klasseId !== kid && istDatum(p.datum) && p.datum >= heute() && S.klassen[p.klasseId] && P.lektionAktiv(p)).sort((a, b) => a.datum.localeCompare(b.datum));
   return ps.length ? ps.slice(0, 40).map(p => `${p.datum} (KW ${kw(p.datum)}) ${klassenName(S.klassen[p.klasseId])}`).join("\n") : "(keine)";
 }
 async function claudePlan(kid, e, { wunsch = "", vorher = null, fehler = [] } = {}) {
@@ -410,11 +410,13 @@ function balken(seg) {
 }
 function zeitleiste(kid, e, { bearbeiten }) {
   const k = S.klassen[kid], bel = belegen(kid, e), zg = zeugnisse(k);
-  return bel.abschnitte.map((a, s) => {
+  // Lange Pläne: nur der erste Abschnitt und solche mit Platzproblem sind offen, bis du sie selbst öffnest
+  const viele = bel.abschnitte.reduce((n, a) => n + a.bloecke.length, 0) > 12, auf = (a, s) => ui.jvAuf?.[kid + s] ?? (!viele || s === 0 || !!a.zuviel), zu = bel.abschnitte.some((a, s) => !auf(a, s));
+  return (bel.abschnitte.length > 1 ? `<p style="margin:10px 0 0"><button class="klein ghost" data-a="jv-alle" data-id="${esc(kid)}" data-n="${bel.abschnitte.length}" data-v="${zu ? 1 : 0}">${zu ? "Alle Abschnitte öffnen" : "Alle Abschnitte schliessen"}</button></p>` : "") + bel.abschnitte.map((a, s) => {
     const zMark = zg.liste.filter(z => z >= a.von && z <= a.bis);
-    return `<section class="jv-abschnitt"><div class="reihe zwischen"><h3 style="margin:0">Abschnitt ${a.nr} · ${esc(kurz(a.von))}–${esc(kurz(a.bis))}</h3>
+    const kopf = `<section class="jv-abschnitt"><div class="reihe zwischen"><h3 style="margin:0"><button class="jv-kopf" data-a="jv-auf" data-id="${esc(kid)}" data-s="${s}" aria-expanded="${auf(a, s)}">${auf(a, s) ? "▾" : "▸"} Abschnitt ${a.nr} · ${esc(kurz(a.von))}–${esc(kurz(a.bis))}</button></h3>
       <span class="klein-t mut">${a.einheiten} Lektionen${a.nach ? " · nach den " + esc(a.nach) : ""}${a.vor ? " · vor den " + esc(a.vor) : ""}</span></div>
-      ${balken(a)}
+      ${balken(a)}${auf(a, s) ? "" : `<p class="klein-t" style="margin:6px 0 0">${a.bloecke.map(b => `${esc(blockName(e, b))} <span class="mut">${b.n || 0} L.</span>`).join(" · ") || `<span class="mut">Noch leer</span>`}${a.frei ? ` · <span class="mut">Frei: ${a.frei} L.</span>` : ""}</p></section>`}`; if (!auf(a, s)) return kopf; return kopf + `
       ${bearbeiten && (a.bloecke.length || a.zuviel) ? `<div class="reihe klein-t" style="margin-bottom:4px">${a.zuviel ? `<span style="color:var(--schlecht)">${a.zuviel} Lektionen haben keinen Platz.</span><button class="klein" data-a="jv-ueberzaehlig" data-s="${s}">Überzähliges entfernen</button>` : ""}${a.bloecke.length ? `<button class="klein ghost" data-a="jv-leeren" data-s="${s}">Abschnitt leeren</button>` : ""}</div>` : ""}
       <ol class="jv-liste">${a.bloecke.map((b, i) => {
         const n = b.n, d0 = b.slots[0]?.datum, d1 = b.slots.at(-1)?.datum;
@@ -438,6 +440,8 @@ function zeitleiste(kid, e, { bearbeiten }) {
     </section>`;
   }).join("") + (bel.ueber.length ? `<div class="hinweis">Nach Schuljahresende ohne Termin: ${bel.ueber.map(b => esc(blockName(e, b))).join(", ")}</div>` : "");
 }
+aktionen["jv-auf"] = (el) => { const k = el.dataset.id + el.dataset.s; (ui.jvAuf ||= {})[k] = el.getAttribute("aria-expanded") !== "true"; render(); document.querySelector(`[data-a=jv-auf][data-s="${el.dataset.s}"]`)?.focus({ preventScroll: true }); };
+aktionen["jv-alle"] = (el) => { ui.jvAuf ||= {}; for (let s = 0; s < +el.dataset.n; s++) ui.jvAuf[el.dataset.id + s] = el.dataset.v === "1"; render(); };
 aktionen["jv-leeren"] = (el) => aendern(e => { e.abschnitte[+el.dataset.s].bloecke = []; });
 aktionen["jv-ueberzaehlig"] = (el) => { const kid = route().id, s = +el.dataset.s, seg = belegen(kid, S.klassen[kid].jpEntwurf).abschnitte[s];
   return aendern(e => { const bl = e.abschnitte[s].bloecke; seg.bloecke.forEach(b => { if (!b.n) bl[b.i] = null; else if (b.n < b.lektionen && b.typ !== "pruefung") bl[b.i].lektionen = b.n; }); }); };

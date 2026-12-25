@@ -44,7 +44,7 @@ aktionen["lektionen-alle-weg"] = () => {
     <label class="reihe" style="color:inherit"><input type="radio" name="welche" value="offen" style="width:auto" checked> Nur noch nicht gehaltene (${ls.length - geh})</label>
     <label class="reihe" style="color:inherit"><input type="radio" name="welche" value="alle" style="width:auto"> Alle (${ls.length}), auch gehaltene mit Nachbesprechung</label></fieldset>
     <label class="reihe" style="color:inherit"><input type="checkbox" id="lw-themen" style="width:auto"> Auch Themen und Prüfungen löschen (für eine ganz neue Jahresplanung)</label>
-    <p>Material dieser Lektionen wird mitgelöscht. Das lässt sich nicht rückgängig machen.</p>`, async (d) => {
+    <p>Material dieser Lektionen wird mitgelöscht, gehaltene verschwinden auch aus dem Archiv. Das lässt sich nicht rückgängig machen.</p>`, async (d) => {
     const alle = $('input[name="welche"]:checked', d).value === "alle";
     const weg = ls.filter(l => alle || !(l.status === "gehalten" || l.status === "besprochen"));
     for (const l of weg) await lektionLoeschen(l.id);

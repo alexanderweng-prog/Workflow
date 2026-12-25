@@ -11,7 +11,7 @@ const pad = (n) => String(n).padStart(2, "0"), klemm = (n, a, b) => Math.max(a, 
 const WZ = { timer: "Timer", ampel: "Ampel", sozial: "Sozialform", laut: "Lautstärke", uhr: "Uhr und Ende", brauchst: "Das brauchst du", abgaben: "Abgaben", zufall: "Zufall", qrw: "QR-Code", notiz: "Notiz" };
 const SOZ = { einzel: "Einzelarbeit", partner: "Partnerarbeit", gruppe: "Gruppenarbeit", plenum: "Plenum" }, LAUT = { still: ["Stillarbeit", "Niemand spricht."], fluestern: ["Flüstern", "Nur dein Tisch hört dich."], reden: ["Redezeit", "Du darfst sprechen."] };
 const AMP = { gruen: ["Weiter so", "Arbeitet weiter."], gelb: ["Leiser", "Es ist zu laut."], rot: ["Stopp", "Alle schauen nach vorne."] };
-const START = { phase: -1, mat: "", folie: 0, y: 0, zoom: 1, spielt: false, wz: ["timer", "ampel", "sozial", "laut"], soz: "plenum", laut: "reden", ampel: "gruen", dauer: 600, rest: 600, ende: 0, ton: true, brauchst: "", notiz: "", text: "", feld: "", feldAn: true, feldGr: 2, anz: 20, gr: 3, zufall: null, abg: null };
+const START = { phase: -1, mat: "", folie: 0, y: 0, zoom: 1, spielt: false, wz: ["timer", "ampel", "sozial", "laut"], soz: "plenum", laut: "reden", ampel: "gruen", dauer: 600, rest: 600, ende: 0, ton: true, brauchst: "", notiz: "", text: "", feld: "", feldAn: true, feldGr: 2, anz: 20, gr: 3, zufall: null, abg: null, stopp: null };
 const NUR = Object.keys(START);
 let z = { ...START }, lid = "", ganz = false; // z gilt immer für die Lektion lid
 
@@ -131,7 +131,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #mat>.rahmen{padding:0}#mat iframe{border:0;width:100%;height:100%;display:block;background:#fff}
 #mat>.seite{padding:0;display:block;overflow:auto;background:#dfe3e7;scrollbar-width:none}.seite img{display:block;width:100%;height:auto;margin:0 auto}.seite.ganz{overflow:hidden}.seite.ganz img{width:100%;height:100%;object-fit:contain}
 #mat>.film{padding:0;background:#000}.film video{width:100%;height:100%;object-fit:contain}
-.gtext{white-space:pre-line;font-size:1.5em;line-height:1.3;overflow:hidden}.gtext.lang{font-size:1.1em}.adr{font-size:.9em;color:var(--grau);overflow-wrap:anywhere;margin-top:1em}
+.gtext{white-space:pre-line;font-size:1.5em;line-height:1.3;overflow:hidden}.gtext.lang{font-size:1.1em}.gtext.riesig{font-size:2.1em}.adr{font-size:.9em;color:var(--grau);overflow-wrap:anywhere;margin-top:1em}
 #blaettern{background:rgb(255 255 255/.85);padding:.1em .5em;border-radius:3px}
 #be.fern{position:static;overflow:visible;display:block}.fern #steuer{max-height:none;border-radius:8px}
 #steuer a{color:#fff}#steuer a.kn{min-height:44px;display:inline-flex;align-items:center;border:1.5px solid #6b7480;border-radius:4px;padding:4px 13px;text-decoration:none;max-width:280px;overflow:hidden}
@@ -178,7 +178,7 @@ document.addEventListener("keydown",function(e){parent.postMessage({be:"taste",k
 let gezeigt = "", rahmen = null, lauf = 0;
 const schieb = () => rahmen?.contentWindow?.postMessage({ be: "an", folie: z.folie, y: z.y, zoom: z.zoom }, "*");
 async function material() {
-  const m = matVon(), s = sorte(), box = $("mat"), schl = JSON.stringify([lid, z.mat, s === "pdf" ? [z.folie, z.zoom] : 0, m ? m.inhalt || m.datei : 0, z.mat === "auftrag" ? [z.phase, phasen()[z.phase], S.unterricht[lid]?.teile] : z.mat.startsWith("e:") ? S.unterricht[lid]?.teile : 0, z.mat === "text" ? z.text : 0]);
+  const m = matVon(), s = sorte(), box = $("mat"), schl = JSON.stringify([lid, z.mat, s === "pdf" ? [z.folie, z.zoom] : 0, m ? m.inhalt || m.datei : 0, z.mat === "auftrag" ? [z.phase, phasen()[z.phase], S.unterricht[lid]?.teile] : z.mat.startsWith("e:") ? S.unterricht[lid]?.teile : 0, z.mat === "text" ? [z.text, !!z.stopp] : 0]);
   if (schl === gezeigt) { nachfuehren(); return; }
   gezeigt = schl; const n = ++lauf; rahmen = null;
   if (s === "folien" || s === "blatt") {
@@ -195,7 +195,7 @@ async function material() {
     box.innerHTML = `<div><h2>${esc(p?.phase || "Auftrag")}</h2>${punkte.length > 1 ? `<ol class="auftrag" ${punkte.length > 5 ? 'style="font-size:1em"' : ""}>${punkte.slice(0, 9).map(t => `<li>${esc(t.replace(/^(\d+[.)]|[-•])\s*/, ""))}</li>`).join("")}</ol>` : `<p class="gtext ${(punkte[0] || "").length > 260 ? "lang" : ""}">${esc(punkte[0] || "Für diese Phase ist kein Auftrag erfasst.")}</p>`}</div>`; return;
   }
   const t = z.mat.startsWith("e:") && (S.unterricht[lid]?.teile || []).find(t => t.id === z.mat.slice(2)), tx = t ? t.text || "" : z.mat === "text" ? z.text : "";
-  box.innerHTML = z.mat ? `<div>${t ? `<h2>${esc(t.titel || "Auftrag")}</h2>` : ""}<p class="gtext ${tx.length > 260 ? "lang" : ""}">${esc(tx || (t ? "" : z.mat === "text" ? "Text in der Steuerung eingeben" : "Dieses Material gibt es nicht mehr."))}</p>${t && M.urlOk(t.url) ? `<p class="adr">${esc(t.url)}</p>` : ""}</div>` : "";
+  box.innerHTML = z.mat ? `<div>${t ? `<h2>${esc(t.titel || "Auftrag")}</h2>` : ""}<p class="gtext ${tx.length > 260 ? "lang" : z.stopp && z.mat === "text" && tx.length < 130 ? "riesig" : ""}">${esc(tx || (t ? "" : z.mat === "text" ? "Text in der Steuerung eingeben" : "Dieses Material gibt es nicht mehr."))}</p>${t && M.urlOk(t.url) ? `<p class="adr">${esc(t.url)}</p>` : ""}</div>` : "";
 }
 function zaehler() { let e = $("blaettern"); if (!e) { e = document.createElement("span"); e.id = "blaettern"; $("mat").append(e); } e.textContent = `${z.folie + 1} / ${seitenZahl()}`; }
 function nachfuehren() {
@@ -264,7 +264,7 @@ const EXTRA = {
 $("steuer").addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return; try { ac ||= new AudioContext(); } catch { /* ohne Ton */ }
   const d = b.dataset; if (EXTRA[d.tu]) return EXTRA[d.tu]();
-  if (d.tu) TU[d.tu](); else if (d.min) { z.dauer = d.min * 60; stelle(z.dauer); } else if (d.ampel) z.ampel = d.ampel; else if (d.soz) z.soz = d.soz; else if (d.laut) z.laut = d.laut; else if (d.mat != null) { z.mat = d.mat; z.folie = 0; z.y = 0; z.zoom = 1; z.spielt = false; }
+  if (d.tu) TU[d.tu](); else if (d.min) { z.dauer = d.min * 60; stelle(z.dauer); } else if (d.ampel) { z.ampel = d.ampel; z.stopp = null; } else if (d.soz) z.soz = d.soz; else if (d.laut) z.laut = d.laut; else if (d.mat != null) { z.mat = d.mat; z.stopp = null; z.folie = 0; z.y = 0; z.zoom = 1; z.spielt = false; }
   else if (d.phase) { Object.assign(z, ausPhase(phasen()[+d.phase], +d.phase)); warUm = false; }
   else if (d.vor) { const v = S.beamer[d.vor]; if (!v) return; for (const k of ["wz", "ton", "notiz", "brauchst", "anz", "gr"]) if (v[k] != null) z[k] = structuredClone(v[k]); z.dauer = +v.dauer || 600; stelle(z.dauer, false); }
   else if (d.wz) { if (z.wz.includes(d.wz)) z.wz = z.wz.filter(x => x !== d.wz); else if (z.wz.length >= 4) return status("Höchstens vier Werkzeuge gleichzeitig, sonst wird es zu klein. Schalte zuerst eines aus."); else z.wz.push(d.wz); }
@@ -306,5 +306,17 @@ const karte = (id) => `<section class="karte" style="margin-bottom:18px"><div cl
   <p>Zeigt der Klasse Material und Werkzeuge gross. Unten steuerst du ihn von hier aus. Der Beamer zeigt auch, was für die Geräte der Klasse noch gesperrt ist.</p>
   <div class="reihe" style="margin-bottom:12px"><a class="btn pri" href="${ADRESSE}#beamer-${esc(id)}" target="_blank" rel="noopener">Beamer in neuem Fenster öffnen</a><a class="btn" href="#beamer-${esc(id)}">In diesem Fenster zeigen</a></div>
   <div id="be-platz" data-lid="${esc(id)}"></div></section>`;
-window.__BE = { vollbild, nachRender, neu, karte };
+// Aus der Live-Statistik: alle schauen nach vorne, die Aufgabe steht gross da. Nochmals = zurück zum Stand davor
+function stopp(id, text) {
+  if (lid !== id) return false;
+  if (z.stopp && !text) { const { laeuft: an, ...v } = z.stopp; Object.assign(z, v); if (an) stelle(z.rest, true); z.stopp = null; }
+  else {
+    const vor = z.stopp || { mat: z.mat, folie: z.folie, y: z.y, zoom: z.zoom, text: z.text, ampel: z.ampel, laut: z.laut, soz: z.soz, wz: [...z.wz], laeuft: laeuft() };
+    if (!z.stopp) stelle(rest(), false);
+    Object.assign(z, { stopp: vor, mat: "text", text, ampel: "rot", laut: "still", soz: "plenum", folie: 0, y: 0, zoom: 1, spielt: false }); if (!z.wz.includes("ampel")) z.wz = [...z.wz.slice(0, 3), "ampel"];
+  }
+  alles(); merke(); return true;
+}
+const gestoppt = (id) => lid === id ? !!z.stopp : !!S.beamer[id]?.stopp;
+window.__BE = { stopp, gestoppt, vollbild, nachRender, neu, karte };
 }

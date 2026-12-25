@@ -27,7 +27,8 @@ const KAPITEL = [
 <li><strong>Notizen zur Klasse:</strong> was Claude beim Planen wissen soll (z. B. «braucht viel Bewegung am Morgen»). Keine Namen von Schülerinnen und Schülern.</li>
 <li><strong>Lern-App verwenden:</strong> ist das Häkchen gesetzt, kannst du für die Klasse Inhalte und Arbeitsblätter in die Lern-App freigeben (braucht einen Klassencode, siehe <a href="#hilfe-auswertung">Lern-App-Auswertung</a>).</li>
 <li><strong>Lektionen löschen …</strong> (Einstellungen der Klasse): nur die noch nicht gehaltenen oder alle Lektionen, auf Wunsch auch Themen und Prüfungen. Material dieser Lektionen wird mitgelöscht.</li>
-<li><strong>Klasse löschen</strong> löscht auch alle Lektionen, Themen, Prüfungen und Materialien der Klasse.</li>
+<li>${K("Klasse archivieren …")}: Die Klasse verschwindet aus Übersicht und Woche, bleibt aber mit allem gespeichert. Siehe <a href="#hilfe-archiv">Archiv</a>.</li>
+<li>${K("Klasse löschen …")} entfernt die Klasse endgültig. Vergangene Lektionen bleiben im Archiv, ausser du nimmst das Häkchen weg.</li>
 </ul>`],
   ["schuljahr", "Schuljahr und Ferienplan", `
 <p>Unter <a href="#einstellungen">Einstellungen</a> → «Schuljahr und Ferienplan». Einmal pro Schuljahr, gilt für alle Klassen.</p>
@@ -63,6 +64,7 @@ const KAPITEL = [
 <li><strong>Ausfall:</strong> Setzt du eine Lektion auf «fällt aus», erscheint ${K("Mit Puffer auffangen")}. Die Lektion wird am nächsten Termin nachgeholt, die folgenden rücken nach bis zum nächsten Puffer vor den Ferien, der dafür entfällt. Verschiebt sich dabei eine Prüfung, sagt es die App vorher.</li>
 <li>Per <a href="#hilfe-sprache">Gespräch</a>: «Verschieb die Prüfung zu Internet nach die Herbstferien» erstellt einen Entwurf, den du in der Zeitleiste prüfst und übernimmst.</li>
 <li>${K("Übersicht nach Abschnitten")}: aufklappbar, zeigt die Blöcke ab heute.</li>
+<li>Bei langen Plänen ist nur der erste Abschnitt offen. Die anderen zeigen eine Zusammenfassung; ein Klick auf den Titel öffnet sie.</li>
 </ul>
 <ul>
 <li>${K("Nur Termine anlegen")}: leere Lektionen ohne Claude.</li>
@@ -97,6 +99,14 @@ const KAPITEL = [
 <li>${K("Fehlende Standardmethoden ergänzen")} fügt die Startliste wieder hinzu, ohne deine Einträge zu löschen.</li>
 <li>Claude schlägt nur Methoden aus dieser Liste vor. Die Startliste ist nicht Zeile für Zeile mit der Methodenkartei Oldenburg abgeglichen.</li>
 </ul>`],
+  ["lehrplan", "Lehrplanbezug", `
+<ol>
+<li><strong>Hochladen:</strong> Einstellungen → Lehrplan. Fach eintragen, PDF wählen. Am besten geht das PDF des Fachbereichs mit auswählbarem Text. Claude liest die Kompetenzen heraus.</li>
+<li><strong>Prüfen:</strong> Die App vergleicht jeden Code und Wortlaut mit dem PDF. Was nicht übereinstimmt, ist abgewählt und markiert. Mach Stichproben, ob etwas fehlt, dann ${K("Geprüft, Liste verwenden")}.</li>
+<li><strong>Wählen:</strong> beim Thema (Klasse → Themen & Prüfungen) oder in der Lektion (Tab «1 Planung»). ${K("Claude schlägt vor")} kreuzt nur Einträge aus deiner Liste an. Eine Lektion ohne eigene Auswahl übernimmt die des Themas.</li>
+<li><strong>Präparation:</strong> Beim Erstellen setzt die App den Abschnitt «Lehrplanbezug» ein: Code, Kompetenzbereich, Kompetenz, Stufe, Bezug zu den Lernzielen, Quelle. Der Wortlaut kommt aus der Liste, nicht von Claude. Für eine bestehende Präparation: ${K("In die Präparation einsetzen")}.</li>
+</ol>
+<p>Prüfe vor der Abgabe an der PH, ob ihre Vorlage noch andere Angaben verlangt.</p>`],
   ["material", "Material, Präparation und Methodenerklärung", `
 <p>Tab «2 Material» einer Lektion. Voraussetzung: Die Lektion hat einen Ablauf.</p>
 <h3>Alles auf einmal</h3>
@@ -215,11 +225,25 @@ const KAPITEL = [
 <li>${K("Als Vorlage speichern")} merkt sich Werkzeuge, Timer und Notiz unter einem Namen. Die Vorlage gibt es danach in jeder Lektion.</li>
 <li>Der Beamer zeigt auch, was für die Geräte der Klasse noch gesperrt ist. Zeigst du ein Lösungsblatt, sieht es die Klasse.</li>
 </ul>`],
+  ["archiv", "Archiv", `
+<p>Menü «Archiv»: alle vergangenen Lektionen mit Ablauf und Unterlagen, auch von archivierten Klassen. Du musst nichts ablegen, sie stehen nach dem Unterricht von selbst dort.</p>
+<ul>
+<li>Suche nach Thema, Titel, Ziel, Methode oder Unterlage. Filter für Fach, Stufe und Schuljahr.</li>
+<li>${K("Ansehen")} zeigt zuerst, was laut Nachbesprechung beim nächsten Mal anders sein soll.</li>
+<li>${K("Übernehmen …")} kopiert die Lektion in eine geplante Lektion. Planung und Unterlagen sind einzeln wählbar. In einer Lektion geht das auch über ${K("Aus dem Archiv übernehmen")}.</li>
+<li>${K("Ganzes Thema übernehmen …")} verteilt alle Lektionen des Themas der Reihe nach auf die neue Klasse. Lektionen mit Inhalt bleiben unberührt.</li>
+<li>${K("Mit Claude anpassen")} in der neuen Lektion nimmt den bewährten Ablauf und ändert nur, was Rückmeldung, Wünsche oder eine andere Dauer verlangen.</li>
+<li>Nicht kopiert werden Abgaben, Ergebnisse, Klassencode, Freigaben und Dateien, die nur in OneDrive liegen. In der neuen Klasse ist alles gesperrt, bis du es freigibst.</li>
+<li>Eine geplante Lektion nimmst du mit ${K("Ins Archiv")} oben in der Lektion von Hand auf.</li>
+</ul>
+<h3>Klasse archivieren</h3>
+<p>Klasse → Einstellungen → ${K("Klasse archivieren …")}. Dabei kannst du den Zugang zur Lern-App schliessen. Unten auf der Seite «Archiv» holst du die Klasse zurück. Nach dem Schliessen braucht sie einen neuen Klassencode.</p>`],
   ["live", "Live-Statistik", `
 <p>Tab «3 Unterricht» einer Lektion. Während die Klasse ein Arbeitsblatt ausfüllt, siehst du pro Aufgabe, wie viele sie richtig, teilweise, falsch oder noch nicht gelöst haben.</p>
 <ul>
 <li>Das Feld läuft von selbst, sobald ein ausfüllbares Arbeitsblatt freigegeben ist. Es schaut alle 5 Sekunden nach.</li>
 <li><strong>Achtung:</strong> Sind bei einer Aufgabe mindestens 60 % der Antworten falsch, erscheint eine Meldung (ab 4 Antworten). Die Grenze stellst du auf 50, 60 oder 70 %. ${K("Besprochen")} blendet die Meldung aus.</li>
+<li>${K("Stopp")} an der Meldung stellt die Ampel auf dem Beamer auf Rot, hält den Timer an und zeigt die Aufgabe gross, ohne Lösung. ${K("Weiter arbeiten")} stellt den Stand von vorher her. Das geschieht nie von selbst. Auf den Geräten der Klasse ändert sich nichts.</li>
 <li>Auf eine Aufgabe tippen zeigt, was gewählt wurde, die häufigsten falschen Antworten und die Lösung.</li>
 <li>«Teilweise» heisst: mindestens die Hälfte stimmt. Halb Ausgefülltes zählt erst, wenn das Gerät bei einer späteren Aufgabe ist oder abgegeben hat.</li>
 <li>Offene Antworten zählen nur als ausgefüllt.</li>
@@ -344,6 +368,7 @@ const KAPITEL = [
 <ul>
 <li><strong>Schuljahr und Ferienplan:</strong> siehe <a href="#hilfe-schuljahr">Schuljahr und Ferienplan</a>.</li>
 <li><strong>OneDrive:</strong> Hauptordner für alle Klassen. Es gilt das Microsoft-Konto, das in claude.ai unter Einstellungen → Connectors mit «Microsoft 365» verbunden ist.</li>
+<li><strong>Lehrplan:</strong> siehe <a href="#hilfe-lehrplan">Lehrplanbezug</a>.</li>
 <li><strong>Methodenkatalog:</strong> siehe <a href="#hilfe-methoden">Methodenkatalog</a>.</li>
 <li><strong>Sicherung:</strong> ${K("Vollständige Sicherung herunterladen")} erstellt eine ZIP-Datei mit allen Daten und hochgeladenen Dateien. Im Ordner «Unterlagen» liegt jedes Dokument als HTML und lässt sich ohne Claude öffnen. Mach das vor den Ferien und vor grossen Änderungen.</li>
 <li><strong>Wiederherstellen:</strong> ${K("Sicherung einlesen")} und das ZIP wählen (nicht entpacken). Du siehst zuerst, was fehlt und was anders ist. «Nur Fehlendes ergänzen» holt Gelöschtes zurück, «Auch Geändertes zurücksetzen» ersetzt Neueres. Gelöscht wird nichts.</li>

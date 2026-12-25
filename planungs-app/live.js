@@ -7,7 +7,7 @@ const q = (s) => `'${String(s).replace(/'/g, "''")}'`, UUID_RE = /^[0-9a-f-]{36}
 const TAKT = 5000, MIND = 4, STUFEN = [50, 60, 70];
 const schwelle = () => STUFEN.includes(+S.einstellungen.live?.schwelle) ? +S.einstellungen.live.schwelle : 60;
 let lid = "", daten = null, zeit = 0, fehler = "", pech = 0, timer = 0, laeuft = false, pause = false, geputzt = false;
-const auf = new Set(), gemeldet = new Set(), besprochen = new Set();
+const aufgaben = new Map(), auf = new Set(), gemeldet = new Set(), besprochen = new Set();
 
 function blaetter(id) {
   const da = new Map();
@@ -66,10 +66,12 @@ function inhalt(id) {
   const bs = blaetter(id), an = offenDa(id), da = lid === id && daten;
   const teile = bs.map(x => ({ ...x, z: da ? daten.filter(z => z.blatt === x.b.supabaseId && z.version === (x.b.version || 1)) : [] })).filter(x => x.frei || x.z.length).map(x => ({ ...x, r: zaehlen(x.b, x.z) }));
   const warn = teile.flatMap(x => x.r.filter(r => r.achtung).map(r => ({ id: x.bid + ":" + (x.b.version || 1) + ":" + r.nr, x, r }))).filter(w => !besprochen.has(w.id));
+  aufgaben.clear(); for (const w of warn) aufgaben.set(w.id, w.r);
   const stand = pause ? "Angehalten" : fehler ? "" : !an ? "Kein Arbeitsblatt freigegeben" : zeit ? "Live" : "Wird geladen …";
   return { warn, html: `<div class="reihe zwischen"><h2>Live-Statistik</h2><div class="reihe"><span class="chip ${stand === "Live" ? "gehalten" : ""}">${stand || "Unterbrochen"}</span>${window.__HILFE_LINK ? window.__HILFE_LINK("live") : ""}</div></div>
     ${fehler ? `<p class="hinweis">${esc(fehler)} Nächster Versuch von selbst.${zeit ? ` Stand ${new Date(zeit).toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" })}.` : ""}</p>` : ""}
-    ${warn.map(w => `<div class="lv-alarm"><div><strong>Achtung, Aufgabe ${w.r.nr}${teile.length > 1 ? ` (${esc(w.x.titel)})` : ""}:</strong> ${w.r.falsch} von ${w.r.n} falsch</div><div class="reihe">${auf.has(w.id) ? "" : `<button class="klein" data-a="lv-auf" data-v="${esc(w.id)}">Ansehen</button>`}<button class="klein" data-a="lv-ok" data-v="${esc(w.id)}">Besprochen</button></div></div>`).join("")}
+    ${window.__BE?.gestoppt(id) ? `<div class="lv-alarm"><div><strong>Stopp ist auf dem Beamer.</strong> Der Timer steht.</div><button class="klein pri" data-a="lv-weiter">Weiter arbeiten</button></div>` : ""}
+    ${warn.map(w => `<div class="lv-alarm"><div><strong>Achtung, Aufgabe ${w.r.nr}${teile.length > 1 ? ` (${esc(w.x.titel)})` : ""}:</strong> ${w.r.falsch} von ${w.r.n} falsch</div><div class="reihe">${auf.has(w.id) ? "" : `<button class="klein" data-a="lv-auf" data-v="${esc(w.id)}">Ansehen</button>`}${window.__BE ? `<button class="klein" data-a="lv-stopp" data-v="${esc(w.id)}">Stopp</button>` : ""}<button class="klein" data-a="lv-ok" data-v="${esc(w.id)}">Besprochen</button></div></div>`).join("")}
     ${teile.map(x => { const n = x.z.length, ab = x.z.filter(z => z.abgegeben).length;
       return `<h3>${esc(x.titel)}</h3><p class="klein-t">${n ? `${n} ${n === 1 ? "Gerät" : "Geräte"}, ${ab} abgegeben` : "Noch kein Gerät hat das Blatt geöffnet."}</p>${n ? `<ol class="lv">${x.r.map(r => aufgabe(x, r, n)).join("")}</ol>` : ""}`; }).join("")}
     ${teile.some(x => x.z.length) ? `<p class="klein-t mut lv-legende"><i class="lv-gut"></i> richtig <i class="lv-teils"></i> teilweise <i class="lv-falsch"></i> falsch <i class="lv-offen"></i> noch offen</p>` : ""}
@@ -118,6 +120,10 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) clear
 
 aktionen["lv-auf"] = (el) => { const v = el.dataset.v; auf.has(v) ? auf.delete(v) : auf.add(v); zeichnen(); };
 aktionen["lv-ok"] = (el) => { besprochen.add(el.dataset.v); zeichnen(); };
+// «Stopp»: Ampel rot und Aufgabe ohne Lösung auf dem Beamer. Nur auf Klick
+aktionen["lv-stopp"] = (el) => { const r = aufgaben.get(el.dataset.v); if (!r || !lid) return; const p = r.p, o = (p.optionen || []).map(x => "–  " + (x?.text ?? x)), l = (p.teile || []).join(" ____ ");
+  if (window.__BE.stopp(lid, [`Aufgabe ${r.nr}`, p.frage, l, ...o].filter(Boolean).join("\n").slice(0, 700))) { zeichnen(); toast("Der Beamer zeigt Stopp und die Aufgabe. Auf den Geräten ändert sich nichts.", 6000); } };
+aktionen["lv-weiter"] = () => { window.__BE.stopp(lid, ""); zeichnen(); };
 aktionen["lv-pause"] = () => { pause = !pause; zeichnen(); if (!pause) holen(); };
 document.addEventListener("change", (ev) => { if (ev.target.dataset?.a !== "lv-schwelle") return; const v = +ev.target.value; ev.target.blur(); Promise.resolve(speichern("einstellungen", "live", { ...(S.einstellungen.live || {}), schwelle: v })).then(zeichnen).catch(e => toast(P.fehlerText(e))); });
 window.__LV = { karte, nachRender, holen };
