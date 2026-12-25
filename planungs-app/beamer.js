@@ -47,10 +47,16 @@ function lese(id) {
   if (r.ende && Date.now() - r.ende > 36e5) { r.ende = 0; r.rest = r.dauer; } // von einer früheren Stunde
   return r;
 }
-let warte = 0, offen = false;
+let warte = 0, offen = false, mitZuletzt = "", stempel = 0;
+const meine = new Set(); // Zeitstempel der eigenen Speicherungen: ihre verspätete Rückmeldung darf neuere Klicks nicht überschreiben
+// Was davon auf den Geräten der Klasse stehen kann: [Teil, Folie oder Seite]
+function mitWert() {
+  if (z.mat === "auftrag") return [window.__UN.eintraege(lid).find(e => e.eigen && e.phase === z.phase && e.art === "auftrag")?.ref || "", 0];
+  if (!/^[me]:/.test(z.mat)) return ["", 0]; const s = sorte(); return [z.mat, s === "folien" || s === "pdf" ? z.folie : 0];
+}
 function merke(spaet) {
   const id = lid; offen = true; clearTimeout(warte); status("Wird gespeichert …");
-  const tu = async () => { try { const d = Object.fromEntries(NUR.map(k => [k, z[k]])); offen = false; await speichern("beamer", id, { ...d, klasseId: S.lektionen[id]?.klasseId || "", zeit: Date.now() }); if (id === lid) status("Gespeichert um " + uhr(new Date())); } catch (e) { console.warn(e); status("Nicht gespeichert: " + P.fehlerText(e)); } };
+  const vor = S.beamer[id], tu = async () => { try { if (window.__UN.mitAn(id)) { const w = mitWert(), k = JSON.stringify([id, w]); if (k !== mitZuletzt || !vor || vor.mat !== z.mat || vor.folie !== z.folie || vor.phase !== z.phase) { mitZuletzt = k; window.__UN.mitSenden(id, ...w); } } const d = Object.fromEntries(NUR.map(k => [k, z[k]])); offen = false; stempel = Math.max(stempel + 1, Date.now()); meine.add(stempel); if (meine.size > 60) meine.delete(meine.values().next().value); await speichern("beamer", id, { ...d, klasseId: S.lektionen[id]?.klasseId || "", zeit: stempel }); if (id === lid) status("Gespeichert um " + uhr(new Date())); } catch (e) { console.warn(e); status("Nicht gespeichert: " + P.fehlerText(e)); } };
   if (spaet) warte = setTimeout(tu, 500); else return tu();
 }
 const rest = () => z.ende ? Math.max(0, Math.ceil((z.ende - Date.now()) / 1000)) : z.rest;
@@ -212,7 +218,8 @@ addEventListener("message", (ev) => {
 const kn = (d, v, n, an) => `<button data-${d}="${esc(v)}"${an == null ? "" : ` aria-pressed="${!!an}"`}>${esc(n)}</button>`;
 const vorlagen = () => Object.entries(S.beamer).filter(([i]) => eigen(i)).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name)));
 function mehr() {
-  const s = z.wz, r = [];
+  const s = z.wz, r = [], [ref] = mitWert(), mi = window.__UN.mitStand(lid, ref);
+  if (mi.da) r.push(["Geräte", kn("tu", "mit", mi.an ? "Mitschauen beenden" : "Mitschauen starten", mi.an) + (!mi.an ? "" : mi.e?.frei ? `<span>Zeigen «${esc(mi.e.titel)}»${mi.e.geaendert ? ", noch die ältere Fassung" : ""}</span>` + (mi.e.geaendert ? kn("tu", "mitfrei", "Änderung freigeben") : "") : `<span>Zeigen «Schau nach vorne»${mi.e ? `, «${esc(mi.e.titel)}» ist gesperrt` : ""}</span>${mi.e && !mi.e.fehlt ? kn("tu", "mitfrei", "Freigeben") : ""}`) + (P.heute() === S.lektionen[lid].datum ? "" : "<span>Die Lektion ist nicht auf heute datiert: Bis die Geräte Start oder Freigaben bemerken, vergeht bis zu 1 Minute.</span>")]);
   if (s.includes("timer") || s.includes("uhr")) r.push(["Timer", kn("tu", "start", z.ende && rest() ? "Pause" : "Start") + kn("tu", "minus", "−1 min") + kn("tu", "plus", "+1 min") + [1, 3, 5, 10, 15, 20].map(m => kn("min", m, m + " min")).join("") + kn("tu", "ton", "Ton am Schluss", z.ton)]);
   if (s.includes("ampel")) r.push(["Ampel", kn("ampel", "rot", "Rot", z.ampel === "rot") + kn("ampel", "gelb", "Gelb", z.ampel === "gelb") + kn("ampel", "gruen", "Grün", z.ampel === "gruen")]);
   if (s.includes("sozial")) r.push(["Sozialform", Object.entries(SOZ).map(([v, n]) => kn("soz", v, n, z.soz === v)).join("")]);
@@ -257,9 +264,12 @@ const TU = {
   gross() { z.zoom = Math.min(sorte() === "blatt" ? 2 : 1.5, +(z.zoom + .25).toFixed(2)); }, klein() { z.zoom = Math.max(sorte() === "blatt" ? .5 : 1, +(z.zoom - .25).toFixed(2)); if (z.zoom <= 1 && sorte() !== "blatt") z.y = 0; },
   film() { z.spielt = !z.spielt; }, nummer() { z.zufall = { nr: 1 + Math.floor(Math.random() * z.anz) }; },
   gruppen() { const a = misch(z.anz), k = klemm(Math.floor(z.anz / z.gr), 1, 20), g = [...Array(k)].map(() => []); a.forEach((x, i) => g[i % k].push(x)); z.zufall = { gr: g.map(x => x.sort((p, q) => p - q).join(" ")) }; } };
+let mitBusy = false;
 const EXTRA = {
   vorlage() { dialog(`<h2>Als Vorlage speichern</h2><p>Gespeichert werden Werkzeuge, Timer, Notiz, «Das brauchst du» und die Gruppengrösse, nicht das Material der Lektion.</p><div class="feld"><label for="bv-n">Name</label><input id="bv-n" maxlength="60" placeholder="z. B. Werkstatt"></div>`, async (d) => { const n = d.querySelector("#bv-n").value.trim(); if (!n) return false; const alt = vorlagen().find(([, v]) => v.name === n)?.[0]; await speichern("beamer", alt || "vorlage-" + neueId(), { name: n, wz: z.wz, dauer: z.dauer, ton: z.ton, notiz: z.notiz, brauchst: z.brauchst, anz: z.anz, gr: z.gr, zeit: Date.now() }); status(`Vorlage «${n}» gespeichert.`); alles(); }); },
   vorlagen() { dialog(`<h2>Vorlagen löschen</h2>${vorlagen().map(([i, v]) => `<label style="display:flex;gap:8px;align-items:center;font-size:16px;color:inherit;min-height:40px"><input type="checkbox" value="${esc(i)}" style="width:22px;height:22px">${esc(v.name)}</label>`).join("")}`, async (d) => { for (const c of d.querySelectorAll("input:checked")) await P.loeschen("beamer", c.value); alles(); }, "Löschen"); },
+  async mit() { if (mitBusy) return; mitBusy = true; status("Wird gesendet …"); const an = window.__UN.mitAn(lid); try { await window.__UN.mitSchalten(lid, ...mitWert()); mitZuletzt = ""; status(an ? "Mitschauen ist beendet." : "Die Geräte der Klasse schauen mit."); } catch (e) { status(e?.message || "Mitschauen hat nicht geklappt."); } finally { mitBusy = false; alles(); } },
+  async mitfrei() { const [ref] = mitWert(); if (ref) { await window.__UN.mitFreigeben(lid, ref); alles(); } },
   async zaehlen() { status("Wird gezählt …"); try { z.abg = await window.__UN.abgaben(lid); await merke(); alles(); } catch (e) { status(e?.message || "Zählen hat nicht geklappt."); } } };
 $("steuer").addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return; try { ac ||= new AudioContext(); } catch { /* ohne Ton */ }
@@ -299,7 +309,8 @@ function nachRender() {
 // Meldung der Datenbank: der andere Bildschirm hat etwas geändert
 function neu() {
   if (!host.isConnected || !lid) { const r = P.route(); if (r.r === "beamer") vollbild(r.id); return; }
-  if (offen || !S.beamer[lid]) return; const n = lese(lid), a = JSON.stringify(NUR.map(k => z[k])); if (a === JSON.stringify(NUR.map(k => n[k]))) { alles(); return; }
+  if (offen || !S.beamer[lid]) return; if (meine.has(S.beamer[lid].zeit)) { alles(); return; }
+  const n = lese(lid), a = JSON.stringify(NUR.map(k => z[k])); if (a === JSON.stringify(NUR.map(k => n[k]))) { alles(); return; }
   z = n; warUm = rest() === 0; alles();
 }
 const karte = (id) => `<section class="karte" style="margin-bottom:18px"><div class="reihe zwischen"><h2>Beamer</h2>${window.__HILFE_LINK ? window.__HILFE_LINK("beamer") : ""}</div>

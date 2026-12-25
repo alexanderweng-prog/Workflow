@@ -35,7 +35,8 @@ Tab «3 Unterricht» → «Beamer»: Material gross, daneben bis zu vier Werkzeu
 - Entscheide Alex 22.12.2026: Der Beamer zeigt immer, was Alex auswählt, auch Gesperrtes. Projiziert wird vom Mac über Apple TV als separater Bildschirm.
 - [ ] Am Mac testen: Apple TV als separater Bildschirm, Beamer-Fenster im Vollbild, Ton des Timers.
 - [ ] Aufbau, Bilder der Sozialformen und Werkzeuge abnehmen.
-- [ ] «Mitschauen» auf den Geräten der Klasse: nur ein Knopf, nie automatisch, nur Freigegebenes (Vorschlag, noch zu bestätigen). Vorher die Verzögerung testen: Heute fragen die Geräte alle 5 Sekunden; eine Live-Verbindung über Supabase ist mit Gratisplan und Schul-WLAN ungeprüft.
+- [x] «Mitschauen» auf den Geräten der Klasse (gebaut 25.12.2026): nur per Knopf in der Beamer-Steuerung, nie automatisch, nur Freigegebenes, sonst «Schau nach vorne». Im Test 1 bis 3 Sekunden Verzögerung beim Blättern, bis etwa 6 beim Start. Endet per Knopf, beim Schliessen der Lektion oder nach 3 Stunden.
+- [ ] «Mitschauen» im Schul-WLAN mit echten Geräten testen. Während dem Mitschauen fragt jedes Gerät etwa alle 2 Sekunden (sehr kleine Abfrage).
 - Textfeld (23.12.2026): eigener Text als Band unten auf dem Beamer, zusätzlich zu Material und Werkzeugen.
 
 ### Eigene Dateien, Bilder, Videos, Links (gebaut 23.12.2026)

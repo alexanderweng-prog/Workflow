@@ -219,6 +219,15 @@ const KAPITEL = [
 <li><strong>Textfeld:</strong> Was du dort schreibst, steht unten auf dem Beamer in einem Band über die ganze Breite, zusätzlich zu Material und Werkzeugen. ${K("Schrift grösser")}, ${K("Schrift kleiner")}, ${K("Sichtbar")} (ein- und ausblenden) und ${K("Leeren")}. Langer Text wird automatisch kleiner. Sind Material und Werkzeuge aus, füllt der Text den ganzen Bildschirm. Der Text gehört zur Lektion und kommt nicht in Vorlagen.</li>
 <li><strong>Werkzeuge:</strong> Timer, Ampel, Sozialform, Lautstärke, Uhr, Materialliste, Abgaben, Zufallsgruppen, QR-Code, Notiz. Gruppen nur mit Nummern, nie mit Namen.</li>
 </ul>
+<h3>Mitschauen auf den Geräten</h3>
+<ul>
+<li>In der Steuerung bei «Geräte» auf ${K("Mitschauen starten")}. Die Geräte der Klasse zeigen dann, was auf dem Beamer steht, und blättern bei Folien und PDF-Seiten mit. Von selbst startet das nie.</li>
+<li>Der Start braucht bis etwa 6 Sekunden, das Blättern danach 1 bis 3. Ist die Lektion nicht auf heute datiert, dauert der Start bis zu einer Minute.</li>
+<li>Gezeigt wird nur, was du freigegeben hast. Bei Gesperrtem, Videos, QR-Code und eigenem Text steht auf den Geräten «Schau nach vorne». Das Textfeld und die Werkzeuge bleiben auf dem Beamer. Mit ${K("Freigeben")} daneben holst du das Material auf die Geräte.</li>
+<li>Bei Arbeitsblättern und Bildern folgt nur das Blatt, nicht das Schieben und Vergrössern.</li>
+<li>Die Lernenden können mit ${K("Selber weiterarbeiten")} aussteigen und wieder einsteigen. Eingaben in Arbeitsblättern bleiben erhalten.</li>
+<li>${K("Mitschauen beenden")} bringt alle dorthin zurück, wo sie vorher waren. Es endet auch, wenn du die Lektion schliesst, oder 3 Stunden nach der letzten Änderung.</li>
+</ul>
 <h3>Speichern</h3>
 <ul>
 <li>Alles wird automatisch pro Lektion gespeichert. Unten in der Steuerung steht, wann zuletzt.</li>

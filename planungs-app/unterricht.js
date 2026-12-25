@@ -229,7 +229,8 @@ aktionen["un-offen"] = () => {
   return vorgang([], async () => {
     const sid = await kopfSichern(lid), an = !x.aktiv;
     await sql(`update public.lernapp_unterricht set aktiv = ${an} where id = ${q(sid)} returning id`);
-    await merke(lid, y => { y.aktiv = an; }); toast(an ? "Lektion wieder offen." : "Lektion geschlossen. Die Klasse sieht nichts mehr.");
+    if (!an && x.mit) await sql(`update public.lernapp_unterricht set mit_zeit = null, mit_ref = null where id = ${q(sid)} returning id`);
+    await merke(lid, y => { y.aktiv = an; delete y.mit; }); toast(an ? "Lektion wieder offen." : "Lektion geschlossen. Die Klasse sieht nichts mehr.");
   });
 };
 aktionen["un-schalten"] = (el) => {
@@ -314,6 +315,28 @@ Antworte nur mit JSON: {"teile":[{"art":"auftrag","phase":1,"titel":"...","text"
   });
 };
 
+// ---------- Mitschauen: Geräte zeigen, was auf dem Beamer steht ----------
+// Nur auf Knopfdruck. Der Server gibt nur Freigegebenes weiter; sonst steht auf den Geräten «Schau nach vorne»
+const MIT_ZEIT = 3 * 36e5; // danach beendet sich das Mitschauen, auch in Supabase (lernapp_mit)
+const mitAn = (lid) => { const x = von(lid); return !!(x?.aktiv && x.mit && Date.now() - x.mit < MIT_ZEIT); };
+function mitStand(lid, ref) { const x = von(lid); return { da: !!(x?.code && x.aktiv && UUID_RE.test(x.sid || "")), an: mitAn(lid), e: ref ? eintraege(lid).find(e => e.ref === ref) : null }; }
+let mitPlan = null, mitLaeuft = false;
+// Bei schnellem Blättern zählt nur der letzte Stand
+async function mitSenden(lid, ref, folie) {
+  mitPlan = { lid, ref, folie }; if (mitLaeuft) return; mitLaeuft = true;
+  try { while (mitPlan) { const p = mitPlan; mitPlan = null; if (!mitAn(p.lid)) continue; await sql(`update public.lernapp_unterricht set mit_ref = ${p.ref ? q(p.ref) : "null"}, mit_folie = ${p.folie | 0}, mit_zeit = now() where id = ${q(von(p.lid).sid)} returning id`); if (Date.now() - von(p.lid).mit > 6e5) await merke(p.lid, x => { x.mit = Date.now(); }); } }
+  catch (e) { console.warn(e); toast("Mitschauen: Die Geräte zeigen vielleicht noch das Vorherige. " + (e?.message || ""), 6000); } finally { mitLaeuft = false; }
+}
+async function mitSchalten(lid, ref, folie) {
+  const x = von(lid), an = !mitAn(lid); mitPlan = null;
+  await sql(`update public.lernapp_unterricht set mit_ref = ${an && ref ? q(ref) : "null"}, mit_folie = ${an ? folie | 0 : 0}, mit_zeit = ${an ? "now()" : "null"} where id = ${q(x.sid)} returning id`);
+  await merke(lid, y => { if (an) y.mit = Date.now(); else delete y.mit; });
+}
+function mitFreigeben(lid, ref) {
+  const e = eintraege(lid).find(x => x.ref === ref); if (!e) return; const los = () => vorgang([ref], () => setzen(lid, ref, true));
+  return e.nurEinzeln ? dialog(`<h2>Lösung freigeben?</h2><p>Die Klasse sieht danach «${esc(e.titel)}» mit allen Lösungen.</p>`, () => { los(); }, "Freigeben") : los();
+}
+
 // ---------- Aufräumen beim Löschen ----------
 async function teilWeg(lid, ref) {
   const x = von(lid); if (!x || !UUID_RE.test(x.sid || "") || !x.frei?.[ref]) return;
@@ -333,5 +356,5 @@ async function vorLoeschen(koll, id, alt) {
   } catch (e) { console.warn(e); toast("Gelöscht, aber für die Klasse vielleicht noch sichtbar (keine Verbindung zu Supabase).", 8000); }
 }
 
-window.__UN = { ansicht, link, qrPng, qrSvg, vorLoeschen, eintraege, abgaben };
+window.__UN = { mitAn, mitStand, mitSenden, mitSchalten, mitFreigeben, ansicht, link, qrPng, qrSvg, vorLoeschen, eintraege, abgaben };
 }

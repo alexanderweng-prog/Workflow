@@ -86,7 +86,7 @@ async function lesen(datei) {
   return { z, neu, anders, ident, weg, dateien: info.dateien.filter(d => objekt(d) && M.ID_RE.test(d.id || "") && typeof d.pfad === "string"), erstellt: info.erstellt, fehlt: Array.isArray(info.fehlt) ? info.fehlt.length : 0 };
 }
 // Verbindung zu Supabase bleibt beim Überschreiben die heutige
-const VERBINDUNG = { klassen: ["lernCode", "lernCodeAlt"], unterricht: ["code", "sid", "aktiv", "kopf", "frei"], blaetter: ["supabaseId", "code", "aktiv", "version", "versionen", "freigabeStand", "freigegeben"], lerninhalte: ["supabaseId", "code", "aktiv", "version", "freigabeStand", "freigegeben"] };
+const VERBINDUNG = { klassen: ["lernCode", "lernCodeAlt"], unterricht: ["code", "sid", "aktiv", "kopf", "frei", "mit"], blaetter: ["supabaseId", "code", "aktiv", "version", "versionen", "freigabeStand", "freigegeben"], lerninhalte: ["supabaseId", "code", "aktiv", "version", "freigabeStand", "freigegeben"] };
 const SCHLUESSEL = { klassen: "lernCode", unterricht: "code", blaetter: "supabaseId", lerninhalte: "supabaseId" };
 function mitVerbindung(k, alt, d) {
   if (!alt || !VERBINDUNG[k] || !alt[SCHLUESSEL[k]]) return d; const r = { ...d };
