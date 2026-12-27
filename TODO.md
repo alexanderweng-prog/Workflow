@@ -2,6 +2,23 @@
 
 ## Als Nächstes
 
+### Differenzierte Folgeblätter (Idee Alex 27.12.2026, noch nicht gebaut)
+Nach der Abgabe eines Arbeitsblatts bekommen die Lernenden je nach Antworten ein einfacheres oder schwereres Blatt.
+
+Ablauf (Vorschlag):
+- [ ] Im Arbeitsblatt 4 bis 8 Aufgaben als «zählt für die Zuteilung» markieren (nur Auswahl, Zuordnen, Lücken, Zahlen; offene Antworten lassen sich nicht automatisch bewerten).
+- [ ] Claude erstellt vor der Lektion zwei Folgeblätter zum gleichen Lernziel: «Nochmals üben» (kleinere Schritte, gelöstes Beispiel, Satzanfänge oder Wortliste) und «Weiterdenken» (Transfer, Begründen, eigene Beispiele). Alex prüft und gibt frei. Auf den Geräten läuft kein Claude.
+- [ ] Der Server wertet die markierten Aufgaben nach der Abgabe aus und öffnet das passende Blatt.
+- [ ] Live-Statistik: Anzahl pro Folgeblatt und welche Aufgaben den Ausschlag gaben, ohne Namen.
+- [ ] Später: Differenzieren im Blatt selbst (Tipp oder leichtere Zwischenaufgabe nach einer falschen Antwort). Verrät während dem Ausfüllen, was falsch ist.
+
+Entscheiden (Alex):
+- [ ] Zuteilung: Die App schlägt vor und die Lernenden dürfen das andere Blatt wählen (Empfehlung), oder feste Zuteilung.
+- [ ] Grenze: Startwert unter 60 % «Nochmals üben», sonst «Weiterdenken», pro Blatt änderbar. Kein belegter Wert.
+- [ ] Ein echtes Arbeitsblatt mit Lösungen als Testfall bestimmen (nicht in dieses öffentliche Repo legen).
+
+Bekannte Grenzen: Raten verfälscht bei wenigen Auswahlaufgaben; Alex sieht nicht, wer welches Blatt hat; die Klasse merkt, welches Blatt leichter ist; drei Blätter prüfen statt eines.
+
 ### Live-Statistik im Unterricht (gebaut 23.12.2026, Lern-App Version 21)
 Tab «3 Unterricht»: pro Aufgabe richtig, teilweise, falsch, offen, alle 5 Sekunden neu; Meldung ab 60 % falsch (einstellbar, ab 4 Antworten). Tabelle `lernapp_zwischen`, Funktion `lernapp_zwischenstand`.
 - [ ] Mit ein paar Geräten im Schul-WLAN ausprobieren.
