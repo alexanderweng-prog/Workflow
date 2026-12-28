@@ -459,11 +459,42 @@ knopf.disabled=!!d.zu;knopf.textContent=d.text||"Abgeben";
 alle(document,".rueck").forEach(function(r){var x=d.rueck&&d.rueck[+r.dataset.r];r.hidden=!x;r.className="rueck"+(x&&x.art?" "+x.art:"");r.textContent=x?x.text:""});
 if(d.oben)scrollTo(0,0)});
 melde({was:"bereit"})}`;
+// Kästchen (☐) in Tabellen zum Antippen. Bei Ampel, Ja/Nein, Skalen usw. gilt ein Kreuz pro Zeile.
+const KASTEN = /[☐□▢❏]|\[ ?\]/g, EINES = /^(grün|gelb|orange|rot|ja|nein|jein|teils|teilweise|richtig|falsch|wahr|stimmt|stimmt nicht|weiss nicht|weiss ich nicht|nie|selten|manchmal|oft|häufig|immer|sicher|unsicher|gut|mittel|[1-6]|\+{1,3}|[-–−]{1,3}|\+\/[-–−]|[😀🙂😐🙁☹😊😕👍👎🟢🟡🔴]\uFE0F?)$/iu;
+const FARBE = { grün: "#1F9D55", gelb: "#F2C200", orange: "#E8791A", rot: "#C62828" };
+const hatKaesten = (m) => (m.inhalt?.abschnitte || []).some(a => a.typ === "tabelle" && (a.zeilen || []).some(r => r.some(c => String(c).search(KASTEN) >= 0)));
+function kreuzZeile(r, kopf, t, j, e) {
+  const mit = r.map((c, k) => (String(c).match(KASTEN) || []).length ? k : -1).filter(k => k >= 0), titel = (k) => String(kopf?.[k] ?? "").trim();
+  const eins = mit.length > 1 && mit.every(k => EINES.test(titel(k))), name = String(r[0]).search(KASTEN) < 0 && String(r[0]).trim() || "Zeile " + (j + 1);
+  return r.map((c, k) => { let x = 0; if (!mit.includes(k)) return e(c); const f = FARBE[titel(k).toLowerCase()];
+    return String(c).split(KASTEN).map(e).join("\u0000").replace(/\u0000/g, () => `<label class="kz"><input type="checkbox" data-kz="${esc([t, name, k, x++].join("|"))}"${eins ? ` data-eins="${t}-${j}"` : ""} aria-label="${esc([name, titel(k)].filter(Boolean).join(": "))}"${f ? ` style="accent-color:${f}"` : ""}></label>`); });
+}
+// Dieselben Kästchen als Liste für die Gesamtauswertung: Tabelle → Zeile → Spalten mit Schlüssel
+function kreuzListe(m) {
+  let t = 0; const r = [];
+  for (const a of fuerKlasse(m).inhalt?.abschnitte || []) {
+    if (a.typ !== "tabelle") continue; const z = [a.kopf || [], ...(a.zeilen || [])].filter(x => x.length); if (!z.length) { t++; continue; }
+    const kopf = (a.kopf || []).length ? z[0] : null, zeilen = z.slice(kopf ? 1 : 0).map((c, j) => {
+      const name = String(c[0]).search(KASTEN) < 0 && String(c[0]).trim() || "Zeile " + (j + 1);
+      return { name, felder: c.flatMap((s, k) => { const teile = String(s).split(KASTEN), h = String(kopf?.[k] ?? "").trim(); return teile.slice(1).map((n, x) => ({ key: [t, name, k, x].join("|"), titel: [h, n.trim()].filter(Boolean).join(": ") || "Kreuz", farbe: FARBE[h.toLowerCase()] || "" })); }) };
+    }).filter(x => x.felder.length);
+    if (zeilen.length) r.push({ titel: a.ueberschrift || String(kopf?.[0] || "Tabelle"), zeilen }); t++;
+  }
+  return r;
+}
+const KREUZ_CSS = `.kz{display:inline-block;padding:7px 12px;margin:-6px -4px -6px -10px;cursor:pointer;vertical-align:middle}.kz input{display:block;width:1.35em;height:1.35em;margin:0;cursor:pointer;font-size:inherit}.kz input:focus-visible{outline:3px solid currentColor;outline-offset:2px}.kzt{font-size:.92em}@media print{.kzt{display:none}}`;
+// Meldet Kreuze dem Fenster darum herum (Beamer, Lern-App) und bekommt gespeicherte zurück
+const kreuzSkript = `function(){var k=[].slice.call(document.querySelectorAll("[data-kz]"));
+document.addEventListener("change",function(ev){var t=ev.target,x={};if(!t.dataset||!t.dataset.kz)return;
+if(t.checked&&t.dataset.eins)k.forEach(function(o){if(o!==t&&o.dataset.eins===t.dataset.eins)o.checked=false});
+k.forEach(function(o){if(o.checked)x[o.dataset.kz]=1});parent.postMessage({blatt:1,was:"kreuze",x:x},"*")});
+addEventListener("message",function(ev){if(ev.source!==parent||!ev.data||!ev.data.kreuze)return;k.forEach(function(o){o.checked=ev.data.kreuze[o.dataset.kz]===1})});
+parent.postMessage({blatt:1,was:"kreuze"},"*")}`;
 function dokHtml(m) {
   const e = maskiert, i = m.inhalt || {}, D = design(m), F = D.F, a0 = angaben(m), schema = punkteschema(m), quer = m.art === "praeparation", st = D.stil, web = st ? ST.STILE[st].web : null;
   const zahl = (v) => esc(String(v));
-  const tab = (z, kopf, kl = "") => `<div class="breit"><table class="${kl}">${kopf ? `<thead><tr>${z[0].map(c => `<th scope="col">${e(c)}</th>`).join("")}</tr></thead>` : ""}<tbody>${z.slice(kopf ? 1 : 0).map(r => `<tr>${r.map(c => `<td>${e(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-  let n = 0;
+  const tab = (z, kopf, kl = "") => `<div class="breit"><table class="${kl}">${kopf ? `<thead><tr>${z[0].map(c => `<th scope="col">${e(c)}</th>`).join("")}</tr></thead>` : ""}<tbody>${z.slice(kopf ? 1 : 0).map((r, j) => `<tr>${kreuzZeile(r, kopf ? z[0] : null, tnr, j, e).map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  let n = 0, tnr = 0; const kreuze = hatKaesten(m);
   const dig = m.digital, feld = dig && window.__BLATT.teilen(dig).pub; let nr = 0;
   const teile = (i.abschnitte || []).map(a => {
     const h = a.ueberschrift && a.typ !== "aufgabe" ? `<h2>${e(a.ueberschrift)}</h2>` : "";
@@ -471,7 +502,7 @@ function dokHtml(m) {
     if (a.typ === "bild") { const b = m._b?.[a.bild?.id]; return b ? `<figure class="bild"><img src="${b}" alt="${e(a.text || "")}" style="width:${{ klein: 35, gross: 100 }[a.breite] || 65}%">${a.text ? `<figcaption>${e(a.text)}</figcaption>` : ""}</figure>` : ""; }
     if (a.typ === "link" || a.typ === "video") { const u = linkOk(a.url), t = a.typ === "video" ? "Video" : "Link"; return `<p class="lk"><strong>${t}:</strong> ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${e(a.text || u)}</a>${a.text ? `<span class="adr"> (${esc(u)})</span>` : ""}` : e(a.text || "") + VIDEO_HIER}</p>`; }
     if (a.typ === "liste") return `${h}<ul>${(a.punkte || []).map(p => `<li>${e(p)}</li>`).join("")}</ul>`;
-    if (a.typ === "tabelle") { const z = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); return h + (z.length ? tab(z, !!(a.kopf || []).length) : ""); }
+    if (a.typ === "tabelle") { const z = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); const tb = h + (z.length ? tab(z, !!(a.kopf || []).length) + (dig && hatKaesten({ inhalt: { abschnitte: [a] } }) ? `<p class="kzt">Deine Kreuze werden ohne Namen gesendet. Deine Lehrperson sieht nur das Ergebnis der ganzen Klasse.</p>` : "") : ""); tnr++; return tb; }
     if (a.typ === "formel") return `${h}<p class="formel">${e(a.text)}</p>`;
     if (a.typ === "aufgabe" && dig && dig[n]?.typ !== "papier") { n++; const p = feld[nr]; return `<section class="aufgabe"><h3><b>Aufgabe ${n}</b> <span>${zahl(punkteText(p.punkte))}</span></h3>${p.frage ? `<p>${e(p.frage)}</p>` : ""}${eingabeHtml(p, nr++, e)}<div class="rueck" data-r="${nr - 1}" hidden></div></section>`; }
     if (a.typ === "aufgabe") { n++; if (dig) a = { ...a, linien: 0 }; return `<section class="aufgabe"><h3><b>Aufgabe ${n}</b>${a.punkte ? ` <span>${zahl(punkteText(a.punkte))}</span>` : ""}</h3><p>${e(a.text)}</p>${(a.optionen || []).length ? `<ul class="wahl">${a.optionen.map(o => `<li>${e(o)}</li>`).join("")}</ul>` : ""}${a.loesung ? `<p class="loesung"><strong>Lösung:</strong> ${e(a.loesung)}</p>` : ""}${dig ? `<p class="papier">Löse diese Aufgabe auf Papier.</p>` : ""}${'<div class="linie"></div>'.repeat(Math.min(+a.linien || 0, 12))}</section>`; }
@@ -498,7 +529,7 @@ footer{margin-top:36px;color:#${D.grau}}
 @page{size:A4 ${quer ? "landscape" : "portrait"};margin:${st ? 0 : "16mm"}}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff;font-size:${schema ? 12 : st === "kritzel" && !D.lesbar ? 14 : 11}pt}main{max-width:none;margin:0;padding:${st ? "12mm 14mm 12mm 18mm;min-height:296mm" : "0"}}.merke,tr,.wahl{break-inside:avoid}h2{break-after:avoid}.breit{overflow:visible}}
 ${st ? ST.CSS_DOK[st] : ""}
-${dig ? eingabeCss(D) : ""}
+${dig ? eingabeCss(D) : ""}${kreuze ? KREUZ_CSS : ""}
 </style></head><body><main>
 <header>${D.oben ? `<div><span class="fach">${e(label(m) || kopfText(m))}</span><h1>${e(i.titel || m.titel)}</h1></div>` : `<span>${e(label(m) || kopfText(m))}</span>`}${logo() ? `<img src="${logoUrl("grau")}" alt="Logo Sekundarschule Halingen">` : ""}</header>
 ${D.oben ? "" : `<h1><span>${e(i.titel || m.titel)}</span></h1>`}${i.untertitel ? `<p class="unter">${e(i.untertitel)}</p>` : ""}
@@ -507,7 +538,7 @@ ${schema ? tab([["Aufgabe", "Punkte", "Erreicht"], ...schema.map((p, j) => ["Auf
 ${teile}
 ${dig ? `<p class="abgabe"><button type="button" id="abgeben">Abgeben</button></p>` : ""}
 <footer>${e([a0.klasse, a0.datum].filter(Boolean).join(" · "))}</footer>
-</main>${dig ? `<script>(${eingabeSkript})()</script>` : ""}</body></html>`;
+</main>${dig ? `<script>(${eingabeSkript})()</script>` : ""}${kreuze ? `<script>(${kreuzSkript})()</script>` : ""}</body></html>`;
   return new Blob([html], { type: "text/html" });
 }
 // Unterlagen für die Klasse: ohne Lösungen in den Aufgaben und ohne Abschnitte für die Lehrperson
@@ -539,5 +570,5 @@ async function fuerNetz(m0, digital) {
   for (const x of window.__MED.bilderVon(m.inhalt)) if (!bilder["bild-" + x.id] && ersetze(await window.__MED.bildDaten(x.id), `@@bild-${x.id}@@`)) bilder["bild-" + x.id] = await window.__MED.fuerGeraet(x.id);
   return { html, bilder };
 }
-window.__D = { fuerNetz, design, fuerKlasse, karte, FARBEN, SCHRIFTEN, farbeAuto };
+window.__D = { hatKaesten, kreuzListe, fuerNetz, design, fuerKlasse, karte, FARBEN, SCHRIFTEN, farbeAuto };
 }

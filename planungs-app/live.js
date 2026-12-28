@@ -80,7 +80,7 @@ function inhalt(id) {
     ${window.__BE?.gestoppt(id) ? `<div class="lv-alarm"><div><strong>Stopp ist auf dem Beamer.</strong> Der Timer steht.</div><button class="klein pri" data-a="lv-weiter">Weiter arbeiten</button></div>` : ""}
     ${warn.map(w => `<div class="lv-alarm"><div><strong>Achtung, Aufgabe ${w.r.nr}${teile.length > 1 ? ` (${esc(w.x.titel)})` : ""}:</strong> ${w.r.falsch} von ${w.r.n} falsch</div><div class="reihe">${auf.has(w.id) ? "" : `<button class="klein" data-a="lv-auf" data-v="${esc(w.id)}">Ansehen</button>`}${window.__BE ? `<button class="klein" data-a="lv-stopp" data-v="${esc(w.id)}">Stopp</button>` : ""}<button class="klein" data-a="lv-ok" data-v="${esc(w.id)}">Besprochen</button></div></div>`).join("")}
     ${teile.map(x => { const n = x.z.length, ab = x.z.filter(z => z.abgegeben).length;
-      return `<h3>${esc(x.titel)}</h3><p class="klein-t">${n ? `${n} ${n === 1 ? "Gerät" : "Geräte"}, ${ab} abgegeben` : "Noch kein Gerät hat das Blatt geöffnet."}${ab && window.__FO.bereit(x.b) ? `<br>${verteilung(x)}` : ""}</p>${n ? `<ol class="lv">${x.r.map(r => aufgabe(x, r, n)).join("")}</ol>` : ""}`; }).join("")}
+      return `<h3>${esc(x.titel)}</h3><p class="klein-t">${n ? `${n} ${n === 1 ? "Gerät" : "Geräte"}, ${ab} abgegeben` : "Noch kein Gerät hat das Blatt geöffnet."}${ab && window.__FO.bereit(x.b) ? `<br>${verteilung(x)}` : ""}</p>${n ? `<ol class="lv">${x.r.map(r => aufgabe(x, r, n)).join("")}</ol>` : ""}${da ? kreuzHtml(x.b, kreuze[x.b.supabaseId]) : ""}`; }).join("")}
     ${teile.some(x => x.z.length) ? `<p class="klein-t mut lv-legende"><i class="lv-gut"></i> richtig <i class="lv-teils"></i> teilweise <i class="lv-falsch"></i> falsch <i class="lv-offen"></i> noch offen</p>` : ""}
     <div class="reihe klein-t"><label class="reihe" for="lv-s" style="color:inherit">Achtung ab <select id="lv-s" data-a="lv-schwelle" style="width:auto">${STUFEN.map(s => `<option value="${s}" ${s === schwelle() ? "selected" : ""}>${s} % falsch</option>`).join("")}</select></label>${an ? `<button class="klein ghost" data-a="lv-pause">${pause ? "Weiter" : "Anhalten"}</button>` : ""}</div>` };
 }
@@ -99,6 +99,22 @@ function zeichnen() {
   if (lid === id && zeit) for (const w of warn) if (!gemeldet.has(w.id)) { gemeldet.add(w.id); toast(`Achtung: Bei Aufgabe ${w.r.nr} sind ${w.r.falsch} von ${w.r.n} Antworten falsch.`, 9000); }
 }
 
+// ---------- Kreuze in Tabellen (Ampel): nur Summen ----------
+// Supabase zählt zusammen. Einzelne Geräte kommen nie hierher, und unter KMIN Geräten auch keine Summen.
+const KMIN = 5; let kreuze = {};
+const kreuzMat = (b) => { const m = b?.materialId && S.material[b.materialId]; return m && window.__D.hatKaesten(m) ? m : null; };
+async function kreuzeHolen(bs) {
+  const ids = bs.filter(b => kreuzMat(b) && UUID_RE.test(String(b.supabaseId))).map(b => b.supabaseId); if (!ids.length) return {};
+  const r = await window.__AUSW.sql(`select x.blatt, count(*)::int as n, case when count(*) >= ${KMIN} then (select jsonb_object_agg(s.k, s.c) from (select v as k, count(*)::int as c from public.lernapp_kreuze y, jsonb_array_elements_text(y.kreuze) v where y.blatt = x.blatt group by v) s) end as summen from public.lernapp_kreuze x where x.blatt in (${ids.map(q).join(", ")}) group by x.blatt`);
+  return Object.fromEntries(r.map(z => { let s = z.summen; if (typeof s === "string") try { s = JSON.parse(s); } catch { s = null; } return [z.blatt, { n: Number(z.n) || 0, s }]; }));
+}
+function kreuzHtml(b, d) {
+  const m = kreuzMat(b); if (!m) return ""; const n = d?.n || 0;
+  return `<div class="lv-kreuze"><h4>Kreuze der Klasse</h4>${n < KMIN || !d.s ? `<p class="klein-t">${n ? `${n} ${n === 1 ? "Gerät hat" : "Geräte haben"} angekreuzt.` : "Noch keine Kreuze."} Das Ergebnis erscheint ab ${KMIN} Geräten, damit niemand erkennbar ist.</p>`
+    : `<p class="klein-t">${n} Geräte haben angekreuzt.</p>${window.__D.kreuzListe(m).map(t => `<ul class="lv">${t.zeilen.map(z => { const f = z.felder.map(x => ({ ...x, c: Number(d.s[x.key]) || 0 }));
+      return `<li><div class="lv-zeile lv-kz"><b>${esc(z.name)}</b><span class="lv-balken" aria-hidden="true">${f.map(x => x.c ? `<i style="flex:${x.c} 1 0;background:${x.farbe || "var(--mut,#777)"}"></i>` : "").join("")}</span><span class="lv-zahl">${f.map(x => `${x.c} ${esc(x.titel)}`).join(" · ")}</span></div></li>`; }).join("")}</ul>`).join("")}`}</div>`;
+}
+
 // ---------- Nachschauen ----------
 const sichtbar = () => { const el = document.getElementById("un-live"); return el && !document.hidden ? el.dataset.lid : ""; };
 function planen(ms) { clearTimeout(timer); timer = setTimeout(holen, ms); }
@@ -109,7 +125,9 @@ async function holen() {
   try {
     if (!geputzt) { await window.__AUSW.sql(`delete from public.lernapp_zwischen where geaendert < now() - interval '20 hours' returning version`); geputzt = true; }
     const r = await window.__AUSW.sql(`select blatt, version, antworten, abgegeben from public.lernapp_zwischen where blatt in (${ids.map(q).join(", ")}) and geaendert > now() - interval '20 hours' order by blatt, geraet limit 600`);
+    const kr = await kreuzeHolen(blaetter(id).map(x => x.b));
     if (id === sichtbar()) {
+      kreuze = kr;
       daten = r.map(z => { let a = z.antworten; if (typeof a === "string") try { a = JSON.parse(a); } catch { a = []; } return { blatt: z.blatt, version: Number(z.version), antworten: Array.isArray(a) ? a : [], abgegeben: z.abgegeben === true || z.abgegeben === "true" }; });
       lid = id; zeit = Date.now(); fehler = ""; pech = 0;
     }
@@ -133,5 +151,5 @@ aktionen["lv-stopp"] = (el) => { const r = aufgaben.get(el.dataset.v); if (!r ||
 aktionen["lv-weiter"] = () => { window.__BE.stopp(lid, ""); zeichnen(); };
 aktionen["lv-pause"] = () => { pause = !pause; zeichnen(); if (!pause) holen(); };
 document.addEventListener("change", (ev) => { if (ev.target.dataset?.a !== "lv-schwelle") return; const v = +ev.target.value; ev.target.blur(); Promise.resolve(speichern("einstellungen", "live", { ...(S.einstellungen.live || {}), schwelle: v })).then(zeichnen).catch(e => toast(P.fehlerText(e))); });
-window.__LV = { karte, nachRender, holen };
+window.__LV = { kreuzeHolen, kreuzHtml, karte, nachRender, holen };
 }

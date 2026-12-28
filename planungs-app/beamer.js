@@ -180,8 +180,9 @@ const LENKER = `<style>nav{display:none!important}html{scrollbar-width:none}html
 var W=document.documentElement.clientWidth||innerWidth;document.body.style.zoom=Math.max(.6,Math.min(3,W/860))*d.zoom;var h=innerHeight*.8,max=Math.max(0,Math.ceil((document.documentElement.scrollHeight-innerHeight)/h));scrollTo(0,d.y*h);if(d.y>max)parent.postMessage({be:"max",y:max},"*")}
 addEventListener("message",function(e){if(e.source===parent&&e.data&&e.data.be==="an")an(e.data)});
 if(folien)document.addEventListener("keydown",function(e){e.stopImmediatePropagation()},true);
-document.addEventListener("keydown",function(e){parent.postMessage({be:"taste",k:e.key},"*")},true);parent.postMessage({be:"da"},"*")})()</script>`;
+document.addEventListener("keydown",function(e){parent.postMessage({be:"taste",k:e.key},"*")},true);document.addEventListener("change",function(e){e.target.blur()});parent.postMessage({be:"da"},"*")})()</script>`;
 let gezeigt = "", rahmen = null, lauf = 0;
+const kreuze = {}; // Kreuze in Tabellen pro Lektion und Material, nur bis das Fenster zugeht
 const schieb = () => rahmen?.contentWindow?.postMessage({ be: "an", folie: z.folie, y: z.y, zoom: z.zoom }, "*");
 async function material() {
   const m = matVon(), s = sorte(), box = $("mat"), schl = JSON.stringify([lid, z.mat, s === "pdf" ? [z.folie, z.zoom] : 0, m ? m.inhalt || m.datei : 0, z.mat === "auftrag" ? [z.phase, phasen()[z.phase], S.unterricht[lid]?.teile] : z.mat.startsWith("e:") ? S.unterricht[lid]?.teile : 0, z.mat === "text" ? [z.text, !!z.stopp] : 0]);
@@ -211,7 +212,7 @@ function nachfuehren() {
 }
 addEventListener("message", (ev) => {
   if (!rahmen || ev.source !== rahmen.contentWindow || !ev.data) return; const d = ev.data;
-  if (d.be === "da") schieb(); else if (d.be === "max" && ganz) { const y = klemm(+d.y || 0, 0, 500); if (y < z.y) { z.y = y; schieb(); merke(true); } } else if (d.be === "taste") taste(String(d.k));
+  if (d.was === "kreuze") { const k = lid + "|" + z.mat; if (d.x) kreuze[k] = d.x; else rahmen.contentWindow.postMessage({ kreuze: kreuze[k] || {} }, "*"); } else if (d.be === "da") schieb(); else if (d.be === "max" && ganz) { const y = klemm(+d.y || 0, 0, 500); if (y < z.y) { z.y = y; schieb(); merke(true); } } else if (d.be === "taste") taste(String(d.k));
 });
 
 // ---------- Steuerung ----------

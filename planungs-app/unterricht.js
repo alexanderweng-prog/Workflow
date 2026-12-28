@@ -34,7 +34,7 @@ function phaseVorschlag(l, e) {
 function eintraege(lid) {
   const l = S.lektionen[lid], x = von(lid) || {}, r = [];
   for (const m of liste("material", m => m.lektionId === lid && !P.NUR_LP.has(m.art)).sort((a, b) => (a.erstellt || 0) - (b.erstellt || 0))) {
-    if (m.inhalt) { const dig = window.__BLATT.digital(m.id); r.push({ ref: "m:" + m.id, art: P.MATERIALARTEN[m.art] ? m.art : "arbeitsblatt", titel: m.titel || "Material", stand: kurz(JSON.stringify([m.titel, m.art, m.inhalt, window.__D?.design({ ...m }), ...(dig ? [dig.stand] : [])])), dig, fehlt: dig?.fehlt || "" }); }
+    if (m.inhalt) { const dig = window.__BLATT.digital(m.id); r.push({ ref: "m:" + m.id, art: P.MATERIALARTEN[m.art] ? m.art : "arbeitsblatt", titel: m.titel || "Material", stand: kurz(JSON.stringify([m.titel, m.art, m.inhalt, window.__D?.design({ ...m }), ...(dig ? [dig.stand] : []), ...(window.__D?.hatKaesten(m) ? ["kreuze"] : [])])), dig, fehlt: dig?.fehlt || "" }); }
     else if (m.datei) r.push({ ref: "m:" + m.id, art: "datei", titel: m.titel || "Datei", stand: kurz(JSON.stringify([m.titel, m.datei.seiten])), fehlt: m.datei.typ === "video" ? "nur am Beamer möglich" : "" });
     else if (urlOk(m.onedriveUrl)) r.push({ ref: "m:" + m.id, art: "link", titel: m.titel || "Datei", url: m.onedriveUrl, stand: kurz(m.titel + m.onedriveUrl), datei: true });
   }

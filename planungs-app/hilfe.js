@@ -176,6 +176,7 @@ const KAPITEL = [
 <li>Tab «2 Material», beim Arbeitsblatt: ${K("Aufgaben prüfen")} zeigt, wie jede Aufgabe beantwortet wird und was als richtig gilt. ${K("Mit Claude umwandeln")} macht aus Lückentexten, Reihenfolgen und Zuordnungen Aufgaben, die sich selbst korrigieren. Kontrolliere danach die Lösungen.</li>
 <li>Was die App nicht sicher korrigieren kann, ist eine offene Antwort: Du bewertest sie, Claude kann vorkorrigieren. Aufgaben zum Zeichnen oder Beschriften bleiben auf Papier.</li>
 <li>Lösungen sieht die Klasse nach der Abgabe nur, wenn du «Nach der Abgabe Lösungen und Punkte zeigen» einschaltest.</li>
+<li><strong>Kästchen in Tabellen</strong> (☐, z. B. Ampel grün/gelb/rot) lassen sich antippen, auf den Geräten und auf dem Beamer. Bei Ampel, Ja/Nein und Skalen gilt ein Kreuz pro Zeile. Du siehst sie nur als Summe der Klasse (z. B. «Zyklus: 5 grün · 8 gelb · 4 rot»), in der Live-Statistik und in der Auswertung des Arbeitsblatts, und erst ab 5 Geräten. Dafür braucht das Blatt mindestens eine Aufgabe, die am Gerät ausfüllbar ist. Kreuze auf dem Beamer zählen nicht und sind weg, sobald du die Planungs-App neu lädst.</li>
 <li>Häkchen bei «Klasse kann am Gerät ausfüllen» weg: Das Blatt ist nur zum Lesen da.</li>
 </ul>
 <h3>Versionen</h3>

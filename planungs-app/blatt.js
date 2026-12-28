@@ -233,7 +233,8 @@ function auswertung(bid) {
   const kopf = `<div class="reihe zwischen" style="margin-bottom:10px"><span class="mut klein-t">${d ? `Stand ${esc(d.zeit)}` : "Noch nicht geladen."}</span>
     <button data-a="bl-laden" ${ui.busy["bll" + bid] ? "disabled" : ""}>${ui.busy["bll" + bid] ? "Lädt …" : d ? "Aktualisieren" : "Abgaben laden"}</button></div>`;
   if (!d) return kopf;
-  if (!d.zeilen.length) return kopf + `<p class="mut">Noch keine Abgaben.</p>`;
+  const kz = window.__LV.kreuzHtml(b, d.kreuze?.[b.supabaseId]);
+  if (!d.zeilen.length) return kopf + `<p class="mut">Noch keine Abgaben.</p>` + kz;
   const r = berechnen(b, d);
   const v = b.version || 1;
   const nAlt = r.abg.filter(a => a.version !== v).length;
@@ -253,7 +254,7 @@ function auswertung(bid) {
     <p class="klein-t">Lösung: ${esc(loesungText(o.p, o.l))}</p>
     ${o.falsch.length ? `<p class="klein-t">Häufig falsch: ${o.falsch.map(([t, n]) => `«${esc(t)}» (${n}×)`).join(", ")}</p>` : ""}
     ${o.offen ? offenListe(bid, i, o, kv[i]) : ""}
-  </article>`).join("")}`;
+  </article>`).join("")}${kz}`;
 }
 
 function offenListe(bid, i, o, vorschlag) {
@@ -493,7 +494,7 @@ async function laden(bid) {
   try {
     const zeilen = (await sql(`select id, version, antworten, datum from public.lernapp_abgaben where blatt = ${q(b.supabaseId)} order by id limit 3000`))
       .map(z => ({ id: Number(z.id), version: Number(z.version) || 1, antworten: Array.isArray(z.antworten) ? z.antworten : (() => { try { return JSON.parse(z.antworten); } catch { return []; } })(), datum: String(z.datum || "") }));
-    (ui.blAbg ||= {})[bid] = { zeilen, zeit: new Date().toLocaleString("de-CH", { dateStyle: "short", timeStyle: "short" }) };
+    (ui.blAbg ||= {})[bid] = { zeilen, kreuze: await window.__LV.kreuzeHolen([b]), zeit: new Date().toLocaleString("de-CH", { dateStyle: "short", timeStyle: "short" }) };
   } catch (e) { toast(e.message, 6000); }
   finally { ui.busy["bll" + bid] = false; render(); }
 }
