@@ -10,6 +10,10 @@ Nach der Abgabe schlägt die App «Nochmals üben» oder «Weiterdenken» vor. E
 
 Bekannte Grenzen: Raten verfälscht bei wenigen Auswahlaufgaben; Alex sieht nicht, wer welches Blatt hat; die Klasse merkt, welches Blatt leichter ist; drei Blätter prüfen statt eines.
 
+### Kästchen in Tabellen, z. B. Ampel (gebaut 28.12.2026, Lern-App Version 24)
+Antippbar auf Beamer und Geräten, Auswertung nur als Summe der Klasse ab 5 Geräten.
+- [ ] Alex: Merksatz «Niemand sieht dein Blatt» anpassen, «Änderung freigeben» tippen, auf einem Gerät und am Mac testen.
+
 ### Live-Statistik im Unterricht (gebaut 23.12.2026, Lern-App Version 21)
 Tab «3 Unterricht»: pro Aufgabe richtig, teilweise, falsch, offen, alle 5 Sekunden neu; Meldung ab 60 % falsch (einstellbar, ab 4 Antworten). Tabelle `lernapp_zwischen`, Funktion `lernapp_zwischenstand`.
 - [ ] Mit ein paar Geräten im Schul-WLAN ausprobieren.
@@ -18,8 +22,9 @@ Tab «3 Unterricht»: pro Aufgabe richtig, teilweise, falsch, offen, alle 5 Seku
 
 ### Lehrplanbezug in der Präparation für die PH (gebaut 25.12.2026)
 Einstellungen → Lehrplan: PDF pro Fach, Claude liest die Kompetenzen, die App vergleicht Code und Wortlaut mit dem PDF, Alex gibt die Liste frei. Auswahl pro Thema und Lektion, Abschnitt «Lehrplanbezug» in der Präparation.
-- [ ] Alex: Lehrplan-PDF (NuT, Sport, MuI) hochladen und Liste prüfen. Bisher nur mit einem selbst gemachten Test-PDF getestet.
-- [ ] Prüfen, ob die Plakate reichen (auswählbarer Text, alle Stufen). Sonst die PDF des Fachbereichs nehmen.
+- [x] Plakate des Kantons (NuT, Sport, MuI) reichen (28.12.2026): Die App liest sie direkt nach dem Aufbau, ohne Claude, mit Zyklus und verbindlichen Inhalten. Alle Stufen gefunden (NuT 107, Sport 97, MuI 64), Wortlaut gleich wie im PDF.
+- [ ] Alex: die drei Plakate in den Einstellungen hochladen, Stichproben machen, freigeben.
+- Bekannt: Anwendungskompetenzen (MuI) haben keinen eigenen Code und fehlen. Grundanspruch (grau) wird nicht markiert. Ändert der Kanton den Aufbau der Plakate, liest wieder Claude.
 - [ ] Alex: Vorlage oder Vorgaben der PH für Präparationen, damit Aufbau und Angaben stimmen.
 - PDF und Wortlaut bleiben in der privaten App, nicht im öffentlichen Repo.
 

@@ -101,7 +101,7 @@ const KAPITEL = [
 </ul>`],
   ["lehrplan", "Lehrplanbezug", `
 <ol>
-<li><strong>Hochladen:</strong> Einstellungen → Lehrplan. Fach eintragen, PDF wählen. Am besten geht das PDF des Fachbereichs mit auswählbarem Text. Claude liest die Kompetenzen heraus.</li>
+<li><strong>Hochladen:</strong> Einstellungen → Lehrplan. Fach eintragen, PDF wählen. Am besten geht das Plakat des Kantons («Poster»): Die App liest es direkt, mit Zyklus und verbindlichen Inhalten. Andere PDF mit auswählbarem Text liest Claude. Die Anwendungskompetenzen in Medien und Informatik haben keinen eigenen Code und fehlen darum.</li>
 <li><strong>Prüfen:</strong> Die App vergleicht jeden Code und Wortlaut mit dem PDF. Was nicht übereinstimmt, ist abgewählt und markiert. Mach Stichproben, ob etwas fehlt, dann ${K("Geprüft, Liste verwenden")}.</li>
 <li><strong>Wählen:</strong> beim Thema (Klasse → Themen & Prüfungen) oder in der Lektion (Tab «1 Planung»). ${K("Claude schlägt vor")} kreuzt nur Einträge aus deiner Liste an. Eine Lektion ohne eigene Auswahl übernimmt die des Themas.</li>
 <li><strong>Präparation:</strong> Beim Erstellen setzt die App den Abschnitt «Lehrplanbezug» ein: Code, Kompetenzbereich, Kompetenz, Stufe, Bezug zu den Lernzielen, Quelle. Der Wortlaut kommt aus der Liste, nicht von Claude. Für eine bestehende Präparation: ${K("In die Präparation einsetzen")}.</li>
