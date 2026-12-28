@@ -127,7 +127,7 @@ ${FORMAT}
 - icon: ein passendes Emoji für das Kapitel.
 Antworte nur mit JSON: {"icon":"📘","karten":[{"titel":"...","text":"...","merksatz":"..."}],"uebungen":[{"typ":"auswahl","frage":"...","optionen":["..."],"richtig":0,"erklaerung":"..."}],"sortieren":[]}`);
     const b = bereinigen(r, x?.inhalt);
-    const inhalt = { kapitel: { id: t.kapitelId, titel: t.titel, icon: b.kapitel.icon, karten: b.kapitel.karten }, uebungen: b.uebungen, sortieren: b.sortieren };
+    const inhalt = { kapitel: { id: P.kapId(t.kapitelId || t.titel), titel: t.titel, icon: b.kapitel.icon, karten: b.kapitel.karten }, uebungen: b.uebungen, sortieren: b.sortieren };
     const id = x?.id || neueId();
     await speichern("lerninhalte", id, { ...(x || { lektionId: lid, klasseId: l.klasseId, erstellt: Date.now() }), ...(x ? { vorher: x.inhalt } : {}), inhalt });
     if (b.verworfen) toast(`${b.verworfen} fehlerhafte Frage${b.verworfen > 1 ? "n" : ""} aussortiert.`);
@@ -146,7 +146,7 @@ async function freigeben(lid) {
   const x = vonLektion(lid), l = S.lektionen[lid], k = S.klassen[l.klasseId];
   if (!x || !k?.lernCode) throw new Error("Zuerst einen Klassencode erstellen.");
   {
-    const json = q(JSON.stringify(x.inhalt)) + "::jsonb";
+    const json = q(JSON.stringify({ ...x.inhalt, kapitel: { ...x.inhalt.kapitel, id: P.kapId(x.inhalt.kapitel?.id || x.inhalt.kapitel?.titel) } })) + "::jsonb";
     let id = x.supabaseId, version = x.version || 1;
     if (id && x.code === k.lernCode && UUID_RE.test(String(id))) {
       const neu = x.aktiv && geaendert(x) ? version + 1 : version;
@@ -228,7 +228,7 @@ aktionen["li-erg-weg"] = () => { delete ui.liVorschlag[lektionId()]; render(); }
 // Gilt pro Klasse; ohne Klassencode nur lokal gespeichert, beim Erstellen des Codes nachgetragen.
 async function bereichSetzen(kid, themen) {
   const k = S.klassen[kid]; if (!k?.lernCode || !P.lernapp(k)) return false;
-  const zeilen = themen.filter(t => /^[a-z0-9-]{1,60}$/.test(t.kapitelId || "")).map(t => `(${q(k.lernCode)}, ${q(t.kapitelId)}, ${q(t.bereich === "repetition" ? "repetition" : "aktuell")}, now())`);
+  const zeilen = themen.filter(t => t.kapitelId).map(t => `(${q(k.lernCode)}, ${q(P.kapId(t.kapitelId))}, ${q(t.bereich === "repetition" ? "repetition" : "aktuell")}, now())`);
   if (!zeilen.length) return true;
   await sql(`insert into public.lernapp_kapitel (klasse, kapitel, bereich, geaendert) values ${zeilen.join(", ")} on conflict (klasse, kapitel) do update set bereich = excluded.bereich, geaendert = now() returning kapitel`);
   return true;

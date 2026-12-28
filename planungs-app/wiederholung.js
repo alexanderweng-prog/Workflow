@@ -32,7 +32,7 @@ async function suchen(kid) {
     const f = norm(z.frage), n = +z.versuche || 0, e = +z.erste || 0; if (!f || !n) continue;
     if (z.kapitel === KAP) { nochmals.set(f, { n, quote: Math.round(100 * z.richtig / n), datum: tag(z.zuletzt) }); continue; }
     const nimm = e >= MIND ? [e, +z.erste_richtig || 0] : [n, +z.richtig || 0], u = def.get(f) || null;
-    r.set("a:" + f, { key: "a:" + f, frage: String(z.frage), thema: themen.find(t => t.kapitelId === z.kapitel)?.titel || String(z.kapitel || ""), n: nimm[0], quote: Math.round(100 * nimm[1] / nimm[0]), datum: tag(z.zuletzt), ueb: u && K.pruefeFrage(u) && u.typ !== "offen" ? u : null, loesung: u ? LI.richtigText(u) : "", quelle: "Lern-App" });
+    r.set("a:" + f, { key: "a:" + f, frage: String(z.frage), thema: themen.find(t => P.kapId(t.kapitelId) === z.kapitel)?.titel || String(z.kapitel || ""), n: nimm[0], quote: Math.round(100 * nimm[1] / nimm[0]), datum: tag(z.zuletzt), ueb: u && K.pruefeFrage(u) && u.typ !== "offen" ? u : null, loesung: u ? LI.richtigText(u) : "", quelle: "Lern-App" });
   }
   const bs = liste("blaetter", b => b.klasseId === kid && UUID_RE.test(b.supabaseId || ""));
   if (bs.length) {

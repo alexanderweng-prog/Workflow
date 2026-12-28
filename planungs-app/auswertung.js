@@ -47,7 +47,7 @@ function ansicht(kid) {
   const code = k.lernCode;
   const daten = ui.ausw?.[kid];
   const themen = liste("themen", t => t.klasseId === kid);
-  const titelVon = (kap) => kap === "probetest" ? "Probetest" : kap === "nochmals" ? "Nochmals üben" : (themen.find(t => t.kapitelId === kap)?.titel || kap);
+  const titelVon = (kap) => kap === "probetest" ? "Probetest" : kap === "nochmals" ? "Nochmals üben" : (themen.find(t => P.kapId(t.kapitelId) === kap)?.titel || kap);
   let teil = "";
   if (!code) teil = `<div class="karte"><h2>Klassencode</h2>
     <p>Mit einem Klassencode sendet die Lern-App anonym, welche Aufgaben richtig oder falsch gelöst wurden. Ohne Code wird nichts gesendet.</p>
