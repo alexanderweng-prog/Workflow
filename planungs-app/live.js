@@ -67,7 +67,7 @@ function detail(r) {
 }
 function aufgabe(x, r, n) {
   const id = x.bid + ":" + (x.b.version || 1) + ":" + r.nr, an = auf.has(id), gesamt = r.p.typ === "offen" ? `${r.ausgefuellt} von ${n} ausgefüllt` : `${r.richtig} richtig · ${r.teils ? r.teils + " teilweise · " : ""}${r.falsch} falsch · ${r.offen} offen`;
-  return `<li class="${r.achtung ? "lv-warn" : ""}"><button class="lv-zeile" data-a="lv-auf" data-v="${esc(id)}" aria-expanded="${an}"><b>Aufgabe ${r.nr}</b><span class="lv-balken" aria-hidden="true">${r.p.typ === "offen" ? teil(r.ausgefuellt, "text") : teil(r.richtig, "gut") + teil(r.teils, "teils") + teil(r.falsch, "falsch")}${teil(r.offen, "offen")}</span><span class="lv-zahl">${r.achtung ? `<strong>! ${r.quote} % falsch</strong> · ` : ""}${gesamt}</span></button>${an ? detail(r) : ""}</li>`;
+  return `<li class="${r.achtung ? "lv-warn" : ""}"><button class="lv-zeile" data-a="lv-auf" data-v="${esc(id)}" aria-expanded="${an}"><b><span class="lv-w">Aufgabe </span>${r.nr}</b><span class="lv-balken" aria-hidden="true">${r.p.typ === "offen" ? teil(r.ausgefuellt, "text") : teil(r.richtig, "gut") + teil(r.teils, "teils") + teil(r.falsch, "falsch")}${teil(r.offen, "offen")}</span><span class="lv-zahl">${r.achtung ? `<strong>! ${r.quote} % falsch</strong> · ` : ""}${gesamt}</span></button>${an ? detail(r) : ""}</li>`;
 }
 function inhalt(id) {
   const bs = blaetter(id), an = offenDa(id), da = lid === id && daten;
@@ -85,15 +85,17 @@ function inhalt(id) {
     <div class="reihe klein-t"><label class="reihe" for="lv-s" style="color:inherit">Achtung ab <select id="lv-s" data-a="lv-schwelle" style="width:auto">${STUFEN.map(s => `<option value="${s}" ${s === schwelle() ? "selected" : ""}>${s} % falsch</option>`).join("")}</select></label>${an ? `<button class="klein ghost" data-a="lv-pause">${pause ? "Weiter" : "Anhalten"}</button>` : ""}</div>` };
 }
 // Platz im Tab; nur wenn die Lektion ein ausfüllbares Arbeitsblatt hat, das schon freigegeben war
-const karte = (id) => blaetter(id).length ? `<section class="karte" id="un-live" data-lid="${esc(id)}" style="margin-bottom:18px"></section>` : "";
-let gezeigt = "";
+const karte = (id) => blaetter(id).length ? `<section class="karte" id="un-live" data-lid="${esc(id)}"></section>` : "";
+let gezeigt = "", rolle = 0;
 function zeichnen() {
   const el = document.getElementById("un-live"); if (!el) return;
   const id = el.dataset.lid, { html, warn } = inhalt(id);
   if (html !== gezeigt || !el.firstChild) {
     const akt = document.activeElement, spur = el.contains(akt) ? [akt.dataset.a, akt.dataset.v] : null;
     if (spur && akt.tagName === "SELECT") return; // offene Auswahl nicht zuklappen
-    el.innerHTML = gezeigt = html; 
+    const frisch = !el.firstChild; el.innerHTML = gezeigt = html;
+    if (frisch) { el.scrollTop = rolle; el.addEventListener("scroll", () => { rolle = el.scrollTop; }, { passive: true }); } // Neuzeichnen der App behält die Stelle
+
     if (spur) [...el.querySelectorAll("[data-a]")].find(k => k.dataset.a === spur[0] && k.dataset.v === spur[1])?.focus({ preventScroll: true });
   }
   if (lid === id && zeit) for (const w of warn) if (!gemeldet.has(w.id)) { gemeldet.add(w.id); toast(`Achtung: Bei Aufgabe ${w.r.nr} sind ${w.r.falsch} von ${w.r.n} Antworten falsch.`, 9000); }
@@ -138,7 +140,7 @@ async function holen() {
 // Nach jedem Neuzeichnen der App
 function nachRender() {
   const id = document.getElementById("un-live")?.dataset.lid; if (!id) { clearTimeout(timer); return; }
-  if (id !== lid) { daten = null; zeit = 0; fehler = ""; pech = 0; lid = id; }
+  if (id !== lid) { daten = null; zeit = 0; fehler = ""; pech = 0; lid = id; rolle = 0; }
   zeichnen(); if (!laeuft) planen(zeit ? Math.max(0, TAKT - (Date.now() - zeit)) : 0);
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(timer); else if (sichtbar()) holen(); });

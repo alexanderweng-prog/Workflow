@@ -292,11 +292,13 @@ const KAPITEL = [
 <ol>
 <li>${K("QR-Code und Link erstellen")}: Jede Lektion bekommt einen eigenen QR-Code. Der Link daneben ist derselbe Zugang zum Verschicken (${K("Link kopieren")}). Alles ist zuerst gesperrt. Hat die Klasse noch keinen Klassencode, entsteht er dabei.</li>
 <li>${K("Aufträge aus dem Ablauf erstellen (Claude)")} schreibt kurze Arbeitsaufträge für die Klasse. Eigene Aufträge, Infos, Zusatzaufgaben, Hausaufgaben und Links ergänzt du mit den Knöpfen daneben.</li>
-<li>Bei jedem Teil steht die Phase, in der er erscheint. Du kannst sie ändern.</li>
+<li>${K("Vorschau")} beim Freigeben zeigt einen Teil so, wie ihn die Klasse bekommt. ${K("Bearbeiten")} öffnet Unterlagen und Aufträge direkt auf dieser Seite. Digitale Arbeitsblätter ohne Unterlage und Lern-App-Inhalte öffnen ihre eigene Ansicht. PDF und Bilder lassen sich nur ansehen.</li>
+<li>${K("Einteilen")}: Du bestimmst, in welcher Phase ein Teil erscheint. ${K("Fertig")} blendet das wieder aus.</li>
 <li>Präsentation danach herunterladen: Der QR-Code steht auf der ersten Folie. ${K("QR gross zeigen")} zeigt ihn am Beamer.</li>
 </ol>
 <h3>Im Unterricht</h3>
 <ul>
+<li>Am Computer steht alles auf einer Seite: links die Steuerung des Beamers, rechts die Live-Statistik und das Freigeben. Auf dem Handy steht es untereinander. Datum, Dauer, Thema und Status der Lektion findest du in den anderen Tabs.</li>
 <li>${K("Nächste Phase freigeben")} schaltet alles aus der nächsten Phase frei, die Schalter einzelne Teile. Die Geräte zeigen es nach etwa 5 Sekunden von selbst.</li>
 <li>Schalter nochmals drücken sperrt den Teil wieder. Wer ihn gerade offen hat, kommt zur Übersicht zurück.</li>
 <li>Lösungen gibst du nur einzeln frei. Präparation, Methodenerklärung und Notizen zu den Folien sieht die Klasse nie.</li>

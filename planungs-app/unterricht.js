@@ -84,6 +84,7 @@ function qrPng(lid, px = 16) {
 }
 
 // ---------- Ansicht Tab «3 Unterricht» ----------
+aktionen["un-ein"] = () => { ui.unEin = !ui.unEin; render(); };
 const HL = () => window.__HILFE_LINK ? window.__HILFE_LINK("unterricht") : "";
 function ansicht(lid) {
   const l = S.lektionen[lid], k = S.klassen[l.klasseId] || {}, x = von(lid);
@@ -92,17 +93,16 @@ function ansicht(lid) {
     <div class="reihe zwischen"><h2>Unterricht mit QR-Code</h2>${HL()}</div>
     <p>Die Klasse scannt den QR-Code und ist in dieser Lektion. Du gibst hier Schritt für Schritt frei, was sie sieht. Am Anfang ist alles gesperrt.</p>
     <button class="pri" data-a="un-start" ${ui.busy.un ? "disabled" : ""}>${ui.busy.un ? '<span class="lade"></span> Wird vorbereitet …' : "QR-Code und Link erstellen"}</button></section>`;
-  return kopf + window.__LV.karte(lid) + window.__BE.karte(lid) + freigaben(lid, x) + eigeneKarte(lid);
+  return kopf + `<div class="pult"><div class="pult-l">${window.__BE.karte(lid)}</div><div class="pult-r">${window.__LV.karte(lid)}${freigaben(lid, x)}</div></div>` + eigeneKarte(lid);
 }
 function zugang(lid, x) {
-  return `<section class="karte un-zugang" style="margin-bottom:18px;border-top:6px solid var(--acc)">
+  return `<section class="karte un-zugang" aria-label="QR-Code und Link">
     <button class="un-qr" data-a="un-gross" aria-label="QR-Code gross zeigen">${qrSvg(lid)}</button>
-    <div style="flex:1 1 280px;min-width:0"><div class="reihe zwischen"><h2>QR-Code und Link</h2>${HL()}</div>
-      <p><span class="chip ${x.aktiv ? "gehalten" : ""}">${x.aktiv ? "Lektion offen" : "Lektion geschlossen"}</span></p>
-      <div class="feld"><label for="un-link">Link zum Verschicken</label><input id="un-link" readonly value="${esc(link(lid))}"></div>
-      <div class="reihe"><button class="pri" data-a="un-kopie">Link kopieren</button><button data-a="un-gross">QR gross zeigen</button><button data-a="un-bild">QR als Bild</button><a class="btn" href="${esc(link(lid))}" target="_blank" rel="noopener">Ansicht der Klasse</a></div>
-      <div class="reihe" style="margin-top:8px"><button class="klein ghost" data-a="un-offen" ${ui.busy.un ? "disabled" : ""}>${x.aktiv ? "Lektion schliessen" : "Lektion wieder öffnen"}</button></div>
-      <p class="mut klein-t">Der QR-Code steht auch auf der ersten Folie, wenn du die Präsentation jetzt herunterlädst. Die Lektion bleibt offen, bis du sie schliesst: So kommt die Klasse später an Hausaufgaben und Unterlagen.</p></div>
+    <span class="chip ${x.aktiv ? "gehalten" : ""}">${x.aktiv ? "Lektion offen" : "Lektion geschlossen"}</span>
+    <button class="klein" data-a="un-gross">QR gross zeigen</button><button class="klein" data-a="un-bild">QR als Bild</button>
+    <input id="un-link" readonly aria-label="Link zum Verschicken" value="${esc(link(lid))}"><button class="klein" data-a="un-kopie">Link kopieren</button>
+    <a class="btn klein" href="${esc(link(lid))}" target="_blank" rel="noopener">Ansicht der Klasse</a>
+    <button class="klein ghost" data-a="un-offen" ${ui.busy.un ? "disabled" : ""}>${x.aktiv ? "Lektion schliessen" : "Lektion wieder öffnen"}</button>${HL()}
   </section>`;
 }
 function freigaben(lid, x) {
@@ -114,20 +114,22 @@ function freigaben(lid, x) {
       ${e.text ? `<br><span class="klein-t mut un-kurz">${esc(e.text)}</span>` : ""}${e.fehlt ? `<br><span class="klein-t" style="color:var(--schlecht)">${esc(e.fehlt)}</span>` : ""}
       ${e.dig ? `<br><span class="klein-t mut">Ausfüllbar: ${esc(window.__BLATT.zusammenfassung(e.dig.aufgaben))}</span>` : ""}${e.dig && e.frei && !S.blaetter[e.dig.bid]?.aktiv ? `<br><span class="klein-t">Die Klasse kann es bisher nur lesen. «Änderung freigeben» macht es ausfüllbar.</span>` : ""}${S.blaetter[bidE(e)]?.folge ? `<br><span class="klein-t mut">${esc(window.__FO.info(S.blaetter[bidE(e)]))}</span>` : ""}
       ${bidE(e) && ui.unAbg?.[e.ref] != null ? `<br><span class="klein-t">${ui.unAbg[e.ref]} ${ui.unAbg[e.ref] === 1 ? "Abgabe" : "Abgaben"}</span>` : ""}</div>
-    <div class="reihe"><select data-un-phase="${esc(e.ref)}" aria-label="Phase für ${esc(e.titel)}" style="width:auto;max-width:170px">${[["", "Allgemein"], ...ph.map((p, i) => [i, `${i + 1}. ${p.phase || "Phase"}`]), [ZUSATZ, "Für Schnelle"], [HA, "Hausaufgaben"]].map(([v, n]) => `<option value="${esc(v)}" ${v === e.phase ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
-      ${e.eigen ? `<button class="klein ghost" data-a="un-teil" data-id="${esc(e.eigen)}">Bearbeiten</button>` : ""}
+    <div class="reihe">${ui.unEin ? `<select data-un-phase="${esc(e.ref)}" aria-label="Phase für ${esc(e.titel)}" style="width:auto;max-width:170px">${[["", "Allgemein"], ...ph.map((p, i) => [i, `${i + 1}. ${p.phase || "Phase"}`]), [ZUSATZ, "Für Schnelle"], [HA, "Hausaufgaben"]].map(([v, n]) => `<option value="${esc(v)}" ${v === e.phase ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>` : ""}
+      ${e.datei ? `<a class="btn klein" href="${esc(e.url)}" target="_blank" rel="noopener">Öffnen</a>` : `<button class="klein" data-a="un-vor" data-v="${esc(e.ref)}" aria-label="Vorschau: ${esc(e.titel)}">Vorschau</button>`}
+      ${e.datei || e.art === "datei" ? "" : `<button class="klein" data-a="un-bearb" data-v="${esc(e.ref)}" aria-label="Bearbeiten: ${esc(e.titel)}">Bearbeiten</button>`}
       ${S.blaetter[bidE(e)]?.supabaseId ? `<button class="klein" data-a="bl-ausw" data-id="${esc(bidE(e))}">Auswertung</button>` : e.dig ? `<button class="klein ghost" data-a="bl-m-auf" data-id="${esc(e.ref.slice(2))}">Aufgaben prüfen</button>` : ""}
       ${e.geaendert ? `<button class="klein" data-a="un-neu" data-v="${esc(e.ref)}" ${laeuft ? "disabled" : ""}>Änderung freigeben</button>` : ""}
-      <button class="un-schalter" role="switch" aria-checked="${e.frei}" aria-label="${esc(e.titel)} freigeben" data-a="un-schalten" data-v="${esc(e.ref)}" ${!an || (e.fehlt && !e.frei) || laeuft ? "disabled" : ""}><i></i>${ui.busy["un" + e.ref] ? "…" : e.frei ? "Freigegeben" : "Gesperrt"}</button></div></div>`;
-  return `<section class="karte" style="margin-bottom:18px">
-    <div class="reihe zwischen"><h2>Freigeben</h2>${g.some(z => z.teile.some(e => S.blaetter[bidE(e)]?.supabaseId)) ? `<button class="klein" data-a="un-abgaben">Abgaben zählen</button>` : ""}</div>
+      <button class="un-schalter" role="switch" aria-checked="${e.frei}" aria-label="${esc(e.titel)} freigeben" data-a="un-schalten" data-v="${esc(e.ref)}" ${!an || (e.fehlt && !e.frei) || laeuft ? "disabled" : ""}><i></i>${ui.busy["un" + e.ref] ? "…" : e.frei ? "Freigegeben" : "Gesperrt"}</button></div>
+    ${ui.bearbeiten && e.ref === "m:" + ui.bearbeiten && S.material[ui.bearbeiten] ? `<div class="un-editor">${e.frei ? `<p class="klein-t" style="margin:0">Die Klasse sieht deine Änderung erst nach «Speichern» und «Änderung freigeben».</p>` : ""}${P.editor({ id: ui.bearbeiten, ...S.material[ui.bearbeiten] })}</div>` : ""}</div>`;
+  return `<section class="karte" id="un-frei">
+    <div class="reihe zwischen"><h2>Freigeben</h2><div class="reihe">${g.length ? `<button class="klein ghost" data-a="un-ein" aria-pressed="${!!ui.unEin}">${ui.unEin ? "Fertig" : "Einteilen"}</button>` : ""}${g.some(z => z.teile.some(e => S.blaetter[bidE(e)]?.supabaseId)) ? `<button class="klein" data-a="un-abgaben">Abgaben zählen</button>` : ""}</div></div>
     ${!g.length ? `<p class="mut">Noch nichts da. Unterlagen erstellst du im Tab «2 Material», Aufträge unten.</p>` : ""}
     ${x?.code && !x.aktiv ? `<p class="hinweis">Die Lektion ist geschlossen: Die Klasse sieht nichts. Zum Freigeben zuerst wieder öffnen.</p>` : ""}
     ${an && naechste ? `<button class="pri un-weiter" data-a="un-phase" data-neu="1" data-v="${esc(naechste.phase)}" ${laeuft ? "disabled" : ""}>${laeuft ? '<span class="lade"></span> ' : ""}Nächste Phase freigeben: ${esc(naechste.name || "Allgemein")}</button>` : ""}
     ${g.map(z => `<div class="un-block"><div class="reihe zwischen"><h3>${esc(z.name || "Allgemein")}${typeof z.phase === "number" && ph[z.phase]?.minuten ? ` <span class="mut klein-t">${esc(ph[z.phase].minuten)}′</span>` : ""}</h3>
       ${an && z.teile.filter(freigebbar).length ? `<button class="klein" data-a="un-phase" data-v="${esc(z.phase)}" ${laeuft ? "disabled" : ""}>Alles in «${esc(z.name || "Allgemein")}» freigeben</button>` : ""}</div>${z.teile.map(zeile).join("")}</div>`).join("")}
     ${an && g.some(z => z.teile.some(e => e.frei)) ? `<div class="reihe" style="margin-top:12px"><button class="klein ghost" data-a="un-sperren" ${laeuft ? "disabled" : ""}>Alles sperren</button></div>` : ""}
-    <p class="mut klein-t">Die Geräte der Klasse zeigen eine Änderung nach etwa 5 Sekunden. Präparation und Methodenerklärung erscheinen hier nie. Lösungen gibst du nur einzeln frei. Bevor du ein Arbeitsblatt sperrst, lass die Klasse abgeben: Nicht Abgegebenes kommt nicht in die Auswertung.</p></section>`;
+    <p class="mut klein-t">Änderungen erscheinen nach etwa 5 Sekunden. Bevor du ein Arbeitsblatt sperrst, lass die Klasse abgeben: Nicht Abgegebenes kommt nicht in die Auswertung.</p></section>`;
 }
 function eigeneKarte(lid) {
   return `<section class="karte flach"><h2>Aufträge, Infos und Hausaufgaben</h2>
@@ -272,6 +274,33 @@ document.addEventListener("change", async (ev) => {
   ev.target.blur(); render();
   if (e?.frei && UUID_RE.test(x.sid || "")) vorgang([ref], () => sql(`update public.lernapp_unterricht_teile set phase = ${q(phasenName(S.lektionen[lid], e.phase))}, reihe = ${e.rang | 0} where unterricht = ${q(x.sid)} and ref = ${q(ref)} returning id`));
 });
+
+// Vorschau: Unterlagen genau in der Fassung der Klasse (ohne Lösungen), nur auf diesem Bildschirm
+const teilVon = (el) => eintraege(lidAkt()).find(e => e.ref === el.dataset.v);
+const aufgabeZeile = (a) => `<li><p><strong>${esc(a.frage || (a.teile || []).join(" ____ "))}</strong></p>${(a.optionen || []).length ? `<ul>${a.optionen.map(o => `<li>${esc(o?.text ?? o)}</li>`).join("")}</ul>` : ""}${(a.paare || []).length ? `<ul>${a.paare.map(p => `<li>${esc(p.links ?? p[0])} – ${esc(p.rechts ?? p[1])}</li>`).join("")}</ul>` : ""}</li>`;
+aktionen["un-vor"] = async (el) => {
+  const e = teilVon(el); if (!e) return; const id = e.ref.slice(2), kopf = `<h2>${esc(e.titel)}</h2>`, auf = (h) => dialog(`<div class="un-vorschau">${kopf}${h}</div>`, null);
+  if (e.eigen) return auf(`${e.text ? `<p style="white-space:pre-line">${esc(e.text)}</p>` : ""}${urlOk(e.url) ? `<p><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a></p>` : ""}`);
+  if (e.art === "blatt") return auf(`<p class="klein-t mut">Bei Zuordnungen stehen die richtigen Paare nebeneinander, die Klasse sieht sie gemischt.</p><ol>${(S.blaetter[id].aufgaben || []).map(aufgabeZeile).join("")}</ol>`);
+  if (e.art === "lernapp") { const n = S.lerninhalte[id].inhalt || {}; return auf(`<p class="klein-t mut">Mit den richtigen Zuordnungen, die Klasse sieht sie gemischt.</p>${(n.kapitel?.karten || []).map(c => `<h3>${esc(c.titel)}</h3><p>${esc(c.text)}</p>${c.merksatz ? `<p><strong>Merke:</strong> ${esc(c.merksatz)}</p>` : ""}`).join("")}${(n.uebungen || []).length ? `<h3>Übungen</h3><ol>${n.uebungen.map(aufgabeZeile).join("")}</ol>` : ""}${(n.sortieren || []).map(s => `<h3>${esc(s.titel)}</h3><ul>${(s.kategorien || []).map(k => `<li><strong>${esc(k.name)}:</strong> ${esc((k.begriffe || []).join(", "))}</li>`).join("")}</ul>`).join("")}`); }
+  const m = S.material[id]; if (!m) return;
+  if (m.datei) { const M = window.__MED; return auf(`<div class="med-seiten">${m.datei.typ === "video" ? (M.ID_RE.test(m.datei.video) ? `<video class="med-gross" src="${M.url(m.datei.video)}" controls playsinline></video>` : "") : (m.datei.seiten || []).map((s, i) => M.ID_RE.test(s.id) ? `<img src="${M.url(s.id)}" loading="lazy" width="${+s.w || 100}" height="${+s.h || 100}" alt="Seite ${i + 1}">` : "").join("")}</div>`); }
+  auf(`<p class="klein-t mut">${e.art === "loesung" ? "Lösungsblatt." : "So sieht es die Klasse, ohne Lösungen. Eingaben hier zählen nicht."}</p><div class="un-blattvor" role="status"><span class="lade"></span> Wird geladen …</div>`);
+  const platz = document.querySelector("#dlg .un-blattvor"), kopie = structuredClone(m); for (const f of kopie.inhalt?.folien || []) delete f.notiz;
+  try {
+    const html = await (await window.__K.exporte.html({ id, ...kopie, ohneQr: true, ...(e.dig ? { digital: e.dig.aufgaben } : {}) })).text(); if (!platz.isConnected) return;
+    const f = document.createElement("iframe"); f.title = "Vorschau: " + e.titel; f.setAttribute("sandbox", "allow-scripts"); f.srcdoc = html; platz.replaceChildren(f);
+  } catch (x) { platz.textContent = P.fehlerText(x); }
+};
+aktionen["un-bearb"] = (el) => {
+  const e = teilVon(el); if (!e) return; const id = e.ref.slice(2);
+  if (e.eigen) { el.dataset.id = e.eigen; return aktionen["un-teil"](el); }
+  if (e.art === "blatt") { ui.blTab = "aufgaben"; location.hash = "b-" + id; return; }
+  if (e.art === "lernapp") { ui.lektionTab = "material"; render(); return; }
+  if (ui.bearbeiten === id) return;
+  if (ui.bearbeiten && ui.entwurf && JSON.stringify(ui.entwurf) !== JSON.stringify(S.material[ui.bearbeiten]?.inhalt || {})) return toast("Zuerst die offene Unterlage speichern oder abbrechen.");
+  aktionen["mat-edit"]({ dataset: { id } }); document.querySelector(".un-editor")?.scrollIntoView({ block: "nearest" });
+};
 
 // Eigene Texte
 aktionen["un-teil"] = (el) => {

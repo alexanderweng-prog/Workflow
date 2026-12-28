@@ -141,11 +141,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #blaettern{background:rgb(255 255 255/.85);padding:.1em .5em;border-radius:3px}
 #be.fern{position:static;overflow:visible;display:block}.fern #steuer{max-height:none;border-radius:8px}
 #steuer a{color:#fff}#steuer a.kn{min-height:44px;display:inline-flex;align-items:center;border:1.5px solid #6b7480;border-radius:4px;padding:4px 13px;text-decoration:none;max-width:280px;overflow:hidden}
-#steuer button{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#steuer .z>.z{flex:1 1 0}#steuer .z>span.breit{flex:0 1 auto}`;
+#steuer button{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#steuer .z>.z{flex:1 1 0}#steuer .z>span.breit{flex:0 1 auto}
+.fern #steuer{padding:8px 12px;gap:5px 18px;font-size:14px;display:flex;flex-wrap:wrap}.fern #steuer>.z{flex:1 1 100%}.fern #steuer>.unten{flex:0 1 auto}.fern #steuer>.unten>b{width:auto;min-width:78px}.fern #feld-ein{height:40px!important}.fern #steuer .z{gap:5px}.fern #steuer .z>b{width:78px}.fern #steuer button,.fern #steuer select,.fern #steuer input,.fern #steuer textarea,.fern #steuer a.kn{min-height:40px;padding:3px 10px}.fern #s-mehr{column-gap:18px!important}.fern #s-mehr>.kurz{flex:0 1 auto!important}.fern #s-mehr>.kurz>b{width:auto;min-width:78px}
+@media(pointer:fine){.fern #steuer button,.fern #steuer select,.fern #steuer input,.fern #steuer a.kn{min-height:32px}}
+@media(max-width:640px){.fern #steuer .z>b,.fern #s-mehr>.kurz>b,.fern #steuer>.unten>b{width:62px;min-width:62px;font-size:12px}.fern #steuer .z>b:empty{display:none}}`;
 const FERTIG = `<div id="be"><div id="schirm"><header><h1 id="titel"></h1><ol id="ablauf"></ol><img id="logo" alt="Sekundarschule Halingen"></header><main id="mat" aria-live="polite"></main><section id="rail" aria-label="Werkzeuge"></section><div id="feld" aria-live="polite" hidden></div></div>
 <section id="steuer" aria-label="Steuerung der Lehrperson"><div class="z" id="z-phase"><b>Phase</b><span class="z" id="s-phase"></span></div><div class="z"><b>Zeigen</b><span class="z" id="s-mat"></span></div><div class="z"><b>Textfeld</b><span class="z"><textarea id="feld-ein" placeholder="Text für die Klasse, erscheint unten auf dem Beamer" aria-label="Textfeld auf dem Beamer" style="height:66px"></textarea><span class="z breit" id="s-feld"></span></span></div><div class="z" id="z-blatt"><b></b><span class="z" id="s-blatt"></span></div><div class="z"><b>Werkzeuge</b><span class="z" id="s-wz"></span></div><div class="z" id="s-mehr"></div>
-<div class="z"><b>Vorlagen</b><span class="z" id="s-vor"></span></div>
-<div class="z"><b>Ansicht</b><span class="z"><button id="voll">Vollbild</button><button id="weg">Steuerung ausblenden (H)</button><a class="kn" id="heim">Zurück zur Planung</a><span id="sagt" role="status">Wird automatisch gespeichert.</span></span></div></section><button id="zeigen">Steuerung zeigen (H)</button></div>`;
+<div class="z unten"><b>Vorlagen</b><span class="z" id="s-vor"></span></div>
+<div class="z unten"><b>Ansicht</b><span class="z"><button id="voll">Vollbild</button><button id="weg">Steuerung ausblenden (H)</button><a class="kn" id="heim">Zurück zur Planung</a><span id="sagt" role="status">Wird automatisch gespeichert.</span></span></div></section><button id="zeigen">Steuerung zeigen (H)</button></div>`;
 const host = document.createElement("div"); host.id = "beamer-host";
 const wurzel = host.attachShadow({ mode: "open" }); wurzel.innerHTML = `<style>${CSS}</style>${FERTIG}`;
 const $ = (i) => wurzel.getElementById(i);
@@ -230,7 +233,7 @@ function mehr() {
   if (s.includes("brauchst")) r.push(["Material", `<textarea id="brauchst" placeholder="Eine Sache pro Zeile" aria-label="Das brauchst du, eine Sache pro Zeile">${esc(z.brauchst)}</textarea>`]);
   if (s.includes("notiz")) r.push(["Notiz", `<textarea id="notiz" aria-label="Notiz">${esc(z.notiz)}</textarea>`]);
   if (z.mat === "text") r.push(["Text", `<textarea id="text" placeholder="Text oder Link (https://…)" aria-label="Eigener Text" style="height:88px">${esc(z.text)}</textarea>`]);
-  $("s-mehr").innerHTML = r.map(([n, h]) => `<div class="z" style="flex:1 1 100%"><b>${n}</b><span class="z">${h}</span></div>`).join("");
+  $("s-mehr").innerHTML = r.map(([n, h]) => `<div class="z ${/^(Ampel|Lautstärke|Sozialform|Geräte|Zufall)$/.test(n) ? "kurz" : ""}" style="flex:1 1 100%"><b>${n}</b><span class="z">${h}</span></div>`).join("");
 }
 const tippt = () => /^(brauchst|notiz|text|anz|gr)$/.test(wurzel.activeElement?.id || "");
 function alles() {
@@ -314,9 +317,7 @@ function neu() {
   const n = lese(lid), a = JSON.stringify(NUR.map(k => z[k])); if (a === JSON.stringify(NUR.map(k => n[k]))) { alles(); return; }
   z = n; warUm = rest() === 0; alles();
 }
-const karte = (id) => `<section class="karte" style="margin-bottom:18px"><div class="reihe zwischen"><h2>Beamer</h2>${window.__HILFE_LINK ? window.__HILFE_LINK("beamer") : ""}</div>
-  <p>Zeigt der Klasse Material und Werkzeuge gross. Unten steuerst du ihn von hier aus. Der Beamer zeigt auch, was für die Geräte der Klasse noch gesperrt ist.</p>
-  <div class="reihe" style="margin-bottom:12px"><a class="btn pri" href="${ADRESSE}#beamer-${esc(id)}" target="_blank" rel="noopener">Beamer in neuem Fenster öffnen</a><a class="btn" href="#beamer-${esc(id)}">In diesem Fenster zeigen</a></div>
+const karte = (id) => `<section class="karte" id="un-beamer"><div class="reihe zwischen" style="margin-bottom:8px"><h2>Beamer</h2><div class="reihe"><a class="btn klein pri" href="${ADRESSE}#beamer-${esc(id)}" target="_blank" rel="noopener">Beamer in neuem Fenster öffnen</a><a class="btn klein" href="#beamer-${esc(id)}">In diesem Fenster zeigen</a>${window.__HILFE_LINK ? window.__HILFE_LINK("beamer") : ""}</div></div>
   <div id="be-platz" data-lid="${esc(id)}"></div></section>`;
 // Aus der Live-Statistik: alle schauen nach vorne, die Aufgabe steht gross da. Nochmals = zurück zum Stand davor
 function stopp(id, text) {

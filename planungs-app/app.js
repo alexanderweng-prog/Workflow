@@ -362,7 +362,7 @@ function ansichtLektion(id) {
   return `<p class="klein-t"><a href="#k-${esc(l.klasseId)}">← ${esc(klassenName(k))}</a></p>
   <div class="reihe zwischen"><h1>${esc(l.titel || t?.titel || "Lektion")}</h1>
     <div class="reihe">${i > 0 ? `<a class="btn klein" href="#l-${esc(ls[i - 1].id)}" aria-label="Vorherige Lektion">←</a>` : ""}${i < ls.length - 1 ? `<a class="btn klein" href="#l-${esc(ls[i + 1].id)}" aria-label="Nächste Lektion">→</a>` : ""}${window.__AR ? window.__AR.knopf(id) : ""}<button class="klein ghost" data-a="lektion-weg" aria-label="Lektion löschen" title="Lektion löschen">🗑 Löschen</button></div></div>
-  <div class="reihe" style="margin-bottom:6px">
+  <div class="reihe l-kopf" style="margin-bottom:6px">
     <input type="date" data-b="lektionen|${esc(id)}|datum" value="${esc(l.datum || "")}" style="width:auto" aria-label="Datum">
     <select data-b="lektionen|${esc(id)}|dauer" style="width:auto" aria-label="Dauer"><option value="45" ${+l.dauer !== 90 ? "selected" : ""}>45′</option><option value="90" ${+l.dauer === 90 ? "selected" : ""}>90′</option></select>
     <select data-b="lektionen|${esc(id)}|themaId" style="width:auto;max-width:260px" aria-label="Thema"><option value="">– Thema –</option>${ts.map(x => `<option value="${esc(x.id)}" ${x.id === l.themaId ? "selected" : ""}>${esc(x.titel)}</option>`).join("")}</select>
@@ -930,7 +930,7 @@ function dialog(html, ok, okText = "Speichern") {
 }
 
 // Weitere Aktionen (KI, Dateien, OneDrive) folgen in Teil 2.
-window.__P = { S, KOLL, ui, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, klassenAktiv, lektionAktiv, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
+window.__P = { S, KOLL, ui, editor, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, klassenAktiv, lektionAktiv, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
 
 // ---------- Start ----------
 async function start() {
