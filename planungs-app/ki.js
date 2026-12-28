@@ -149,6 +149,7 @@ Zum Schluss typ "merke" mit dem wichtigsten Punkt für das Gelingen. Beschreibe 
 }
 // Erstellt ein Dokument und speichert es. Präparation und Methodenerklärung gibt es pro Lektion nur einmal: eine neue ersetzt die alte (die alte bleibt als «vorher» erhalten).
 async function erstelleMaterial(id, art, titel, wunsch) {
+  if (art === "praepph" && window.__PH) return window.__PH.erstelle(id, wunsch);
   const l = S.lektionen[id], praes = art === "praesentation";
   const prompt = `Erstelle ${NUR_LP.has(art) ? "ein Dokument für die Lehrperson" : "Unterrichtsmaterial"}: ${MATERIALARTEN[art]} «${titel}». ${REGELN}
 ${materialKontext(l)}
@@ -197,15 +198,15 @@ aktionen["alles-ki"] = () => {
   });
 };
 aktionen["mat-rev"] = (el) => { const wunsch = $("#rev-" + CSS.escape(el.dataset.id)).value.trim(); if (!wunsch) return toast("Bitte beschreiben, was geändert werden soll."); return beschaeftigt("rev" + el.dataset.id, async () => {
-  const m = S.material[el.dataset.id], l = S.lektionen[m.lektionId];
+  const m = S.material[el.dataset.id], l = S.lektionen[m.lektionId], ph = m.art === "praepph" && window.__PH;
   const r = await frage(`Überarbeite dieses Unterrichtsmaterial (${MATERIALARTEN[m.art]}). ${REGELN}
 ${materialKontext(l)}
 Änderungswunsch: ${wunsch}
 Bisheriges Material (JSON):
-${JSON.stringify(m.inhalt)}
+${JSON.stringify(ph ? window.__PH.ohneFest(m.inhalt) : m.inhalt)}${ph ? "\nIn Tabellen bleibt der Aufbau: «⏎» trennt Zeilen in einer Zelle, **1. Titel (5′)** ist der Titel einer Phase mit ihrer Dauer. Überschriften nicht ändern." : ""}
 Abschnitte und Felder zu Bildern, Links und Videos (typ bild, link, video; Felder bild, url, video) unverändert an ihrem Platz lassen.
 Antworte nur mit dem vollständigen überarbeiteten JSON im gleichen Aufbau.`);
-  window.__MED.retten(m.inhalt, r); if (window.__LP && m.art === "praeparation") window.__LP.bewahren(m.inhalt, r);
+  window.__MED.retten(m.inhalt, r); if (window.__LP && m.art === "praeparation") window.__LP.bewahren(m.inhalt, r); if (ph) window.__PH.mischen(m.inhalt, r);
   await speichern("material", el.dataset.id, { ...S.material[el.dataset.id], inhalt: r, vorher: m.inhalt, ueberarbeitet: Date.now(), geaendertInhalt: Date.now() });
   toast("Überarbeitet.");
 }); };
@@ -373,7 +374,7 @@ function dateiname(m, fmtX) {
 }
 // Word, PowerPoint, PDF und HTML entstehen in design.js (Halingen-Design)
 async function datei(m, f) { if (f === "original") return window.__MED.original(m); return (window.__K.exporte[f] || window.__K.exporte.pdf)(m); }
-window.__K = { lade, sauber, datei, dateiname, erstelleMaterial, SCHEMA_DOK, jsonAus, REGELN, erfahrungenText, klasseText, frage, beschaeftigt, phasenText, pruefeFrage };
+window.__K = { materialKontext, lade, sauber, datei, dateiname, erstelleMaterial, SCHEMA_DOK, jsonAus, REGELN, erfahrungenText, klasseText, frage, beschaeftigt, phasenText, pruefeFrage };
 
 // ---------- OneDrive ----------
 const SERVER = "Microsoft 365";

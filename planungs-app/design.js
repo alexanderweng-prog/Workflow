@@ -106,6 +106,10 @@ const layoutVon = (f) => f.bild || f.video ? "bild" : f.layout === "zahl" && f.z
 
 const linkOk = (u) => window.__MED.urlOk(u) ? String(u).trim() : "", VIDEO_HIER = " (zeigt deine Lehrperson am Beamer)";
 
+// Zellen: «⏎» = neue Zeile, «**…**» = ganze Zelle fett
+const zelle = (c) => { const b = /^\*\*([\s\S]*)\*\*$/.exec(String(c ?? "").trim()); return { fett: !!b, z: String(b ? b[1] : c ?? "").split(/\s*⏎\s*/) }; };
+const breitenVon = (a, z) => Array.isArray(a.breiten) && a.breiten.length === Math.max(...z.map(r => r.length)) ? a.breiten : null;
+
 // ---------- Word ----------
 async function alsDocx(m) {
   const d = await lade("lib/docx.js", "docx");
@@ -121,7 +125,7 @@ async function alsDocx(m) {
     rows: zeilen.map((z, zi) => new TableRow({ tableHeader: mitKopf && zi === 0, cantSplit: true, children: w.map((x, c) => new TableCell({
       width: { size: Math.round(x * gesamt), type: WidthType.DXA }, margins: { top: 70, bottom: 70, left: 110, right: 110 },
       shading: mitKopf && zi === 0 ? { type: ShadingType.CLEAR, color: "auto", fill: D.thBg } : undefined,
-      children: [new Paragraph({ children: [T(sauber(z[c] || ""), mitKopf && zi === 0 ? { bold: true, color: D.thInk } : {})] })] })) })) });
+      children: zelle(z[c]).z.map(q => new Paragraph({ children: [T(sauber(q), mitKopf && zi === 0 ? { bold: true, color: D.thInk } : zelle(z[c]).fett ? { bold: true } : {})] })) })) })) });
   kinder.push(new Paragraph({ heading: HeadingLevel.TITLE, ...(D.oben ? { border: { bottom: { ...eins(D.tBg, 12), space: 8 } } } : {}), children: [T(sauber(i.titel || m.titel), D.titelBg ? { shading: { type: ShadingType.CLEAR, color: "auto", fill: D.titelBg } } : {})], spacing: { before: 60, after: i.untertitel ? 40 : 180 } }));
   if (i.untertitel) kinder.push(new Paragraph({ children: [T(sauber(i.untertitel), { color: D.grau, size: 24 })], spacing: { after: 200 } }));
   if (!lp) {
@@ -131,7 +135,7 @@ async function alsDocx(m) {
   if (schema) { kinder.push(tabelle([["Aufgabe", "Punkte", "Erreicht"], ...schema.map((p, n) => ["Aufgabe " + (n + 1), String(p), ""]), ["Total", String(schema.reduce((a, b) => a + b, 0)), ""]], true, [0.4, 0.3, 0.3], Math.round(breite * 0.5))); kinder.push(new Paragraph({ text: "" })); }
   let n = 0;
   for (const a of i.abschnitte || []) {
-    if (a.ueberschrift && a.typ !== "aufgabe") kinder.push(new Paragraph({ children: [T(sauber(a.ueberschrift))], heading: HeadingLevel.HEADING_2, keepNext: true, spacing: { before: 280, after: 100 } }));
+    if (a.ueberschrift && a.typ !== "aufgabe") kinder.push(new Paragraph({ children: [T(sauber(a.ueberschrift))], heading: HeadingLevel.HEADING_2, keepNext: true, pageBreakBefore: !!a.neueSeite, spacing: { before: 280, after: 100 } }));
     if (a.typ === "merke") {
       const r = ["top", "bottom", "left", "right"].reduce((o, s) => (o[s] = st === "blaupause" ? { style: BorderStyle.DASHED, size: 8, color: D.tintLine } : eins(D.tintLine, { retro: 18, kritzel: 18, comic: 24, pixel: 30 }[st] || 8), o), {});
       if (st === "retro" || st === "comic") for (const s of ["bottom", "right"]) r[s] = eins(D.tintLine, 48);
@@ -140,7 +144,7 @@ async function alsDocx(m) {
     } else if (a.typ === "bild") { const b = m._b?.[a.bild?.id]; if (b) { let bw = Math.min(breite / 15, breite / 15 * ({ klein: .35, gross: 1 }[a.breite] || .65)), bh = bw * a.bild.h / a.bild.w; if (bh > 700) { bw *= 700 / bh; bh = 700; } kinder.push(new Paragraph({ keepNext: !!a.text, children: [new ImageRun({ type: b.startsWith("data:image/png") ? "png" : "jpg", data: Uint8Array.from(atob(b.split(",")[1]), c => c.charCodeAt(0)), transformation: { width: Math.round(bw), height: Math.round(bh) }, altText: { name: "Bild", title: a.text || "Bild", description: a.text || "Bild" } })], spacing: { before: 120, after: a.text ? 40 : 160 } })); if (a.text) kinder.push(new Paragraph({ children: [T(sauber(a.text), { color: D.grau })], spacing: { after: 160 } })); } }
     else if (a.typ === "link" || a.typ === "video") { const u = linkOk(a.url); kinder.push(new Paragraph({ spacing: { before: 60, after: 120 }, children: [T(a.typ === "video" ? "Video: " : "Link: ", { bold: true, color: D.dark }), ...(u ? [new d.ExternalHyperlink({ link: u, children: [T(sauber(a.text || u), { color: D.accent, underline: {} })] }), ...(a.text ? [T(" (" + u + ")", { color: D.grau })] : [])] : [T(sauber(a.text || "") + VIDEO_HIER)])] })); }
     else if (a.typ === "liste") for (const p of a.punkte || []) kinder.push(new Paragraph({ text: sauber(p), bullet: { level: 0 }, spacing: { after: 40 } }));
-    else if (a.typ === "tabelle") { const z = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); if (z.length) kinder.push(tabelle(z, !!(a.kopf || []).length), new Paragraph({ text: "" })); }
+    else if (a.typ === "tabelle") { const z = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); if (z.length) kinder.push(tabelle(z, !!(a.kopf || []).length, breitenVon(a, z) || undefined), new Paragraph({ text: "" })); }
     else if (a.typ === "formel") kinder.push(new Paragraph({ children: [T(sauber(a.text), { font: F.mono, size: gr + 2, ...(st ? { color: D.merkInk } : {}) })], shading: { type: ShadingType.CLEAR, color: "auto", fill: st ? D.tint : GRAU.page }, spacing: { before: 120, after: 160 }, indent: { left: 200, right: 200 } }));
     else if (a.typ === "aufgabe") {
       n++;
@@ -151,7 +155,7 @@ async function alsDocx(m) {
       for (let j = 0; j < Math.min(+a.linien || 0, 12); j++) kinder.push(new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: breite, leader: "underscore" }], children: [T("\t", { color: D.line })], spacing: { before: 200 } }));
     } else if (a.text) kinder.push(new Paragraph({ children: [T(sauber(a.text))], spacing: { after: 120 } }));
   }
-  const L = logo(), bild = L ? [new ImageRun({ type: "png", data: Uint8Array.from(atob(L.grau), c => c.charCodeAt(0)), transformation: { width: D.oben ? 150 : 100, height: Math.round((D.oben ? 150 : 100) * L.h / L.w) }, altText: { name: "Logo", title: "Logo", description: "Logo Sekundarschule Halingen" } })] : [];
+  const L = m.art === "praepph" ? null : logo(), bild = L ? [new ImageRun({ type: "png", data: Uint8Array.from(atob(L.grau), c => c.charCodeAt(0)), transformation: { width: D.oben ? 150 : 100, height: Math.round((D.oben ? 150 : 100) * L.h / L.w) }, altText: { name: "Logo", title: "Logo", description: "Logo Sekundarschule Halingen" } })] : [];
   const [bp, hp] = quer ? [297, 210] : [210, 297];
   const grund = st ? [new ImageRun({ type: "png", data: Uint8Array.from(atob(ST.deko(st, "dok", bp, hp).split(",")[1]), c => c.charCodeAt(0)), transformation: { width: Math.round(bp * 96 / 25.4), height: Math.round(hp * 96 / 25.4) }, floating: { horizontalPosition: { relative: d.HorizontalPositionRelativeFrom.PAGE, offset: 0 }, verticalPosition: { relative: d.VerticalPositionRelativeFrom.PAGE, offset: 0 }, behindDocument: true, allowOverlap: true }, altText: { name: "Hintergrund", title: "", description: "Dekorativer Hintergrund" } })] : [];
   const doc = new Document({
@@ -219,7 +223,7 @@ const ERSATZ = { "⁻": "^-", "⁺": "+", "−": "-", "‑": "-", "‒": "-", "�
 const pdfText = (s) => sauber(s).replace(/[^\x00-\xFF]/g, c => erlaubt.has(c) ? c : TIEF.includes(c) ? TIEF.indexOf(c) : "⁰¹²³⁴⁵⁶⁷⁸⁹".includes(c) ? "^" + "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c) : ERSATZ[c] ?? "");
 async function alsPdf(m) {
   const J = await lade("lib/jspdf.js", "jspdf");
-  const praes = m.art === "praesentation", i = m.inhalt || {}, D = design(m), st = D.stil, L = logo();
+  const praes = m.art === "praesentation", i = m.inhalt || {}, D = design(m), st = D.stil, L = m.art === "praepph" ? null : logo();
   const doc = new J.jsPDF({ orientation: praes || m.art === "praeparation" ? "landscape" : "portrait", unit: "mm", format: praes ? [338.67, 190.5] : "a4" });
   const eig = st ? ST.pdfSchriften(doc, st) : null, TF = eig ? eig.titel : D.F.pdf || "helvetica", TX = eig && !D.fremd ? eig.text : "helvetica";
   erlaubt = !eig ? STANDARD : D.fremd ? new Set([...eig.zeichen].filter(c => STANDARD.has(c))) : eig.textZeichen;
@@ -280,9 +284,9 @@ async function alsPdf(m) {
     const lh = GR * 0.42; y += 1;
     zeilen.forEach((z, zi) => {
       const kz = mitKopf && zi === 0; schrift(TX, kz ? "bold" : "normal", GR);
-      const teile = w.map((cw, c) => umbruch(z[c] || "", cw - 4)), h = Math.max(...teile.map(t => t.length)) * lh + 3.5;
+      const ze = w.map((_, c) => zelle(z[c])), teile = w.map((cw, c) => { schrift(TX, kz || ze[c].fett ? "bold" : "normal", GR); return ze[c].z.flatMap(q => umbruch(q, cw - 4)); }), h = Math.max(...teile.map(t => t.length)) * lh + 3.5;
       platz(h); schrift(TX, kz ? "bold" : "normal", GR); let x = R;
-      teile.forEach((t, c) => { strich(D.line); if (kz) flaeche(D.thBg); doc.rect(x, y, w[c], h, kz ? "FD" : "S"); farbe(kz ? D.thInk : D.ink); doc.text(t, x + 2, y + lh + 0.8); x += w[c]; });
+      teile.forEach((t, c) => { strich(D.line); if (kz) flaeche(D.thBg); doc.rect(x, y, w[c], h, kz ? "FD" : "S"); farbe(kz ? D.thInk : D.ink); schrift(TX, kz || ze[c].fett ? "bold" : "normal", GR); doc.text(t, x + 2, y + lh + 0.8); x += w[c]; });
       y += h;
     });
     y += 8;
@@ -310,7 +314,7 @@ async function alsPdf(m) {
   if (schema) tabelle([["Aufgabe", "Punkte", "Erreicht"], ...schema.map((p, n) => ["Aufgabe " + (n + 1), String(p), ""]), ["Total", String(schema.reduce((a, b) => a + b, 0)), ""]], true, [36, 24, 26]);
   let n = 0;
   for (const a of i.abschnitte || []) {
-    if (a.ueberschrift && a.typ !== "aufgabe") { y += 3; platz(18); absatz(a.ueberschrift, { size: 14 * tf, bold: true, font: TF, col: D.dark }); }
+    if (a.ueberschrift && a.typ !== "aufgabe") { if (a.neueSeite) seite(); y += 3; platz(18); absatz(a.ueberschrift, { size: 14 * tf, bold: true, font: TF, col: D.dark }); }
     if (a.typ === "merke") {
       schrift(TX, "normal", GR); const z = umbruch(a.text, B - 2 * R - 12), lh = GR * 0.45, h = z.length * lh + 13; platz(h + 3);
       const rund = !st || st === "kritzel" ? 1.5 : D.oben ? 2 : st === "feldbuch" ? 3 : 0; if (st === "retro" || st === "comic") { flaeche(D.tintLine); doc.rect(R + 1.8, y - 0.2, B - 2 * R, h, "F"); }
@@ -322,7 +326,7 @@ async function alsPdf(m) {
     } else if (a.typ === "link" || a.typ === "video") {
       const u = linkOk(a.url), t = (a.typ === "video" ? "Video: " : "Link: ") + (a.text || "") + (u ? (a.text ? " – " : "") + u : VIDEO_HIER); y += 1; platz(8); const y0 = y, s0 = doc.getNumberOfPages(); absatz(t, { col: u ? D.accent : D.ink }); if (u && doc.getNumberOfPages() === s0) doc.link(R, y0 - 5, B - 2 * R, y - y0 + 2, { url: u });
     } else if (a.typ === "liste") { for (const q of a.punkte || []) absatz("•  " + q, { einzug: 3, abstand: 1 }); y += 2; }
-    else if (a.typ === "tabelle") { const z = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); if (z.length) tabelle(z, !!(a.kopf || []).length); }
+    else if (a.typ === "tabelle") { const z = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); if (z.length) tabelle(z, !!(a.kopf || []).length, breitenVon(a, z)?.map(x => x * (B - 2 * R))); }
     else if (a.typ === "formel") { y += 2; const vor = erlaubt; if (eig?.formel) erlaubt = eig.formel; absatz(a.text, { font: eig?.formel ? "formel" : "courier", size: GR + 1, einzug: 4, abstand: 4 }); erlaubt = vor; }
     else if (a.typ === "aufgabe") {
       n++; y += 3; platz(18); schrift(kf, "bold", st === "comic" ? GR + 4 : (GR + (st ? 2 : 1)) * ktf); const t = `Aufgabe ${n}`; let w = doc.getTextWidth(t);
@@ -493,16 +497,16 @@ parent.postMessage({blatt:1,was:"kreuze"},"*")}`;
 function dokHtml(m) {
   const e = maskiert, i = m.inhalt || {}, D = design(m), F = D.F, a0 = angaben(m), schema = punkteschema(m), quer = m.art === "praeparation", st = D.stil, web = st ? ST.STILE[st].web : null;
   const zahl = (v) => esc(String(v));
-  const tab = (z, kopf, kl = "") => `<div class="breit"><table class="${kl}">${kopf ? `<thead><tr>${z[0].map(c => `<th scope="col">${e(c)}</th>`).join("")}</tr></thead>` : ""}<tbody>${z.slice(kopf ? 1 : 0).map((r, j) => `<tr>${kreuzZeile(r, kopf ? z[0] : null, tnr, j, e).map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const tab = (z, kopf, kl = "", br = null) => `<div class="breit"><table class="${kl}">${br ? `<colgroup>${br.map(x => `<col style="width:${Math.round(x * 1000) / 10}%">`).join("")}</colgroup>` : ""}${kopf ? `<thead><tr>${z[0].map(c => `<th scope="col">${e(c)}</th>`).join("")}</tr></thead>` : ""}<tbody>${z.slice(kopf ? 1 : 0).map((r, j) => `<tr>${kreuzZeile(r.map(c => zelle(c).z.join("\n")), kopf ? z[0] : null, tnr, j, e).map((c, q) => `<td>${zelle(r[q]).fett ? `<strong>${c}</strong>` : c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   let n = 0, tnr = 0; const kreuze = hatKaesten(m);
   const dig = m.digital, feld = dig && window.__BLATT.teilen(dig).pub; let nr = 0;
   const teile = (i.abschnitte || []).map(a => {
-    const h = a.ueberschrift && a.typ !== "aufgabe" ? `<h2>${e(a.ueberschrift)}</h2>` : "";
+    const h = a.ueberschrift && a.typ !== "aufgabe" ? `<h2${a.neueSeite ? ' style="break-before:page"' : ""}>${e(a.ueberschrift)}</h2>` : "";
     if (a.typ === "merke") return `${h}<aside class="merke"><strong><span class="stern">★ </span>Merksatz</strong><p>${e(a.text)}</p></aside>`;
     if (a.typ === "bild") { const b = m._b?.[a.bild?.id]; return b ? `<figure class="bild"><img src="${b}" alt="${e(a.text || "")}" style="width:${{ klein: 35, gross: 100 }[a.breite] || 65}%">${a.text ? `<figcaption>${e(a.text)}</figcaption>` : ""}</figure>` : ""; }
     if (a.typ === "link" || a.typ === "video") { const u = linkOk(a.url), t = a.typ === "video" ? "Video" : "Link"; return `<p class="lk"><strong>${t}:</strong> ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${e(a.text || u)}</a>${a.text ? `<span class="adr"> (${esc(u)})</span>` : ""}` : e(a.text || "") + VIDEO_HIER}</p>`; }
     if (a.typ === "liste") return `${h}<ul>${(a.punkte || []).map(p => `<li>${e(p)}</li>`).join("")}</ul>`;
-    if (a.typ === "tabelle") { const z = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); const tb = h + (z.length ? tab(z, !!(a.kopf || []).length) + (dig && hatKaesten({ inhalt: { abschnitte: [a] } }) ? `<p class="kzt">Deine Kreuze werden ohne Namen gesendet. Deine Lehrperson sieht nur das Ergebnis der ganzen Klasse.</p>` : "") : ""); tnr++; return tb; }
+    if (a.typ === "tabelle") { const z = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); const tb = h + (z.length ? tab(z, !!(a.kopf || []).length, "", breitenVon(a, z)) + (dig && hatKaesten({ inhalt: { abschnitte: [a] } }) ? `<p class="kzt">Deine Kreuze werden ohne Namen gesendet. Deine Lehrperson sieht nur das Ergebnis der ganzen Klasse.</p>` : "") : ""); tnr++; return tb; }
     if (a.typ === "formel") return `${h}<p class="formel">${e(a.text)}</p>`;
     if (a.typ === "aufgabe" && dig && dig[n]?.typ !== "papier") { n++; const p = feld[nr]; return `<section class="aufgabe"><h3><b>Aufgabe ${n}</b> <span>${zahl(punkteText(p.punkte))}</span></h3>${p.frage ? `<p>${e(p.frage)}</p>` : ""}${eingabeHtml(p, nr++, e)}<div class="rueck" data-r="${nr - 1}" hidden></div></section>`; }
     if (a.typ === "aufgabe") { n++; if (dig) a = { ...a, linien: 0 }; return `<section class="aufgabe"><h3><b>Aufgabe ${n}</b>${a.punkte ? ` <span>${zahl(punkteText(a.punkte))}</span>` : ""}</h3><p>${e(a.text)}</p>${(a.optionen || []).length ? `<ul class="wahl">${a.optionen.map(o => `<li>${e(o)}</li>`).join("")}</ul>` : ""}${a.loesung ? `<p class="loesung"><strong>Lösung:</strong> ${e(a.loesung)}</p>` : ""}${dig ? `<p class="papier">Löse diese Aufgabe auf Papier.</p>` : ""}${'<div class="linie"></div>'.repeat(Math.min(+a.linien || 0, 12))}</section>`; }
@@ -531,7 +535,7 @@ footer{margin-top:36px;color:#${D.grau}}
 ${st ? ST.CSS_DOK[st] : ""}
 ${dig ? eingabeCss(D) : ""}${kreuze ? KREUZ_CSS : ""}
 </style></head><body><main>
-<header>${D.oben ? `<div><span class="fach">${e(label(m) || kopfText(m))}</span><h1>${e(i.titel || m.titel)}</h1></div>` : `<span>${e(label(m) || kopfText(m))}</span>`}${logo() ? `<img src="${logoUrl("grau")}" alt="Logo Sekundarschule Halingen">` : ""}</header>
+<header>${D.oben ? `<div><span class="fach">${e(label(m) || kopfText(m))}</span><h1>${e(i.titel || m.titel)}</h1></div>` : `<span>${e(label(m) || kopfText(m))}</span>`}${logo() && m.art !== "praepph" ? `<img src="${logoUrl("grau")}" alt="Logo Sekundarschule Halingen">` : ""}</header>
 ${D.oben ? "" : `<h1><span>${e(i.titel || m.titel)}</span></h1>`}${i.untertitel ? `<p class="unter">${e(i.untertitel)}</p>` : ""}
 ${dig ? `<p class="anonym">Deine Antworten sind anonym. Deine Lehrperson sieht schon während dem Ausfüllen, wie die Klasse bei jeder Aufgabe steht. Schreibe keine Namen hinein. Zum Schluss auf «Abgeben» tippen.</p>` : ""}${dig || NUR_LP.has(m.art) ? "" : `<div class="felder"><span>Name:</span><span>Klasse:</span><span>Datum:</span></div>`}
 ${schema ? tab([["Aufgabe", "Punkte", "Erreicht"], ...schema.map((p, j) => ["Aufgabe " + (j + 1), String(p), ""]), ["Total", String(schema.reduce((a, b) => a + b, 0)), ""]], true, "schema") : ""}

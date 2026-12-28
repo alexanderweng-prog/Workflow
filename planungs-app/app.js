@@ -99,10 +99,10 @@ Videofeedback – Bewegung filmen, mit Musterbild vergleichen
 Kleine Spiele – Fang-, Lauf- und Reaktionsspiele zum Aufwärmen oder Abschluss
 Wettkampfform – Übung als Staffel, Turnier oder Punktejagd`;
 const PHASEN = ["Einstieg", "Erarbeitung", "Übung", "Sicherung", "Ausstieg", "Einlaufen", "Hauptteil", "Spiel", "Ausklang"];
-const MATERIALARTEN = { praeparation: "Präparation", methoden: "Methodenerklärung", arbeitsblatt: "Arbeitsblatt", dossier: "Dossier", loesung: "Lösung", merkblatt: "Merkblatt", postenblatt: "Posten-/Auftragskarten", praesentation: "Präsentation" };
+const MATERIALARTEN = { praeparation: "Präparation", praepph: "PH-Präparation", methoden: "Methodenerklärung", arbeitsblatt: "Arbeitsblatt", dossier: "Dossier", loesung: "Lösung", merkblatt: "Merkblatt", postenblatt: "Posten-/Auftragskarten", praesentation: "Präsentation" };
 // Dokumente nur für die Lehrperson: nie in OneDrive der Klasse, nie in die Lern-App
-const NUR_LP = new Set(["praeparation", "methoden"]);
-const ART_REIHE = ["praeparation", "methoden"];
+const NUR_LP = new Set(["praeparation", "praepph", "methoden"]);
+const ART_REIHE = ["praeparation", "praepph", "methoden"];
 const BEREICHE = ["Sozialformen", "Methoden", "Material", "Zeitplanung", "Klassen"];
 const STATUS = { geplant: "geplant", gehalten: "gehalten", besprochen: "besprochen", ausfall: "fällt aus" };
 // Einzige verbundene Lern-App: das Lern-App-Gerüst. MuI- und Sporttheorie-App sind bewusst nicht verbunden.
@@ -450,6 +450,7 @@ function lektionMaterial(id) {
     <button class="pri" data-a="alles-ki" ${ui.busy.alles ? "disabled" : ""}>${ui.busy.alles ? '<span class="lade"></span> ' + esc(ui.allesStatus || "Claude erstellt …") : "Alles erstellen"}</button>
     <p class="mut klein-t">Präparation und Methodenerklärung sind nur für dich: Sie gehen nicht in OneDrive der Klasse und nicht in die Lern-App.</p>` : `<p class="mut">Zuerst im Tab «Planung» den Ablauf erstellen. Daraus entstehen Unterlagen, Präparation und Methodenerklärung.</p>`}
   </section>
+  ${window.__PH ? window.__PH.box(id) : ""}
   ${window.__LI ? window.__LI.vorher(id) : ""}
   ${window.__BLATT ? window.__BLATT.karte(id) : ""}
   ${window.__MED ? window.__MED.karteHoch(id) : ""}
@@ -505,7 +506,7 @@ function editor(m) {
     : (d.abschnitte || []).map((x, i) => `<fieldset class="ed-teil" data-teil="${i}"><div class="reihe zwischen"><strong>${esc(ABSCHNITT_TYPEN[x.typ] || "Text")}</strong>${knopf(i)}</div>
         ${!["merke", "aufgabe", "bild", "link", "video"].includes(x.typ) ? f(`abschnitte.${i}.ueberschrift`, x.ueberschrift, "einzeilig", "Überschrift") : ""}
         ${x.typ === "liste" ? f(`abschnitte.${i}.punkte`, (x.punkte || []).join("\n"), "zeilen", "Punkte (eine Zeile pro Punkt)", 5)
-          : x.typ === "tabelle" ? f(`abschnitte.${i}`, [x.kopf || [], ...(x.zeilen || [])].map(z => z.join(" | ")).join("\n"), "tabelle", "Tabelle: erste Zeile = Kopf, Spalten mit | trennen", 8)
+          : x.typ === "tabelle" ? f(`abschnitte.${i}`, [...(x.ohneKopf ? [] : [x.kopf || []]), ...(x.zeilen || [])].map(z => z.join(" | ")).join("\n"), "tabelle", `Tabelle: ${x.ohneKopf ? "" : "erste Zeile = Kopf, "}Spalten mit | trennen${m.art === "praepph" ? ", ⏎ = neue Zeile, **fett** = Titel einer Phase" : ""}`, 8)
           : x.typ === "aufgabe" ? f(`abschnitte.${i}.text`, x.text, "text", "Auftrag", 3) + f(`abschnitte.${i}.optionen`, (x.optionen || []).join("\n"), "zeilen", "Antworten zum Ankreuzen (optional, eine pro Zeile)", 3)
               + `<div class="reihe">${f(`abschnitte.${i}.punkte`, x.punkte, "zahl", "Punkte")}${f(`abschnitte.${i}.linien`, x.linien, "zahl", "Schreiblinien")}</div>` + f(`abschnitte.${i}.loesung`, x.loesung, "text", "Lösung (optional)")
           : window.__MED.editorFelder(x, i, f, "abschnitte") || f(`abschnitte.${i}.text`, x.text, "text", "Text", 4)}<div class="reihe ed-dazu"><span class="mut klein-t">Darunter einfügen:</span>${Object.entries(ABSCHNITT_TYPEN).map(([v, n]) => `<button class="klein ghost" data-a="ed-neu" data-typ="${v}" data-nach="${i}">+ ${n}</button>`).join("")}</div></fieldset>`).join("");
@@ -525,7 +526,7 @@ function dokVorschau(d) {
     if (a.typ === "merke") return `<div class="merke"><strong>Merke:</strong> ${esc(a.text)}</div>`;
     if (a.typ === "aufgabe") { n++; return `<p><strong>Aufgabe ${n}${a.punkte ? ` (${esc(a.punkte)} P.)` : ""}:</strong> ${esc(a.text)}</p>${(a.optionen || []).length ? `<ul>${a.optionen.map(o => `<li>☐ ${esc(o)}</li>`).join("")}</ul>` : ""}${a.loesung ? `<p class="klein-t"><em>Lösung: ${esc(a.loesung)}</em></p>` : ""}${"<div class='linie'></div>".repeat(Math.min(+a.linien || 0, 6))}`; }
     if (a.typ === "liste") return `${a.ueberschrift ? `<h3>${esc(a.ueberschrift)}</h3>` : ""}<ul>${(a.punkte || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul>`;
-    if (a.typ === "tabelle") return `${a.ueberschrift ? `<h3>${esc(a.ueberschrift)}</h3>` : ""}<div class="scroll"><table><thead><tr>${(a.kopf || []).map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${(a.zeilen || []).map(z => `<tr>${z.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    if (a.typ === "tabelle") return `${a.ueberschrift ? `<h3>${esc(a.ueberschrift)}</h3>` : ""}<div class="scroll"><table><thead><tr>${(a.kopf || []).map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${(a.zeilen || []).map(z => `<tr>${z.map(c => { const t = esc(c).replace(/\s*⏎\s*/g, "<br>"), b = /^\*\*(.*)\*\*$/.exec(t); return `<td>${b ? `<strong>${b[1]}</strong>` : t}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
     return `${a.ueberschrift ? `<h3>${esc(a.ueberschrift)}</h3>` : ""}<p>${esc(a.text)}</p>`;
   }).join("")}</div>`;
 }
@@ -687,7 +688,7 @@ document.addEventListener("input", (ev) => {
     const t = ed.dataset.edt, v = ed.value;
     if (t === "tabelle") {
       const z = v.split("\n").map(r => r.trim()).filter(Boolean).map(r => r.split("|").map(c => c.trim()));
-      const ziel = ed.dataset.ed.split(".").reduce((o, k) => o[k], ui.entwurf); ziel.kopf = z[0] || []; ziel.zeilen = z.slice(1);
+      const ziel = ed.dataset.ed.split(".").reduce((o, k) => o[k], ui.entwurf); ziel.kopf = ziel.ohneKopf ? [] : z[0] || []; ziel.zeilen = z.slice(ziel.ohneKopf ? 0 : 1);
     } else setzePfad(ui.entwurf, ed.dataset.ed, t === "zeilen" ? v.split("\n").map(r => r.trim()).filter(Boolean) : t === "zahl" ? (v === "" ? undefined : Number(v)) : v);
     return;
   }

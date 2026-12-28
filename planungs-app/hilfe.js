@@ -106,7 +106,17 @@ const KAPITEL = [
 <li><strong>Wählen:</strong> beim Thema (Klasse → Themen & Prüfungen) oder in der Lektion (Tab «1 Planung»). ${K("Claude schlägt vor")} kreuzt nur Einträge aus deiner Liste an. Eine Lektion ohne eigene Auswahl übernimmt die des Themas.</li>
 <li><strong>Präparation:</strong> Beim Erstellen setzt die App den Abschnitt «Lehrplanbezug» ein: Code, Kompetenzbereich, Kompetenz, Stufe, Bezug zu den Lernzielen, Quelle. Der Wortlaut kommt aus der Liste, nicht von Claude. Für eine bestehende Präparation: ${K("In die Präparation einsetzen")}.</li>
 </ol>
-<p>Prüfe vor der Abgabe an der PH, ob ihre Vorlage noch andere Angaben verlangt.</p>`],
+<p>Für die Abgabe an der PH gibt es eine eigene Unterlage: <a href="#hilfe-ph">Präparation für die PH</a>.</p>`],
+  ["ph", "Präparation für die PH", `
+<p>Tab «2 Material» einer Lektion, Karte «Präparation für die PH». Aufbau nach den Beispielpräparationen der PHSG: Deckblatt, dann Verlauf mit Zeit, Sozialform, Lernziel, Gliederung und Material. Ein Schullogo ist nicht darauf.</p>
+<ol>
+<li><strong>Kompetenzen wählen:</strong> im Tab «1 Planung» unter Lehrplanbezug.</li>
+<li><strong>${K("Angaben fürs Deckblatt")}:</strong> Namen, Ort, Beginn, Anzahl Mädchen und Knaben, Zielsetzungen aus der letzten Lehrübung. Leere Angaben erscheinen als Linie. Namen gehen nicht an Claude.</li>
+<li><strong>${K("PH-Präparation erstellen")}:</strong> Claude schreibt Lernziele und Verlauf aus deinem Ablauf. Uhrzeiten, Kompetenzen und Beilagen setzt die App ein.</li>
+<li><strong>Noch offen:</strong> Die App prüft Deckblatt, Zeiten, Sozialformen, Material, ob jedes Lernziel vorkommt, und die Beilagen.</li>
+<li><strong>${K("Deckblatt auffrischen")}:</strong> nach neuen Unterlagen oder anderen Kompetenzen. Der Verlauf bleibt.</li>
+</ol>
+<p>Beim Bearbeiten von Hand: «⏎» macht in einer Tabellenzelle eine neue Zeile. Die Abkürzungen stehen am Schluss. Vergleiche sie mit dem Merkblatt der PH. Kläre auch, welche Regeln die PH für KI bei Leistungsnachweisen hat.</p>`],
   ["material", "Material, Präparation und Methodenerklärung", `
 <p>Tab «2 Material» einer Lektion. Voraussetzung: Die Lektion hat einen Ablauf.</p>
 <h3>Alles auf einmal</h3>

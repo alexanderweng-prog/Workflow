@@ -25,7 +25,9 @@ Einstellungen → Lehrplan: PDF pro Fach, Claude liest die Kompetenzen, die App 
 - [x] Plakate des Kantons (NuT, Sport, MuI) reichen (28.12.2026): Die App liest sie direkt nach dem Aufbau, ohne Claude, mit Zyklus und verbindlichen Inhalten. Alle Stufen gefunden (NuT 107, Sport 97, MuI 64), Wortlaut gleich wie im PDF.
 - [ ] Alex: die drei Plakate in den Einstellungen hochladen, Stichproben machen, freigeben.
 - Bekannt: Anwendungskompetenzen (MuI) haben keinen eigenen Code und fehlen. Grundanspruch (grau) wird nicht markiert. Ändert der Kanton den Aufbau der Plakate, liest wieder Claude.
-- [ ] Alex: Vorlage oder Vorgaben der PH für Präparationen, damit Aufbau und Angaben stimmen.
+- [x] PH-Präparation als eigene Unterlage (28.12.2026) nach zwei Beispielpräparationen der PHSG: Deckblatt, Verlauf, Prüfung der offenen Punkte.
+- [ ] Alex: mit einer echten Lektion ausprobieren, Abkürzungen mit dem Merkblatt BPS vergleichen, der Praktikumsleitung zeigen.
+- Bekannt: Die Spalte «Bilder, Skizzen» (nur im Beispiel Phil I) fehlt. Ein Grobkonzept erstellt die App nicht.
 - PDF und Wortlaut bleiben in der privaten App, nicht im öffentlichen Repo.
 
 ### Archiv für Lektionen und Klassen (gebaut 25.12.2026)
