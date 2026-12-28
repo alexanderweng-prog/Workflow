@@ -14,6 +14,7 @@ function blaetter(id) {
   for (const e of window.__UN.eintraege(id)) {
     const bid = e.art === "blatt" ? e.ref.slice(2) : e.dig ? e.dig.bid : "", b = S.blaetter[bid];
     if (b && UUID_RE.test(String(b.supabaseId))) da.set(bid, { bid, b, titel: e.titel, frei: !!e.frei && !!b.aktiv });
+    if (b) for (const f of window.__FO.von(b)) if (UUID_RE.test(String(f.b.supabaseId))) da.set(f.id, { bid: f.id, b: f.b, stufe: f.s, titel: `Folgeblatt «${window.__FO.NAME[f.s]}»`, frei: !!e.frei && !!b.aktiv && !!f.b.aktiv });
   }
   return [...da.values()];
 }
@@ -47,6 +48,12 @@ function zaehlen(b, zeilen) {
   });
 }
 
+// Wie viele Abgaben welchen Vorschlag bekommen haben
+function verteilung(x) {
+  const v = x.z.filter(z => z.abgegeben).map(z => window.__FO.vorschlag(x.b, z.antworten)), N = window.__FO.NAME;
+  return `Vorgeschlagen: ${v.filter(s => s === "leicht").length}× ${N.leicht}, ${v.filter(s => s === "schwer").length}× ${N.schwer}`;
+}
+
 // ---------- Anzeige ----------
 const teil = (n, art) => n ? `<i class="lv-${art}" style="flex:${n} 1 0"></i>` : "";
 function detail(r) {
@@ -73,7 +80,7 @@ function inhalt(id) {
     ${window.__BE?.gestoppt(id) ? `<div class="lv-alarm"><div><strong>Stopp ist auf dem Beamer.</strong> Der Timer steht.</div><button class="klein pri" data-a="lv-weiter">Weiter arbeiten</button></div>` : ""}
     ${warn.map(w => `<div class="lv-alarm"><div><strong>Achtung, Aufgabe ${w.r.nr}${teile.length > 1 ? ` (${esc(w.x.titel)})` : ""}:</strong> ${w.r.falsch} von ${w.r.n} falsch</div><div class="reihe">${auf.has(w.id) ? "" : `<button class="klein" data-a="lv-auf" data-v="${esc(w.id)}">Ansehen</button>`}${window.__BE ? `<button class="klein" data-a="lv-stopp" data-v="${esc(w.id)}">Stopp</button>` : ""}<button class="klein" data-a="lv-ok" data-v="${esc(w.id)}">Besprochen</button></div></div>`).join("")}
     ${teile.map(x => { const n = x.z.length, ab = x.z.filter(z => z.abgegeben).length;
-      return `<h3>${esc(x.titel)}</h3><p class="klein-t">${n ? `${n} ${n === 1 ? "Gerät" : "Geräte"}, ${ab} abgegeben` : "Noch kein Gerät hat das Blatt geöffnet."}</p>${n ? `<ol class="lv">${x.r.map(r => aufgabe(x, r, n)).join("")}</ol>` : ""}`; }).join("")}
+      return `<h3>${esc(x.titel)}</h3><p class="klein-t">${n ? `${n} ${n === 1 ? "Gerät" : "Geräte"}, ${ab} abgegeben` : "Noch kein Gerät hat das Blatt geöffnet."}${ab && window.__FO.bereit(x.b) ? `<br>${verteilung(x)}` : ""}</p>${n ? `<ol class="lv">${x.r.map(r => aufgabe(x, r, n)).join("")}</ol>` : ""}`; }).join("")}
     ${teile.some(x => x.z.length) ? `<p class="klein-t mut lv-legende"><i class="lv-gut"></i> richtig <i class="lv-teils"></i> teilweise <i class="lv-falsch"></i> falsch <i class="lv-offen"></i> noch offen</p>` : ""}
     <div class="reihe klein-t"><label class="reihe" for="lv-s" style="color:inherit">Achtung ab <select id="lv-s" data-a="lv-schwelle" style="width:auto">${STUFEN.map(s => `<option value="${s}" ${s === schwelle() ? "selected" : ""}>${s} % falsch</option>`).join("")}</select></label>${an ? `<button class="klein ghost" data-a="lv-pause">${pause ? "Weiter" : "Anhalten"}</button>` : ""}</div>` };
 }

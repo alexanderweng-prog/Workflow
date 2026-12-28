@@ -180,6 +180,20 @@ const KAPITEL = [
 </ul>
 <h3>Versionen</h3>
 <p>Änderst du ein freigegebenes Blatt, gibst du es als neue Version frei. Ältere Abgaben werden mit der Version ausgewertet, für die sie abgegeben wurden. Die Übersicht pro Aufgabe zeigt nur die aktuelle Version.</p>`],
+  ["folge", "Folgeblätter (Differenzierung)", `
+<p>Nach der Abgabe eines Arbeitsblatts schlägt die App je nach Antworten ein weiteres Blatt vor: «Nochmals üben» oder «Weiterdenken». Die Lernenden dürfen auch das andere wählen.</p>
+<ol>
+<li><strong>Erstellen:</strong> Beim Arbeitsblatt (Tab «2 Material» → ${K("Aufgaben prüfen")}, oder im digitalen Arbeitsblatt) auf ${K("Folgeblätter mit Claude erstellen")}. Wünsche kannst du vorher eintragen.</li>
+<li><strong>Prüfen:</strong> Beide Blätter öffnen, Einleitung, Aufgaben und Lösungen lesen, anpassen, dann ${K("Geprüft, so verwenden")}. Vorher bekommt sie niemand.</li>
+<li><strong>Freigeben:</strong> Sie gehen zusammen mit dem Arbeitsblatt online. War es schon frei, erscheint ${K("Änderung freigeben")}. Wer dann schon abgegeben hat, bekommt den Vorschlag beim nächsten Öffnen.</li>
+</ol>
+<ul>
+<li><strong>Grenze:</strong> ab 60 % der Punkte «Weiterdenken», sonst «Nochmals üben». Du kannst sie pro Blatt auf 40 bis 80 % stellen. 60 % ist ein Startwert, kein geprüfter Richtwert.</li>
+<li><strong>Was zählt:</strong> alle Aufgaben, die sich selbst korrigieren. Mit dem Häkchen ${K("Zählt für das Folgeblatt")} nimmst du einzelne heraus. Offene Antworten zählen nie. Bei weniger als 4 Aufgaben entscheidet schnell der Zufall, bei Auswahlaufgaben auch das Raten.</li>
+<li><strong>Live-Statistik:</strong> zeigt, wie oft welches Blatt vorgeschlagen wurde, wie viele Geräte es geöffnet haben und wie die Aufgaben darin gehen. Du siehst nicht, wer welches Blatt hat.</li>
+<li><strong>Sperren</strong> des Arbeitsblatts sperrt auch die Folgeblätter. Lass es offen, solange noch jemand daran arbeitet.</li>
+<li>Beim Übernehmen aus dem Archiv kommen die Folgeblätter mit.</li>
+</ul>`],
   ["dateien", "Eigene Dateien, Bilder, Videos, Links", `
 <p>Tab «2 Material» einer Lektion.</p>
 <h3>Hochladen</h3>

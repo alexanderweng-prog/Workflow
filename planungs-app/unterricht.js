@@ -38,7 +38,7 @@ function eintraege(lid) {
     else if (m.datei) r.push({ ref: "m:" + m.id, art: "datei", titel: m.titel || "Datei", stand: kurz(JSON.stringify([m.titel, m.datei.seiten])), fehlt: m.datei.typ === "video" ? "nur am Beamer möglich" : "" });
     else if (urlOk(m.onedriveUrl)) r.push({ ref: "m:" + m.id, art: "link", titel: m.titel || "Datei", url: m.onedriveUrl, stand: kurz(m.titel + m.onedriveUrl), datei: true });
   }
-  for (const b of liste("blaetter", b => b.lektionId === lid && !b.materialId)) r.push({ ref: "b:" + b.id, art: "blatt", titel: b.titel || "Arbeitsblatt", stand: window.__BLATT.stand(b), fehlt: window.__BLATT.bereit(b) ? "" : "noch nicht fertig (Aufgaben prüfen)" });
+  for (const b of liste("blaetter", b => b.lektionId === lid && !b.materialId && !b.stufe)) r.push({ ref: "b:" + b.id, art: "blatt", titel: b.titel || "Arbeitsblatt", stand: window.__BLATT.stand(b), fehlt: window.__BLATT.bereit(b) ? "" : "noch nicht fertig (Aufgaben prüfen)" });
   for (const i of liste("lerninhalte", i => i.lektionId === lid)) { const n = i.inhalt || {}; r.push({ ref: "l:" + i.id, art: "lernapp", titel: "Üben: " + (n.kapitel?.titel || "Lern-App"), stand: window.__LI.stand(i), fehlt: n.kapitel?.karten?.length || n.uebungen?.length || n.sortieren?.length ? "" : "noch leer" }); }
   for (const t of x.teile || []) r.push({ ref: "e:" + t.id, art: EIGENE[t.art] ? t.art : "info", titel: t.titel || EIGENE[t.art] || "Auftrag", text: t.text || "", url: t.url || "", stand: kurz(JSON.stringify([t.art, t.titel, t.text, t.url])), eigen: t.id });
   const ph = l.phasen || [];
@@ -112,7 +112,7 @@ function freigaben(lid, x) {
   const zeile = (e) => `<div class="un-zeile ${e.frei ? "an" : ""}">
     <div style="flex:1 1 200px;min-width:0"><strong>${esc(e.titel)}</strong> <span class="chip">${esc(EIGENE[e.art] && !e.datei ? EIGENE[e.art] : e.art === "blatt" ? "Digitales Arbeitsblatt" : e.art === "lernapp" ? "Lern-App" : e.datei ? "Datei in OneDrive" : e.art === "datei" ? "Eigene Datei" : P.MATERIALARTEN[e.art] || "Material")}</span>
       ${e.text ? `<br><span class="klein-t mut un-kurz">${esc(e.text)}</span>` : ""}${e.fehlt ? `<br><span class="klein-t" style="color:var(--schlecht)">${esc(e.fehlt)}</span>` : ""}
-      ${e.dig ? `<br><span class="klein-t mut">Ausfüllbar: ${esc(window.__BLATT.zusammenfassung(e.dig.aufgaben))}</span>` : ""}${e.dig && e.frei && !S.blaetter[e.dig.bid]?.aktiv ? `<br><span class="klein-t">Die Klasse kann es bisher nur lesen. «Änderung freigeben» macht es ausfüllbar.</span>` : ""}
+      ${e.dig ? `<br><span class="klein-t mut">Ausfüllbar: ${esc(window.__BLATT.zusammenfassung(e.dig.aufgaben))}</span>` : ""}${e.dig && e.frei && !S.blaetter[e.dig.bid]?.aktiv ? `<br><span class="klein-t">Die Klasse kann es bisher nur lesen. «Änderung freigeben» macht es ausfüllbar.</span>` : ""}${S.blaetter[bidE(e)]?.folge ? `<br><span class="klein-t mut">${esc(window.__FO.info(S.blaetter[bidE(e)]))}</span>` : ""}
       ${bidE(e) && ui.unAbg?.[e.ref] != null ? `<br><span class="klein-t">${ui.unAbg[e.ref]} ${ui.unAbg[e.ref] === 1 ? "Abgabe" : "Abgaben"}</span>` : ""}</div>
     <div class="reihe"><select data-un-phase="${esc(e.ref)}" aria-label="Phase für ${esc(e.titel)}" style="width:auto;max-width:170px">${[["", "Allgemein"], ...ph.map((p, i) => [i, `${i + 1}. ${p.phase || "Phase"}`]), [ZUSATZ, "Für Schnelle"], [HA, "Hausaufgaben"]].map(([v, n]) => `<option value="${esc(v)}" ${v === e.phase ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
       ${e.eigen ? `<button class="klein ghost" data-a="un-teil" data-id="${esc(e.eigen)}">Bearbeiten</button>` : ""}
@@ -182,7 +182,8 @@ async function setzen(lid, ref, frei) {
     if (e.art === "blatt" && !(S.blaetter[bid].aktiv && !window.__BLATT.geaendert(S.blaetter[bid]))) await window.__BLATT.freigeben(bid);
     if (e.art === "lernapp" && !(S.lerninhalte[bid].aktiv && !window.__LI.geaendert(S.lerninhalte[bid]))) await window.__LI.freigeben(lid);
     e = finde();
-    const ganz = await inhaltVon(e); let inhalt = JSON.stringify(ganz);
+    const ganz = await inhaltVon(e); e = finde(); // Der automatische Stil des Themas wird beim Erstellen festgelegt
+    let inhalt = JSON.stringify(ganz);
     // Viele Bilder: einzeln übertragen, freigegeben wird erst, wenn alle da sind
     const teile = inhalt.length > 600000 && ganz.bilder ? Object.entries(ganz.bilder) : [];
     if (teile.length) {
@@ -352,7 +353,7 @@ async function vorLoeschen(koll, id, alt) {
       await P.loeschen("unterricht", id);
     } else { const pre = { material: "m:", blaetter: "b:", lerninhalte: "l:" }[koll]; if (pre && alt?.lektionId) await teilWeg(alt.lektionId, pre + id);
       const b = koll === "material" && S.blaetter[window.__BLATT.bidVon(id)];
-      if (b) { if (UUID_RE.test(b.supabaseId || "")) await sql(`delete from public.lernapp_blaetter where id = ${q(b.supabaseId)} returning id`); await P.loeschen("blaetter", window.__BLATT.bidVon(id)); } }
+      if (b) { await window.__FO.wegVon(window.__BLATT.bidVon(id)); if (UUID_RE.test(b.supabaseId || "")) await sql(`delete from public.lernapp_blaetter where id = ${q(b.supabaseId)} returning id`); await P.loeschen("blaetter", window.__BLATT.bidVon(id)); } }
   } catch (e) { console.warn(e); toast("Gelöscht, aber für die Klasse vielleicht noch sichtbar (keine Verbindung zu Supabase).", 8000); }
 }
 

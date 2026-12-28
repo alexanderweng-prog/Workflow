@@ -8,7 +8,7 @@ const P = window.__P, K = window.__K, TH = window.__TH;
 const { S, ui, aktionen, speichern, loeschen, liste, render, esc, $, toast, dialog, klassenName, themaVon, heute, fmt, fmtLang, neueId, route } = P;
 const wort = (n, e, m) => `${n} ${n === 1 ? e : m}`, norm = (s) => String(s || "").toLowerCase().trim();
 const materialVon = (lid) => liste("material", m => m.lektionId === lid).sort((a, b) => (a.erstellt || 0) - (b.erstellt || 0));
-const blattVon = (lid) => liste("blaetter", b => b.lektionId === lid && !b.materialId);
+const blattVon = (lid) => liste("blaetter", b => b.lektionId === lid && !b.materialId && !b.stufe);
 const lernVon = (lid) => liste("lerninhalte", x => x.lektionId === lid)[0];
 const hatInhalt = (l) => !!((l.phasen || []).length || materialVon(l.id).length || blattVon(l.id).length || lernVon(l.id));
 // Automatisch: alles, was vorbei ist und Inhalt hat. Von Hand: auch Geplantes
@@ -118,9 +118,9 @@ async function uebernehmen(von, nach, wahl) {
       const { id, onedriveUrl, onedriveFormat, hochgeladen, druck, vorher, geaendert, ...rest } = kopie(m), nid = um.get(id);
       for (const f of ["zu", "aus"]) if (rest[f]) { if (um.has(rest[f])) rest[f] = um.get(rest[f]); else delete rest[f]; }
       await neuAnlegen("material", nid, { ...rest, lektionId: nach, klasseId: kid, erstellt: zeit++ });
-      const b = S.blaetter[window.__BLATT.bidVon(id)]; if (b) await neuAnlegen("blaetter", window.__BLATT.bidVon(nid), { modus: b.modus || "anonym", feedback: !!b.feedback, titel: b.titel, aufgaben: kopie(b.aufgaben || []), materialId: nid, lektionId: nach, klasseId: kid, erstellt: zeit });
+      const b = S.blaetter[window.__BLATT.bidVon(id)]; if (b) { await neuAnlegen("blaetter", window.__BLATT.bidVon(nid), { modus: b.modus || "anonym", feedback: !!b.feedback, titel: b.titel, aufgaben: kopie(b.aufgaben || []), materialId: nid, lektionId: nach, klasseId: kid, erstellt: zeit }); await window.__FO.kopieren(b, window.__BLATT.bidVon(nid), neuAnlegen, { lektionId: nach, klasseId: kid, erstellt: zeit }); }
     }
-    for (const b of blattVon(von)) if (wahl.has("b:" + b.id)) { const id = neueId(); um.set(b.id, id); await neuAnlegen("blaetter", id, { modus: b.modus || "anonym", feedback: !!b.feedback, titel: b.titel, aufgaben: kopie(b.aufgaben || []), lektionId: nach, klasseId: kid, erstellt: zeit++ }); }
+    for (const b of blattVon(von)) if (wahl.has("b:" + b.id)) { const id = neueId(); um.set(b.id, id); await neuAnlegen("blaetter", id, { modus: b.modus || "anonym", feedback: !!b.feedback, titel: b.titel, aufgaben: kopie(b.aufgaben || []), lektionId: nach, klasseId: kid, erstellt: zeit++ }); await window.__FO.kopieren(b, id, neuAnlegen, { lektionId: nach, klasseId: kid, erstellt: zeit }); }
     const li = lernVon(von);
     if (li && wahl.has("l:")) { if (lernVon(nach)) aus.push("Lern-App-Inhalte (die neue Lektion hat schon eigene)"); else { const i = kopie(li.inhalt || {}); if (zt) i.kapitel = { ...(i.kapitel || {}), id: zt.kapitelId, titel: zt.titel }; await neuAnlegen("lerninhalte", neueId(), { lektionId: nach, klasseId: kid, inhalt: i, erstellt: zeit }); } }
     const u = S.unterricht[von], phase = {}; for (const [r, p] of Object.entries(u?.phase || {})) { const [a, id] = [r.slice(0, 2), r.slice(2)]; if (um.has(id)) phase[a + um.get(id)] = p; }

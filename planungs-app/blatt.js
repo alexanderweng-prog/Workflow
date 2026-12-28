@@ -106,12 +106,16 @@ function loesungText(p, l) {
 }
 
 // ---------- Ansicht im Tab «2 Material» ----------
-const blaetterVon = (lid) => liste("blaetter", b => b.lektionId === lid && !b.materialId).sort((a, b) => (a.erstellt || 0) - (b.erstellt || 0));
+const blaetterVon = (lid) => liste("blaetter", b => b.lektionId === lid && !b.materialId && !b.stufe).sort((a, b) => (a.erstellt || 0) - (b.erstellt || 0));
 const status = (b) => b.supabaseId && b.aktiv ? (geaendert(b) ? "freigegeben, mit Änderungen" : `freigegeben (Version ${b.version || 1})`) : b.supabaseId ? "zurückgezogen" : "Entwurf";
 // Feste Reihenfolge der Felder: Die Datenbank sortiert sie um, das ist keine Änderung
 const fest = (v) => Array.isArray(v) ? v.map(fest) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map(k => [k, fest(v[k])])) : v;
 const kanon = (v) => JSON.stringify(fest(v));
-const stand = (b) => kanon([b.titel, b.modus, !!b.feedback, b.aufgaben]);
+// «zählt nicht» gehört zur Zuteilung der Folgeblätter, nicht zur Aufgabe
+const reine = (au) => (au || []).some(a => "zaehltNicht" in a) ? au.map(({ zaehltNicht, ...a }) => a) : au;
+const stand = (b) => { const f = window.__FO.stand(b, kanon); return kanon([b.titel, b.modus, !!b.feedback, reine(b.aufgaben), ...(b.stufe ? [b.einleitung || ""] : f ? [f] : [])]); };
+// Nur die Aufgaben selbst: neue Version nur, wenn sich hier etwas ändert
+const kernGleich = (b) => { try { return kanon(JSON.parse(b.freigabeStand).slice(0, 4)) === kanon(JSON.parse(stand(b)).slice(0, 4)); } catch { return false; } };
 const geaendert = (b) => { if (!b.supabaseId) return false; try { return kanon(JSON.parse(b.freigabeStand)) !== stand(b); } catch { return true; } };
 
 function karte(lid) {
@@ -129,7 +133,7 @@ function karte(lid) {
 function ansicht(bid) {
   const b = S.blaetter[bid], l = S.lektionen[b.lektionId], k = S.klassen[b.klasseId] || {};
   const tab = ui.blTab === "auswertung" ? "auswertung" : "aufgaben";
-  return `<p class="klein-t"><a href="#l-${esc(b.lektionId)}">← Lektion${l ? " " + esc(P.fmt(l.datum)) : ""}</a></p>
+  return `${b.stufe ? window.__FO.zurueckLink(b) : `<p class="klein-t"><a href="#l-${esc(b.lektionId)}">← Lektion${l ? " " + esc(P.fmt(l.datum)) : ""}</a></p>`}
   <div class="reihe zwischen"><h1>${esc(b.titel || "Arbeitsblatt")}</h1><span class="chip">${esc(status(b))}</span></div>
   <div class="tabs" role="tablist">${[["aufgaben", "Aufgaben"], ["auswertung", "Auswertung"]].map(([v, n]) => `<button role="tab" aria-selected="${tab === v}" class="${tab === v ? "on" : ""}" data-a="bl-tab" data-v="${v}">${n}</button>`).join("")}${window.__HILFE_LINK ? window.__HILFE_LINK("arbeitsblatt") : ""}</div>
   ${tab === "auswertung" ? auswertung(bid) : editor(bid, k)}`;
@@ -145,20 +149,22 @@ function editor(bid, k) {
     <div class="feld"><label for="bl-titel">Titel</label><input id="bl-titel" data-b="blaetter|${esc(bid)}|titel" value="${esc(b.titel || "")}"></div>
     <label class="reihe" style="color:inherit"><input type="checkbox" style="width:auto" data-a="bl-feedback" ${b.feedback ? "checked" : ""}> Nach der Abgabe Lösungen und Punkte zeigen</label>
     <p class="mut klein-t">Anonym: Du siehst, wie die Klasse pro Aufgabe abgeschnitten hat, nicht wer was geantwortet hat.</p>
+    ${b.stufe ? window.__FO.oben(bid, b) : ""}
   </div>
+  ${b.stufe ? `<div style="height:18px"></div>` : window.__FO.karte(bid, b)}
   ${anp ? anpassungAnsicht(bid, anp) : ""}
   ${au.map((a, i) => aufgabeKarte(bid, a, i, fehler[i], au.length)).join("")}
   <div class="reihe" style="margin:10px 0 18px">${Object.entries(TYPEN).filter(([t]) => t !== "papier").map(([t, n]) => `<button class="klein" data-a="bl-auf-neu" data-v="${t}">+ ${esc(n)}</button>`).join("")}</div>
-  <div class="karte flach">
+  ${b.stufe ? window.__FO.unten(bid, b, fehler) : `<div class="karte flach">
     <h2>Freigeben</h2>
     ${!k.lernCode ? `<p class="hinweis">Die Klasse hat noch keinen Klassencode. Zuerst in der Klasse → Tab «Lern-App-Auswertung» einen Code erstellen und den Link der Klasse geben.</p>` : `<p class="klein-t">Nach der Freigabe sehen die Lernenden das Blatt in der Lern-App unter «Arbeitsblätter» (nur Geräte, die den Link mit Klassencode geöffnet haben).</p>`}
     ${!ok && au.length ? `<p class="hinweis fehler">Vor der Freigabe ergänzen: ${fehler.map((f, i) => f ? `Aufgabe ${i + 1}: ${esc(f)}` : "").filter(Boolean).join("; ")}.</p>` : ""}
     <div class="reihe">
-      <button class="pri" data-a="bl-freigeben" ${!ok || !k.lernCode || ui.busy["blf" + bid] || (b.supabaseId && b.aktiv && !geaendert(b)) ? "disabled" : ""}>${ui.busy["blf" + bid] ? "Wird freigegeben …" : b.supabaseId && b.aktiv ? (geaendert(b) ? `Änderungen freigeben (Version ${(b.version || 1) + 1})` : "Freigegeben ✓") : b.supabaseId ? "Wieder freigeben" : "Freigeben"}</button>
+      <button class="pri" data-a="bl-freigeben" ${!ok || !k.lernCode || ui.busy["blf" + bid] || (b.supabaseId && b.aktiv && !geaendert(b)) ? "disabled" : ""}>${ui.busy["blf" + bid] ? "Wird freigegeben …" : b.supabaseId && b.aktiv ? (geaendert(b) ? (kernGleich(b) ? "Folgeblätter freigeben" : `Änderungen freigeben (Version ${(b.version || 1) + 1})`) : "Freigegeben ✓") : b.supabaseId ? "Wieder freigeben" : "Freigeben"}</button>
       ${b.supabaseId && b.aktiv ? `<button data-a="bl-zurueck">Zurückziehen</button>` : ""}
       <button class="ghost" data-a="bl-weg">Arbeitsblatt löschen</button></div>
     ${b.supabaseId && b.aktiv && geaendert(b) ? `<p class="mut klein-t">Bereits abgegebene Antworten werden mit der Version ausgewertet, für die sie abgegeben wurden.</p>` : ""}
-  </div>`;
+  </div>`}`;
 }
 
 // Ausfüllbare Unterlage: gleiche Aufgaben wie im Arbeitsblatt, hier nur Art der Eingabe, Lösung und Punkte
@@ -171,6 +177,7 @@ function editorMaterial(bid, b, au, fehler) {
     <div class="reihe" style="margin-top:10px"><button class="pri" data-a="bl-m-ki" data-id="${esc(mid)}" ${ui.busy["blm" + mid] ? "disabled" : ""}>${ui.busy["blm" + mid] ? '<span class="lade"></span> Claude wandelt um …' : "Mit Claude umwandeln"}</button><button data-a="bl-m-unterricht">Zum Tab «3 Unterricht»</button></div>
     <p class="mut klein-t">Claude macht aus Lückentexten, Reihenfolgen und Zuordnungen Aufgaben, die sich selbst korrigieren. Prüfe danach die Lösungen. Änderst du eine Aufgabe im Arbeitsblatt selbst, wird sie hier neu angelegt.</p>
   </div>
+  ${window.__FO.karte(bid, b)}
   ${au.map((a, i) => aufgabeKarte(bid, a, i, fehler[i], au.length, true)).join("")}`;
 }
 
@@ -191,6 +198,7 @@ function aufgabeKarte(bid, a, i, fehler, n, fest) {
     <div class="feld"><label for="bl-f-${i}">${a.typ === "luecke" ? "Anweisung (optional)" : "Aufgabe"}</label><textarea id="bl-f-${i}" rows="2" data-b="${pf("frage")}">${esc(a.frage || "")}</textarea></div>
     ${felder}
     <div class="feld" style="max-width:220px"><label for="bl-pu-${i}">Punkte (leer = automatisch)</label><input id="bl-pu-${i}" type="number" min="1" max="20" data-b="${pf("punkte")}" value="${esc(a.punkte ?? "")}"></div>
+    ${window.__FO.haken(S.blaetter[bid], a, i)}
     ${fehler ? `<p class="mut klein-t">Noch offen: ${esc(fehler)}</p>` : ""}
   </article>`;
 }
@@ -368,7 +376,7 @@ const digital = (mid) => {
   const m = S.material[mid]; if (!ausfuellbar(m)) return null;
   const aufgaben = aufgabenVon(mid), da = aufgaben.filter(a => a.typ !== "papier"); if (!da.length) return null;
   const f = aufgaben.map(a => maengel(normal(a))), k = f.findIndex(Boolean);
-  return { bid: bidVon(mid), aufgaben, fehlt: k >= 0 ? `Aufgabe ${k + 1} beim Ausfüllen: ${f[k]}` : "", stand: kanon([!!S.blaetter[bidVon(mid)]?.feedback, aufgaben]) };
+  return { bid: bidVon(mid), aufgaben, fehlt: k >= 0 ? `Aufgabe ${k + 1} beim Ausfüllen: ${f[k]}` : "", stand: (() => { const b = S.blaetter[bidVon(mid)], fo = b?.folge ? window.__FO.stand({ ...b, aufgaben }, kanon) : ""; return kanon([!!b?.feedback, reine(aufgaben), ...(fo ? [fo] : [])]); })() };
 };
 async function ausMaterial(mid, f) {
   const m = S.material[mid], id = bidVon(mid), alt = S.blaetter[id];
@@ -410,7 +418,7 @@ Antworte nur mit JSON: {"aufgaben":[{"nr":1,"typ":"...", ...}]}`);
   let neu = 0;
   await ausMaterial(mid, (b) => { b.aufgaben = b.aufgaben.map((alt, i) => {
     const x = (r.aufgaben || []).find(y => Number(y?.nr) === i + 1); if (!x || !TYPEN[x.typ]) return alt;
-    const g = { ...gespeichert(x), punkte: +von[i].punkte > 0 ? +von[i].punkte : null, q: alt.q, linien: +von[i].linien || 0 };
+    const g = { ...gespeichert(x), ...(alt.zaehltNicht ? { zaehltNicht: true } : {}), punkte: +von[i].punkte > 0 ? +von[i].punkte : null, q: alt.q, linien: +von[i].linien || 0 };
     if (g.typ === "offen") { if (von[i].optionen?.length) return alt; g.muster ||= String(von[i].loesung || ""); } else if (!g.muster) g.muster = String(von[i].loesung || "");
     if (maengel(normal(g))) return alt; neu++; return g; }); });
   if (!neu) throw new Error("Claude hat keine brauchbaren Aufgaben geliefert. Es bleibt alles, wie es war.");
@@ -424,7 +432,7 @@ document.addEventListener("change", (ev) => {
 });
 
 const bereit = (b) => !!(b.aufgaben || []).length && b.aufgaben.every(a => !maengel(normal(a)));
-async function freigeben(bid) {
+async function freigeben(bid, hauptSid = "") {
   const b = S.blaetter[bid], k = S.klassen[b.klasseId];
   if (!k?.lernCode) throw new Error("Zuerst einen Klassencode erstellen.");
   const { pub, loes } = teilen(b.aufgaben || []);
@@ -434,16 +442,24 @@ async function freigeben(bid) {
     const gleicherCode = !!id && b.code === k.lernCode;
     if (gleicherCode) {
       if (!UUID_RE.test(id)) throw new Error("Ungültige Kennung.");
-      const neu = b.aktiv && geaendert(b) ? version + 1 : version;
-      await sql(`update public.lernapp_blaetter set titel = ${q(b.titel || "Arbeitsblatt")}, modus = ${q(mod)}, feedback = ${b.feedback ? "true" : "false"}, aufgaben = ${q(JSON.stringify(pub))}::jsonb, loesungen = ${q(JSON.stringify(loes))}::jsonb, version = ${neu}, aktiv = true where id = ${q(id)} and klasse = ${q(k.lernCode)} returning version`);
+      const neu = b.aktiv && !kernGleich(b) ? version + 1 : version;
+      await sql(`update public.lernapp_blaetter set titel = ${q(b.titel || "Arbeitsblatt")}, modus = ${q(mod)}, feedback = ${b.feedback ? "true" : "false"}, aufgaben = ${q(JSON.stringify(pub))}::jsonb, loesungen = ${q(JSON.stringify(loes))}::jsonb, version = ${neu}, einleitung = ${q(b.einleitung || "")}, aktiv = true where id = ${q(id)} and klasse = ${q(k.lernCode)} returning version`);
       version = neu;
     } else {
       const z = await sql(`insert into public.lernapp_blaetter (klasse, titel, modus, feedback, aufgaben, loesungen) values (${q(k.lernCode)}, ${q(b.titel || "Arbeitsblatt")}, ${q(mod)}, ${b.feedback ? "true" : "false"}, ${q(JSON.stringify(pub))}::jsonb, ${q(JSON.stringify(loes))}::jsonb) returning id`);
       id = z[0]?.id; version = 1;
       if (!UUID_RE.test(String(id))) throw new Error("Supabase hat keine Kennung zurückgegeben.");
     }
+    if (b.stufe) await sql(`update public.lernapp_blaetter set haupt = ${q(hauptSid)}, stufe = ${q(b.stufe)}, einleitung = ${q(b.einleitung || "")} where id = ${q(id)} returning id`);
+    else if (b.folge) await folgenFrei(b, id);
     await aendern(bid, x => { x.supabaseId = id; x.code = k.lernCode; x.aktiv = true; x.version = version; x.versionen = { ...(gleicherCode ? x.versionen : {}), [version]: structuredClone(x.aufgaben) }; x.freigabeStand = stand(x); x.freigegeben = heute(); });
   }
+}
+// Zuerst beide Folgeblätter, zuletzt die Zuteilung: Vorher schlägt der Server nichts vor
+async function folgenFrei(b, sid) {
+  const FO = window.__FO, an = FO.bereit(b);
+  if (an) for (const x of FO.von(b)) if (!x.b.aktiv || !x.b.supabaseId || geaendert(x.b) || x.b.code !== S.klassen[b.klasseId].lernCode) await freigeben(x.id, sid);
+  await sql(`update public.lernapp_blaetter set zuteilung = ${an ? q(JSON.stringify({ an: FO.zaehlend(b), grenze: FO.grenze(b) })) + "::jsonb" : "null"} where id = ${q(sid)} returning id`);
 }
 aktionen["bl-freigeben"] = async () => {
   const bid = bidAkt(); ui.busy["blf" + bid] = true; render();
@@ -453,7 +469,9 @@ aktionen["bl-freigeben"] = async () => {
 };
 async function zurueck(bid) {
   const b = S.blaetter[bid]; if (!UUID_RE.test(String(b.supabaseId))) return;
-  await sql(`update public.lernapp_blaetter set aktiv = false where id = ${q(b.supabaseId)} returning id`); await aendern(bid, x => { x.aktiv = false; });
+  await sql(`update public.lernapp_blaetter set aktiv = false where id = ${q(b.supabaseId)}${b.folge ? ` or haupt = ${q(b.supabaseId)}` : ""} returning id`);
+  for (const x of window.__FO.von(b)) if (x.b.aktiv) await aendern(x.id, y => { y.aktiv = false; });
+  await aendern(bid, x => { x.aktiv = false; });
 }
 aktionen["bl-zurueck"] = async () => {
   try { await zurueck(bidAkt()); toast("Zurückgezogen. Abgaben bleiben erhalten."); }
@@ -461,7 +479,8 @@ aktionen["bl-zurueck"] = async () => {
 };
 aktionen["bl-weg"] = () => {
   const bid = bidAkt(), b = S.blaetter[bid];
-  dialog(`<h2>Arbeitsblatt löschen?</h2><p>${b.supabaseId ? "Das Blatt und alle Abgaben werden auch in Supabase gelöscht." : "Der Entwurf wird gelöscht."}</p>`, async () => {
+  dialog(`<h2>Arbeitsblatt löschen?</h2><p>${b.folge ? "Auch beide Folgeblätter. " : ""}${b.supabaseId ? "Das Blatt und alle Abgaben werden auch in Supabase gelöscht." : "Der Entwurf wird gelöscht."}</p>`, async () => {
+    await window.__FO.wegVon(bid);
     if (b.supabaseId && UUID_RE.test(String(b.supabaseId))) await sql(`delete from public.lernapp_blaetter where id = ${q(b.supabaseId)} returning id`);
     const lid = b.lektionId; await loeschen("blaetter", bid); location.hash = "l-" + lid; ui.lektionTab = "material";
   }, "Löschen");
@@ -538,5 +557,5 @@ aktionen["bl-anp-ueb"] = async () => {
 };
 aktionen["bl-anp-weg"] = () => { delete ui.blAnp[bidAkt()]; render(); };
 
-window.__BLATT = { antwortText, berechnen, loesungText, digital, ausMaterial, bidVon, materialZeile, zusammenfassung, bereit, freigeben, zurueck, stand, geaendert, karte, ansicht, teilen, bewerte, normal };
+window.__BLATT = { FORMAT, gespeichert, antwortText, berechnen, loesungText, digital, ausMaterial, bidVon, materialZeile, zusammenfassung, bereit, freigeben, zurueck, stand, geaendert, karte, ansicht, teilen, bewerte, normal };
 }

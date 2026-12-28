@@ -13,7 +13,7 @@ const mo = () => ui.woche || start();
 const zeigbar = (m) => m.inhalt || m.datei, wort = (n, e, m) => `${n} ${n === 1 ? e : m}`;
 function lage(l) {
   const ms = liste("material", m => m.lektionId === l.id && !P.NUR_LP.has(m.art) && zeigbar(m)).sort((a, b) => (a.erstellt || 0) - (b.erstellt || 0)), frei = S.unterricht[l.id]?.frei || {};
-  const ablauf = (l.phasen || []).length > 0, digital = liste("blaetter", b => b.lektionId === l.id && !b.materialId).length + liste("lerninhalte", x => x.lektionId === l.id).length;
+  const ablauf = (l.phasen || []).length > 0, digital = liste("blaetter", b => b.lektionId === l.id && !b.materialId && !b.stufe).length + liste("lerninhalte", x => x.lektionId === l.id).length;
   const legen = [...new Set((l.phasen || []).flatMap(p => String(p.material || "").split(/[,;\n]/)).map(x => x.trim()).filter(x => x && !/^(keine?s?|-|–)$/i.test(x)))];
   const druck = ms.filter(m => PAPIER.has(m.art) && m.druck !== "nein").map(m => ({ ...m, geraet: !!frei["m:" + m.id]?.an }));
   return { ms, ablauf, digital, legen, druck, ohne: !!l.ohneMaterial, fehlt: !ms.length && !digital && !l.ohneMaterial, vorbei: l.status === "gehalten" || l.status === "besprochen" };
