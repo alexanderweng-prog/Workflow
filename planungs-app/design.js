@@ -10,16 +10,18 @@ const sauber = (s) => K.sauber(s).replace(/(\d) (?=(?:°C|%|[kcm]?m[²³]?|km\/h
 
 // ---------- Vorgaben ----------
 const GRAU = { ink: "1A1D21", gray: "5B6470", faint: "7D8792", line: "C7CCD1", page: "F5F6F7" };
+// Ein Design pro Fach (Entscheid Alex 29.12.2026). Die Farben stammen aus der Tabelle der Vorgaben, dort nach Themen getrennt.
 const FARBEN = {
-  physik: { name: "Kraft, Arbeit, Leistung (Physik)", accent: "B84E1B", dark: "7E3411", tint: "FCEFE6", tintLine: "F1D3BD" },
-  biologie: { name: "Biologie, Ökologie", accent: "2E6F5E", dark: "1F4A3E", tint: "EAF3F0", tintLine: "CFE4DD" },
-  chemie: { name: "Chemie, Stoffe", accent: "1F5F7A", dark: "123C4F", tint: "E8F2F6", tintLine: "C5DDE7" },
-  technik: { name: "Technik, TZ, 3D-Druck", accent: "9A6A0B", dark: "5E4107", tint: "FBF3DE", tintLine: "EBDAA8" },
-  medien: { name: "Medien und Informatik", accent: "5B4B9A", dark: "3A2F6B", tint: "EFEDF8", tintLine: "D6D1EC" },
+  nut: { name: "NuT", accent: "2E6F5E", dark: "1F4A3E", tint: "EAF3F0", tintLine: "CFE4DD" },
+  mui: { name: "MuI", accent: "5B4B9A", dark: "3A2F6B", tint: "EFEDF8", tintLine: "D6D1EC" },
+  tz: { name: "TZ", accent: "9A6A0B", dark: "5E4107", tint: "FBF3DE", tintLine: "EBDAA8" },
+  informatik: { name: "Informatik", accent: "1F5F7A", dark: "123C4F", tint: "E8F2F6", tintLine: "C5DDE7" },
   sport: { name: "Sport", accent: "9E2B3A", dark: "641B25", tint: "FBECEE", tintLine: "EBC6CB" },
-  // nicht in den Vorgaben, ergänzt für alle übrigen Fächer
-  andere: { name: "Anderes Fach", accent: "8A3E77", dark: "5A2650", tint: "F8ECF5", tintLine: "E6C9DF" }
+  sonstiges: { name: "Sonstiges", accent: "8A3E77", dark: "5A2650", tint: "F8ECF5", tintLine: "E6C9DF" }
 };
+// Einträge von früher, z. B. aus einer alten Sicherung
+const ALT = { physik: "nut", biologie: "nut", chemie: "nut", technik: "tz", medien: "mui", andere: "sonstiges" };
+const gewaehlt = (q) => FARBEN[q?.design] ? q.design : ALT[q?.design] || "";
 // pdf: jsPDF kennt nur Times, Helvetica und Courier
 const SCHRIFTEN = {
   A: { titel: "Georgia", text: "Calibri", mono: "Courier New", pdf: "times" },
@@ -27,32 +29,35 @@ const SCHRIFTEN = {
   C: { titel: "Trebuchet MS", text: "Calibri", mono: "Consolas", pdf: "helvetica" },
   D: { titel: "Cambria", text: "Calibri", mono: "Courier New", pdf: "times" }
 };
-function farbeAuto(fach, titel) {
-  const f = String(fach || "").toLowerCase(), t = String(titel || "").toLowerCase();
+function farbeAuto(fach) {
+  const f = String(fach || "").trim().toLowerCase();
   if (/sport|turnen|volleyball/.test(f)) return "sport";
-  if (/mui|medien|informatik/.test(f)) return "medien";
-  if (/^tz|^ttg|^tg|technisch|werken|gestalten/.test(f)) return "technik";
-  if (/nut|natur|physik|chemie|biolog/.test(f)) {
-    if (/physik/.test(f) || /kraft|kräfte|arbeit|leistung|energie|strom|elektr|optik|licht|magnet|bewegung|geschwindigkeit|druck|hebel|wärme|akustik|schall/.test(t)) return "physik";
-    if (/chemie/.test(f) || /chemi|stoff|aggregat|säure|base|atom|molek|periodensystem|reaktion|gemisch|trennverfahren|teilchen|verbrennung/.test(t)) return "chemie";
-    if (/technik|3d|drohne/.test(t)) return "technik";
-    return "biologie";
-  }
-  return "andere";
+  if (/mui|medien/.test(f)) return "mui";
+  if (/informatik|programmier/.test(f)) return "informatik";
+  if (/^tz|^ttg|^tg|technisch|werken|gestalten/.test(f)) return "tz";
+  if (/nut|^nt\b|natur|physik|chemie|biolog/.test(f)) return "nut";
+  return "sonstiges";
+}
+// Nur für die Wahl von Stil und Titelschrift innerhalb von NuT
+function bereich(fach, titel) {
+  const f = String(fach || "").toLowerCase(), t = String(titel || "").toLowerCase();
+  if (/physik/.test(f) || /kraft|kräfte|arbeit|leistung|energie|strom|elektr|optik|licht|magnet|bewegung|geschwindigkeit|druck|hebel|wärme|akustik|schall/.test(t)) return "physik";
+  if (/chemie/.test(f) || /chemi|stoff|aggregat|säure|base|atom|molek|periodensystem|reaktion|gemisch|trennverfahren|teilchen|verbrennung/.test(t)) return "chemie";
+  return /technik|3d|drohne/.test(t) ? "technik" : "biologie";
 }
 // Einstellung gilt pro Thema, damit alle Unterlagen eines Blocks gleich aussehen
 function design(m) {
   const l = S.lektionen[m.lektionId] || {}, k = S.klassen[m.klasseId || l.klasseId] || {}, t = themaVon(l), q = t || l;
-  const farbe = FARBEN[q.design] ? q.design : farbeAuto(k.fach, t?.titel || l.titel);
+  const farbe = gewaehlt(q) || farbeAuto(k.fach);
   let schrift = q.schrift;
   if (!SCHRIFTEN[schrift]) {
     const s = String(l.themaId || m.lektionId || ""); let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    schrift = farbe === "physik" ? "A" : "ABCD"[h % 4];
+    schrift = farbe === "nut" && bereich(k.fach, t?.titel || l.titel) === "physik" ? "A" : "ABCD"[h % 4];
   }
   const f = FARBEN[farbe], F = SCHRIFTEN[schrift];
-  const basis = { farbe, schrift, auto: !FARBEN[q.design], ...f, F, stil: "", paper: "FFFFFF", ink: GRAU.ink, grau: GRAU.gray, line: GRAU.line, merkInk: f.dark, thBg: f.dark, thInk: "FFFFFF", titelInk: GRAU.ink, tBg: f.dark, tInk: "FFFFFF", tSub: f.tintLine, tLogo: "weiss", logo: "grau", gr: 11 };
+  const basis = { farbe, schrift, auto: !gewaehlt(q), ...f, F, stil: "", paper: "FFFFFF", ink: GRAU.ink, grau: GRAU.gray, line: GRAU.line, merkInk: f.dark, thBg: f.dark, thInk: "FFFFFF", titelInk: GRAU.ink, tBg: f.dark, tInk: "FFFFFF", tSub: f.tintLine, tLogo: "weiss", logo: "grau", gr: 11 };
   // Unterlagen nur für die Lehrperson bleiben schlicht
-  const wahl = q.stil || "", stil = wahl === "klassisch" || NUR_LP.has(m.art) || !ST ? "" : ST.STILE[wahl] ? wahl : ST.auto(l.themaId, k.fach, t?.titel || l.titel);
+  const wahl = q.stil || "", stil = wahl === "klassisch" || NUR_LP.has(m.art) || !ST ? "" : ST.STILE[wahl] ? wahl : ST.auto(l.themaId, k.fach, t?.titel || l.titel, gewaehlt(q));
   basis.stilAuto = !wahl;
   if (!stil) return basis;
   const x = ST.STILE[stil], folie = m.art === "praesentation" && x.dunkel;
@@ -71,11 +76,11 @@ function karte(lid) {
   return `<div class="karte flach" style="margin-bottom:18px"><div class="reihe" style="align-items:end">
     ${ST ? `<div style="flex:1;min-width:200px"><label for="ds-stil">Stil der Unterlagen${t ? ` zum Thema «${esc(t.titel)}»` : ""}</label><select id="ds-stil" data-ds="stil"><option value="">Automatisch${d.stilAuto && x ? ` (${esc(x.name)})` : ""}</option>${Object.entries(ST.STILE).map(([v, y]) => `<option value="${v}" ${!d.stilAuto && v === d.stil ? "selected" : ""}>${esc(y.name)}</option>`).join("")}<option value="klassisch" ${!d.stilAuto && !d.stil ? "selected" : ""}>Klassisch Halingen</option></select></div>` : ""}</div>
     ${x ? `<p class="klein-t" style="margin:8px 0">${esc(x.name)} passt zu: ${esc(x.passt)}.</p>` : ""}
-    <div class="reihe" style="align-items:end"><span aria-hidden="true" style="width:44px;height:44px;border-radius:6px;background:linear-gradient(#${d.accent} 60%,#${d.dark} 60%)"></span>
-    <div style="flex:1;min-width:200px"><label for="ds-farbe">Farbe${d.stil ? " (nur Präparation und klassischer Stil)" : ""}</label><select id="ds-farbe" data-ds="design">
+    <div class="reihe" style="align-items:end"><span aria-hidden="true" style="width:44px;height:44px;border-radius:6px;background:linear-gradient(#${FARBEN[d.farbe].accent} 60%,#${FARBEN[d.farbe].dark} 60%)"></span>
+    <div style="flex:1;min-width:200px"><label for="ds-farbe">Design für das Fach</label><select id="ds-farbe" data-ds="design">
       <option value="">Automatisch${d.auto ? ` (${esc(d.name)})` : ""}</option>${Object.entries(FARBEN).map(([v, f]) => `<option value="${v}" ${!d.auto && v === d.farbe ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></div>
     <div style="min-width:180px"><label for="ds-schrift">Schrift der Titel</label><select id="ds-schrift" data-ds="schrift">${Object.entries(SCHRIFTEN).map(([v, f]) => `<option value="${v}" ${v === d.schrift ? "selected" : ""}>${v}: ${f.titel}</option>`).join("")}</select></div></div>
-    <p class="mut klein-t" style="margin:8px 0 0">Farbe und Titelschrift wirken im klassischen Stil und bei Unterlagen nur für dich. Der Stil gilt für alle Unterlagen dieses Themas, auch für bereits erstellte, sobald du sie neu herunterlädst.</p></div>`;
+    <p class="mut klein-t" style="margin:8px 0 0">Das Fach bestimmt die Farbe im klassischen Stil und bei Unterlagen nur für dich, und welche Stile «Automatisch» vorschlägt. Die Titelschrift wirkt ebenfalls nur dort. Der Stil gilt für alle Unterlagen dieses Themas, auch für bereits erstellte, sobald du sie neu herunterlädst.</p></div>`;
 }
 document.addEventListener("change", async (e) => {
   const feld = e.target?.dataset?.ds; if (!feld || !location.hash.startsWith("#l-")) return;
@@ -574,5 +579,5 @@ async function fuerNetz(m0, digital) {
   for (const x of window.__MED.bilderVon(m.inhalt)) if (!bilder["bild-" + x.id] && ersetze(await window.__MED.bildDaten(x.id), `@@bild-${x.id}@@`)) bilder["bild-" + x.id] = await window.__MED.fuerGeraet(x.id);
   return { html, bilder };
 }
-window.__D = { hatKaesten, kreuzListe, fuerNetz, design, fuerKlasse, karte, FARBEN, SCHRIFTEN, farbeAuto };
+window.__D = { hatKaesten, kreuzListe, fuerNetz, design, fuerKlasse, karte, FARBEN, SCHRIFTEN, farbeAuto, bereich, gewaehlt };
 }

@@ -40,25 +40,24 @@ const STILE = {
     paper: "FFFFFF", ink: "1D2022", grau: "4A4E50", line: "BBBEC1", accent: "1A4E30", dark: "1D2022", tint: "E5F3E9", tintLine: "CDE5D4", merkInk: "09311B", thBg: "1A4E30", thInk: "FFFFFF", titelInk: "1D2022", tBg: "0F1214", tInk: "FFFFFF", tSub: "BBBEC1", tLogo: "weiss", logo: "grau", gr: 11,
     F: { titel: "Georgia", text: "Calibri", mono: "Consolas" }, web: { titel: "Fraunces", text: "Source Sans 3" }, emb: { titel: ["fraunces", "fraunces"], text: ["source", "sourceB"] } }
 };
-function kandidaten(fach, titel) {
-  const f = String(fach || "").toLowerCase(), t = String(titel || "").toLowerCase();
+// wahl: von Hand gewähltes Fach-Design (sonst nach dem Fach der Klasse)
+function kandidaten(fach, titel, wahl) {
+  const D = window.__D, d = wahl || D.farbeAuto(fach), f = String(fach || "").toLowerCase(), t = String(titel || "").toLowerCase();
   if (/geschichte|gesellschaft|früher|erfindung|werbung|social|fake|nachrichten|demokratie/.test(f + " " + t)) return ["retro", "kritzel", "akte"];
   if (/sicherheit|experiment|versuch|labor/.test(t)) return ["comic", "akte", "kritzel"];
-  if (/sport|turnen|volleyball/.test(f)) return ["halle", "kritzel", "comic"];
-  if (/mui|medien|informatik/.test(f)) return ["pixel", "blaupause", "retro"];
-  const farbe = window.__D.farbeAuto(fach, titel);
-  return { technik: ["blaupause", "comic", "gruen"], physik: ["blaupause", "comic", "gruen"], chemie: ["akte", "comic", "gruen"], biologie: ["feldbuch", "kritzel", "gruen"] }[farbe] || ["kritzel", "retro", "gruen"];
+  if (d !== "nut") return { sport: ["halle", "kritzel", "comic"], mui: ["pixel", "blaupause", "retro"], informatik: ["pixel", "blaupause", "retro"], tz: ["blaupause", "comic", "gruen"] }[d] || ["kritzel", "retro", "gruen"];
+  return { technik: ["blaupause", "comic", "gruen"], physik: ["blaupause", "comic", "gruen"], chemie: ["akte", "comic", "gruen"], biologie: ["feldbuch", "kritzel", "gruen"] }[D.bereich(fach, titel)];
 }
 // Vorschlag pro Thema: passend zum Fach und möglichst lange nicht gebraucht, nie gleich wie das Thema davor
-function auto(tid, fach, titel) {
-  const t = S.themen[tid]; if (!t) return kandidaten(fach, titel)[0];
+function auto(tid, fach, titel, wahl) {
+  const t = S.themen[tid]; if (!t) return kandidaten(fach, titel, wahl)[0];
   const zuletzt = {}; let n = 0;
   for (const x of liste("themen", y => y.klasseId === t.klasseId).sort((a, b) => (a.reihe || 0) - (b.reihe || 0) || String(a.id).localeCompare(String(b.id)))) {
-    const s = x.id !== tid && x.stil ? x.stil : kandidaten(fach, x.titel).reduce((a, b) => (zuletzt[b] || 0) < (zuletzt[a] || 0) ? b : a);
+    const s = x.id !== tid && x.stil ? x.stil : kandidaten(fach, x.titel, window.__D.gewaehlt(x)).reduce((a, b) => (zuletzt[b] || 0) < (zuletzt[a] || 0) ? b : a);
     if (x.id === tid) return s;
     zuletzt[s] = ++n;
   }
-  return kandidaten(fach, titel)[0];
+  return kandidaten(fach, titel, wahl)[0];
 }
 
 // ---------- Dekor als Hintergrundbild (Word, PowerPoint, PDF, HTML-Folien) ----------

@@ -64,10 +64,11 @@ Tab «3 Unterricht» → «Beamer»: Material gross, daneben bis zu vier Werkzeu
 - Textfeld (23.12.2026): eigener Text als Band unten auf dem Beamer, zusätzlich zu Material und Werkzeugen.
 
 ### Gleiche Lernende in mehreren Klassen, z. B. NuT, MuI, TZ (geprüft 29.12.2026, Lern-App Version 29)
-Jeder Klassenlink öffnet die richtige Klasse, der Name steht oben. Das Gerät merkt sich nur die zuletzt geöffnete Klasse; ohne Klassenlink erscheint diese.
-- [ ] Fehler: Noch nicht gesendete Übungsantworten (bis 7) gehen nach einem Klassenwechsel an die neue Klasse. Die Klasse muss an der Antwort hängen bleiben (`auswertung.js`, `senden`).
-- [ ] Fehler: Sind zwei Klassen gleichzeitig in zwei Tabs offen, zählt die zuletzt geöffnete für beide. Jeder Tab muss seine Klasse behalten.
-- [ ] Auswahl «Meine Klassen» in der Lern-App zum Umschalten.
+Jeder Klassenlink öffnet die richtige Klasse, der Name steht oben. Ohne Klassenlink erscheint die zuletzt geöffnete.
+- [x] (Version 31, 29.12.2026) Fehler: Noch nicht gesendete Übungsantworten (bis 7) gehen nach einem Klassenwechsel an die neue Klasse. Die Klasse muss an der Antwort hängen bleiben (`auswertung.js`, `senden`).
+- [x] (Version 31) Fehler: Sind zwei Klassen gleichzeitig in zwei Tabs offen, zählt die zuletzt geöffnete für beide. Jeder Tab muss seine Klasse behalten.
+- [x] (Version 31) Auswahl «Meine Klassen» in der Lern-App zum Umschalten, ab zwei geöffneten Klassenlinks.
+- [ ] Mit zwei echten Klassen auf iPhone und iPad ausprobieren.
 - Punkte, Pokale und Figur gelten über alle Klassen zusammen. Gleiche Kapitel-Kennung in zwei Klassen: gleicher Lernfortschritt.
 - Arbeitsblätter und Lektionslinks sind nicht betroffen, sie gehören fest zu einer Klasse.
 
@@ -153,6 +154,7 @@ Word, PowerPoint, PDF und HTML folgen dem Halingen-Design (`planungs-app/design.
 - [x] Stil-Pool (Retro, Schulheft-Kritzel, Comic, Blaupause): Probe-Blätter abgenommen und eingebaut (`planungs-app/stile.js`, `schriften.js`). Automatisch pro Thema, umstellbar; Präparationen klassisch; Prüfungen und Dossiers mit lesbarer Textschrift.
 - Bekannt: Keine passenden Zeichnungen in den Stilen (Comic hat keine automatischen Bilder).
 - Bekannt: Das PDF nutzt Ersatzschriften (Times/Helvetica) und schreibt H₂O im klassischen Stil sowie im Fliesstext bei Comic und Kritzel als H2O.
+- [x] Design pro Fach (29.12.2026): NuT, MuI, TZ, Informatik, Sport, Sonstiges statt der sieben Themenfarben. Der Skill `halingen-design-variation` hat noch die alte Tabelle.
 - Bekannt: Die App liest die Design-Skills nicht selbst; geänderte Vorgaben muss Claude in `design.js` nachführen.
 
 ### Unterrichtsbereich mit QR-Code (gebaut 22.12.2026, Lern-App Version 17)
