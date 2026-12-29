@@ -432,14 +432,17 @@ async function themenordner(l) {
   if (!tt.onedriveId || tt.onedriveKlasse !== kk.onedriveId) { const o = await unterordner(e.driveId, kk.onedriveId, t.titel.replace(/[\\/:*?"<>|]+/g, "-")); tt = { ...S.themen[tid], onedriveId: o.id, onedriveUrl: o.webUrl || "", onedriveKlasse: kk.onedriveId }; await speichern("themen", tid, tt); }
   return { driveId: e.driveId, id: tt.onedriveId, webUrl: tt.onedriveUrl };
 }
-const MIME = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", html: "text/html" };
+const MIME = { pdf: "application/pdf", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", html: "text/html" };
 async function blobBase64(b) { const buf = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s); }
+// Der Datei-Weg ($file) nimmt nur Office-Dateien an. Alles andere geht direkt im Aufruf mit, der höchstens 1 MiB gross sein darf (Base64 braucht ein Drittel mehr).
+const OFFICE = new Set(["docx", "pptx", "xlsx"]), DIREKT = 760000, DIREKT_TEXT = 960000;
 async function hochladen(ordner, name, blob, ersetzen) {
-  const typ = MIME[name.split(".").pop().toLowerCase()] || blob.type || "application/octet-stream";
-  let inhalt;
-  if (await hatDateiRoute()) inhalt = { $file: { data: blob, name, type: typ } };
-  else { if (blob.size > 1000000) throw new Error(`«${name}» ist grösser als 1 MB und kann hier nicht hochgeladen werden.`); inhalt = await blobBase64(blob); }
-  const r = await m365("sharepoint_upload_file", { driveId: ordner.driveId, parentItemId: ordner.id, filename: name, contentBase64: inhalt, conflictBehavior: ersetzen ? "replace" : "fail" });
+  const e = name.split(".").pop().toLowerCase(), feld = {};
+  if (OFFICE.has(e) && await hatDateiRoute()) feld.contentBase64 = { $file: { data: blob, name, type: MIME[e] || blob.type } };
+  else if (e === "html" && blob.size <= DIREKT_TEXT) feld.content = await blob.text();
+  else if (blob.size <= DIREKT) feld.contentBase64 = await blobBase64(blob);
+  else throw new Error(`Die Datei ist zu gross (${Math.round(blob.size / 1024)} KB, möglich sind etwa ${Math.round((e === "html" ? DIREKT_TEXT : DIREKT) / 1024)} KB). ${["pdf", "html"].includes(e) ? "Nimm Word oder PowerPoint, dort sind grössere Dateien möglich, oder lade sie" : "Lade sie"} von Hand in OneDrive.`);
+  const r = await m365("sharepoint_upload_file", { driveId: ordner.driveId, parentItemId: ordner.id, filename: name, ...feld, conflictBehavior: ersetzen ? "replace" : "fail" });
   return r.find(x => x.webUrl) || r[0] || {};
 }
 aktionen["pub-od"] = () => {

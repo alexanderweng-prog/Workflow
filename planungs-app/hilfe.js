@@ -325,7 +325,7 @@ const KAPITEL = [
   ["publ", "Veröffentlichen", `
 <p>Tab «5 Veröffentlichen».</p>
 <ul>
-<li><strong>OneDrive:</strong> Material ankreuzen, Format wählen, hochladen. Ordner: Hauptordner / Fach Klasse / Thema. Lösungen und Dokumente «nur für dich» sind nicht vorausgewählt bzw. nicht in der Liste. Die Freigabe für die Klasse (Link, nur Ansehen) setzt du einmal in OneDrive auf dem Klassen- oder Themenordner.</li>
+<li><strong>OneDrive:</strong> Material ankreuzen, Format wählen, hochladen. Ordner: Hauptordner / Fach Klasse / Thema. Lösungen und Dokumente «nur für dich» sind nicht vorausgewählt bzw. nicht in der Liste. Die Freigabe für die Klasse (Link, nur Ansehen) setzt du einmal in OneDrive auf dem Klassen- oder Themenordner. PDF gehen bis etwa 740 KB, HTML bis etwa 930 KB, Word und PowerPoint grösser.</li>
 <li><strong>OneNote:</strong> OneNote lässt sich nicht direkt beschreiben. Die App erstellt einen Text mit Zielen und Links; ${K("Kopieren")} und in die Seite der Lektion einfügen.</li>
 <li><strong>Lern-App:</strong> Nach der Lektion schlägt Claude mit ${K("Ergänzungen vorschlagen")} anhand der Nachbesprechung neue oder zu entfernende Fragen vor. ${K("Übernehmen")}, dann ${K("Änderungen freigeben")}. Siehe <a href="#hilfe-lerninhalt">Lern-App für die Lektion</a>.</li>
 </ul>`],
