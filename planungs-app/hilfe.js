@@ -243,7 +243,7 @@ const KAPITEL = [
 <li><strong>Phase:</strong> übernimmt Zeit und Sozialform aus deiner Planung und stellt die Lautstärke dazu ein.</li>
 <li><strong>Zeigen:</strong> Unterlagen, eigene Dateien, Videos, Aufträge, QR-Code oder eigener Text. Folien blätterst du mit den Pfeiltasten, Blätter schiebst du mit ↑ und ↓. Links öffnen in einem neuen Tab.</li>
 <li><strong>Textfeld:</strong> Was du dort schreibst, steht unten auf dem Beamer in einem Band über die ganze Breite, zusätzlich zu Material und Werkzeugen. ${K("Schrift grösser")}, ${K("Schrift kleiner")}, ${K("Sichtbar")} (ein- und ausblenden) und ${K("Leeren")}. Langer Text wird automatisch kleiner. Sind Material und Werkzeuge aus, füllt der Text den ganzen Bildschirm. Der Text gehört zur Lektion und kommt nicht in Vorlagen.</li>
-<li><strong>Werkzeuge:</strong> Timer, Ampel, Sozialform, Lautstärke, Uhr, Materialliste, Abgaben, Zufallsgruppen, QR-Code, Notiz. Gruppen nur mit Nummern, nie mit Namen.</li>
+<li><strong>Werkzeuge:</strong> Timer, Ampel, Sozialform, Lautstärke, Uhr, Materialliste, Abgaben, Zufallsgruppen, QR-Code, Notiz, Klassenziel. Gruppen nur mit Nummern, nie mit Namen.</li>
 </ul>
 <h3>Mitschauen auf den Geräten</h3>
 <ul>
@@ -371,11 +371,28 @@ const KAPITEL = [
 <li>Die Ergebnisse geschlossener Fragen erscheinen anonym in der Lern-App-Auswertung beim Thema. Die Note bleibt auf dem Gerät.</li>
 <li>«Prüfung geschrieben» zieht den Probetest zurück.</li>
 </ul>`],
+  ["klassenziel", "Klassenziel", `
+<p>Die ganze Klasse sammelt richtige Antworten in der Lern-App, z. B. 1’000 bis zur Prüfung. Alle sehen denselben Balken, niemand sieht, wer wie viel beigetragen hat.</p>
+<ol>
+<li>Klasse → Tab «Lern-App-Auswertung» → «Klassenziel»: Anzahl, Belohnung und Zeitraum eingeben, ${K("Ziel starten")}.</li>
+<li>Die Klasse sieht das Ziel auf der Startseite der Lern-App.</li>
+<li>Auf dem Beamer: Werkzeug «Klassenziel» einschalten. Der Stand erneuert sich etwa alle 30 Sekunden.</li>
+</ol>
+<ul>
+<li>Es zählen richtige Antworten aus Üben, Lernen & Spielen und Probetest. Offene Fragen und Arbeitsblätter zählen nicht.</li>
+<li>Jede Aufgabe zählt höchstens 25-mal pro Tag. Das bremst Durchklicken, verhindert es aber nicht ganz.</li>
+<li>Die Lern-App sendet Antworten gebündelt, der Balken kann bis zu einer Minute nachhinken.</li>
+<li>Pro Klasse läuft ein Ziel. Für ein neues: Beginn auf heute setzen und speichern.</li>
+<li>Erstellst du einen neuen Klassencode, beginnt die Zählung bei null.</li>
+</ul>`],
   ["punkte", "Punkte, Pokale, Abzeichen", `
-<p>In der Lern-App sammeln die Lernenden Punkte, 5 Pokale und 18 Abzeichen. Klasse → Tab «Lern-App-Auswertung» → «Punkte und Pokale»: ein- oder ausschalten und einstellen, wie viel Prozent mehr Lernen gibt als Spielen (Standard 5 %).</p>
+<p>In der Lern-App sammeln die Lernenden Punkte, 5 Pokale und 20 Abzeichen. Dazu gibt es jeden Tag eine Tagesaufgabe, und mit den Punkten schalten sie Fellfarben, Hüte und Brillen für den Hund frei. Klasse → Tab «Lern-App-Auswertung» → «Punkte und Pokale»: ein- oder ausschalten und einstellen, wie viel Prozent mehr Lernen gibt als Spielen (Standard 5 %).</p>
 <ul>
 <li>«Lernen & Spielen»: 100 Punkte pro richtige Antwort. Üben und Probetest: 100 Punkte plus dein Bonus. Neue Lernkarte: 20 Punkte.</li>
 <li>Dieselbe Frage gibt am gleichen Tag nur noch rund 10 Punkte, damit sich Durchklicken nicht lohnt.</li>
+<li>Tagesaufgabe: 5 Fragen aus den aktuellen Kapiteln, zuerst solche, die vorher falsch waren oder lange zurückliegen. Falsche kommen am Schluss nochmals. Danach 100 Extrapunkte. Sie erscheint, sobald die Klasse mindestens 5 Auswahl-, Mehrfach- oder Zuordnungsfragen hat.</li>
+<li>Für den Hund geben die Lernenden keine Punkte aus: Neues kommt mit der Gesamtzahl dazu.</li>
+<li>Schaltest du die Punkte aus, verschwinden auch Tagesaufgabe und Hund gestalten.</li>
 <li>Offene Fragen geben keine Punkte, weil sich die Lernenden dort selbst bewerten. Die Spiele geben auch keine, dort zählen Rekorde.</li>
 <li>Es verfällt nichts, wenn jemand ein paar Tage nicht lernt.</li>
 <li>Alles liegt nur auf dem Gerät: Bei einem Gerätewechsel beginnt die Sammlung neu, und auf einem gemeinsamen Gerät sammeln alle zusammen. Eine geänderte Einstellung gilt für neue Antworten.</li>

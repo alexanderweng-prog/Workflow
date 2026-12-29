@@ -8,7 +8,7 @@ const P = window.__P, K = window.__K, M = window.__MED;
 const { S, ui, aktionen, speichern, liste, esc, dialog, neueId, themaVon } = P;
 const ADRESSE = "https://claude.ai/artifact/Cuqo7FyJoG79q1PDTy5g4r";
 const pad = (n) => String(n).padStart(2, "0"), klemm = (n, a, b) => Math.max(a, Math.min(b, n));
-const WZ = { timer: "Timer", ampel: "Ampel", sozial: "Sozialform", laut: "Lautstärke", uhr: "Uhr und Ende", brauchst: "Das brauchst du", abgaben: "Abgaben", zufall: "Zufall", qrw: "QR-Code", notiz: "Notiz" };
+const WZ = { timer: "Timer", ampel: "Ampel", sozial: "Sozialform", laut: "Lautstärke", uhr: "Uhr und Ende", brauchst: "Das brauchst du", abgaben: "Abgaben", zufall: "Zufall", qrw: "QR-Code", notiz: "Notiz", ziel: "Klassenziel" };
 const SOZ = { einzel: "Einzelarbeit", partner: "Partnerarbeit", gruppe: "Gruppenarbeit", plenum: "Plenum" }, LAUT = { still: ["Stillarbeit", "Niemand spricht."], fluestern: ["Flüstern", "Nur dein Tisch hört dich."], reden: ["Redezeit", "Du darfst sprechen."] };
 const AMP = { gruen: ["Weiter so", "Arbeitet weiter."], gelb: ["Leiser", "Es ist zu laut."], rot: ["Stopp", "Alle schauen nach vorne."] };
 const START = { phase: -1, mat: "", folie: 0, y: 0, zoom: 1, spielt: false, wz: ["timer", "ampel", "sozial", "laut"], soz: "plenum", laut: "reden", ampel: "gruen", dauer: 600, rest: 600, ende: 0, ton: true, brauchst: "", notiz: "", text: "", feld: "", feldAn: true, feldGr: 2, anz: 20, gr: 3, zufall: null, abg: null, stopp: null };
@@ -164,9 +164,10 @@ const WHTML = {
   abgaben: () => z.abg == null ? `<p class="klein">Noch nicht gezählt</p>` : `<p class="gross">${+z.abg}</p><p class="klein">${+z.abg === 1 ? "Arbeitsblatt" : "Arbeitsblätter"} abgegeben</p>`,
   zufall: () => !z.zufall ? `<p class="klein">Noch nichts gezogen</p>` : z.zufall.nr ? `<p class="klein">Nummer</p><p class="gross">${+z.zufall.nr}</p>` : `<div class="gruppen">${(z.zufall.gr || []).map((g, i) => `<span><b>${String.fromCharCode(65 + i)}</b> ${esc(g)}</span>`).join("")}</div>`,
   qrw: () => window.__UN.qrSvg(lid) || `<p class="klein">Zuerst im Tab «3 Unterricht» den QR-Code erstellen</p>`,
+  ziel: () => window.__KZ ? window.__KZ.beamer(S.lektionen[lid]?.klasseId) : "",
   notiz: () => `<p class="gross" style="font-size:max(16px,min(9cqw,17cqh));line-height:1.2;white-space:pre-line">${esc(z.notiz)}</p>` };
 const zeilen = (t) => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
-const SPALTE = new Set(["uhr", "abgaben", "zufall", "notiz"]);
+const SPALTE = new Set(["uhr", "abgaben", "zufall", "notiz", "ziel"]);
 function werkzeug(w) { const e = $("w-" + w); if (!e) return; e.firstChild.innerHTML = WHTML[w](); if (w === "timer") e.classList.toggle("um", !rest()); }
 
 // Textfeld: Band unter Material und Werkzeugen. Zu langer Text wird kleiner, bis er Platz hat.
@@ -295,7 +296,7 @@ function taste(k) {
 }
 addEventListener("keydown", (ev) => { if (!ganz || !host.isConnected || document.getElementById("dlg").open || ev.metaKey || ev.ctrlKey || /^(INPUT|TEXTAREA|SELECT|VIDEO)$/.test(ev.composedPath()[0]?.tagName)) return; taste(ev.key); });
 let mt; host.addEventListener("mousemove", () => { $("be").classList.add("maus"); clearTimeout(mt); mt = setTimeout(() => $("be").classList.remove("maus"), 2500); });
-setInterval(() => { if (!host.isConnected || !lid) return; const r = rest(); if (z.ende && !r && !warUm) { warUm = true; gong(); alles(); return; } if (r) warUm = false; if (ganz) { if (z.ende) werkzeug("timer"); werkzeug("uhr"); } }, 250);
+setInterval(() => { if (!host.isConnected || !lid) return; const r = rest(); if (z.ende && !r && !warUm) { warUm = true; gong(); alles(); return; } if (r) warUm = false; if (ganz) { if (z.ende) werkzeug("timer"); werkzeug("uhr"); if (z.wz.includes("ziel") && window.__KZ) window.__KZ.nachladen(S.lektionen[lid]?.klasseId, () => werkzeug("ziel")); } }, 250);
 
 // ---------- Einhängen ----------
 function setze(id, voll) { if (lid !== id) { if (offen && lid) { clearTimeout(warte); merke(); } offen = false; lid = id; z = lese(id); warUm = rest() === 0; gezeigt = ""; status("Wird automatisch gespeichert."); } ganz = voll; $("be").className = voll ? "" : "fern"; $("schirm").hidden = !voll; for (const i of ["voll", "weg", "heim"]) $(i).hidden = !voll; if (!voll) leiste(true); $("heim").href = "#l-" + id; }

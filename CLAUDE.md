@@ -21,6 +21,7 @@ Einstieg: Skill `workflow` (Übersicht), Phasen in `workflow-jahresplanung`, `wo
 - Wiederholung: `planungs-app/wiederholung.js`, ein Dokument `lerninhalte/wh-<Klasse>` pro Klasse, Kapitel-id `nochmals` in der Lern-App (`inhalte.js` zieht die Fragen aus ihrem Kapitel dorthin um). Nie ohne Freigabe von Alex.
 - Probetest: `planungs-app/probetest.js`, ein Dokument `lerninhalte/pt-<Prüfung>` pro Prüfung mit `inhalt.probetest` (kein `inhalt.kapitel`!), in der Lern-App `M.probetests`. Nie ohne Freigabe von Alex, nie echte Prüfungsfragen.
 - Punkte und Pokale: `planungs-app/punkte.js`, ein Dokument `lerninhalte/pk-<Klasse>` mit `inhalt.punkte` { an, bonus } (kein `inhalt.kapitel`!), in der Lern-App `punkte.js`. Punkte bleiben auf dem Gerät.
+- Klassenziel: `planungs-app/klassenziel.js`, Dokument `lerninhalte/kz-<Klasse>` mit `inhalt.ziel`, Stand über die Supabase-Funktion `lernapp_ziel` (nur eine Zahl, höchstens 25 pro Aufgabe und Tag). Keine Rangliste, keine Einzelwerte.
 - Zu korrigieren: `planungs-app/korrektur.js` (Knopf im Kopf jeder Seite, `blaetter.korrBis`).
 - Wochenüberblick: `planungs-app/woche.js` (`material.druck`, `lektionen.ohneMaterial`).
 - Archiv: `planungs-app/archiv.js`. Keine zweite Ablage: zeigt vergangene Lektionen aller Klassen. `klassen.archiviert`, `klassen.nurArchiv` (gelöscht, Lektionen behalten), `lektionen.archiv`, `lektionen.aus`. Neue Übersichten immer mit `P.klassenAktiv()` und `P.lektionAktiv(x)`. Kopien nie mit Code, Freigabe oder Abgaben.
