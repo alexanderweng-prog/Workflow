@@ -260,14 +260,14 @@ function auswertung(bid) {
 }
 
 function offenListe(bid, i, o, vorschlag, v = "") {
-  const b = S.blaetter[bid], sch = v ? v + ":" + i : i;
-  return `<details ${o.offen.some(x => x.r.p == null && !x.r.leer) ? "open" : ""}><summary>${o.offen.length} ${o.offen.length === 1 ? "Antwort" : "Antworten"} bewerten (max. ${o.p.punkte} P)</summary>
+  const b = S.blaetter[bid], sch = v ? v + ":" + i : i, au = (x) => b.auto?.["a" + x.a.id]?.["i" + i], von = o.offen.filter(x => au(x) && !au(x).u && x.r.p === au(x).p).length, uns = o.offen.filter(x => au(x)?.u && x.r.p == null).length;
+  return `<details ${o.offen.some(x => x.r.p == null && !x.r.leer) ? "open" : ""}><summary>${o.offen.length} ${o.offen.length === 1 ? "Antwort" : "Antworten"} bewerten (max. ${o.p.punkte} P)${von ? ` · ${von} von Claude` : ""}${uns ? ` · ${uns} unsicher` : ""}</summary>
     <div class="reihe" style="margin:8px 0"><button class="klein" data-a="bl-korr" data-i="${i}" data-v="${v}" ${ui.busy["blk" + bid + sch] ? "disabled" : ""}>${ui.busy["blk" + bid + sch] ? "Claude korrigiert vor …" : "Mit Claude vorkorrigieren"}</button>
     ${vorschlag ? `<button class="klein pri" data-a="bl-korr-ueb" data-i="${i}" data-v="${v}">Alle Vorschläge übernehmen</button>` : ""}</div>
-    ${o.offen.map(x => { const v = vorschlag?.[x.a.id]; const wert = ((b.bewertung || {})["a" + x.a.id] || {})["i" + i];
+    ${o.offen.map(x => { const v = vorschlag?.[x.a.id], e = au(x); const wert = ((b.bewertung || {})["a" + x.a.id] || {})["i" + i];
       return `<div class="bl-offen" ${x.r.p == null && !x.r.leer && x.a.id > (b.korrBis || 0) ? "data-ko-offen" : ""}><p>${esc(antwortText(o.p, x.x))}</p>
       <div class="reihe"><label class="klein-t" for="bw-${x.a.id}-${i}">Punkte</label><input id="bw-${x.a.id}-${i}" type="number" min="0" max="${o.p.punkte}" step="0.5" style="width:90px" data-b="blaetter|${esc(bid)}|bewertung.a${x.a.id}.i${i}" value="${esc(wert ?? "")}">
-      ${v ? `<span class="klein-t mut">Claude: ${esc(v.punkte)} P – ${esc(v.grund)}</span>` : ""}</div></div>`; }).join("")}
+      ${v ? `<span class="klein-t mut">Claude: ${esc(v.punkte)} P – ${esc(v.grund)}</span>` : e ? `<span class="klein-t mut">${e.u ? "Claude ist unsicher, Vorschlag" : x.r.p === e.p ? "von Claude eingetragen" : "von dir geändert, Claude"}: ${esc(e.p)} P – ${esc(e.g)}</span>${e.u && x.r.p == null ? `<button class="klein" data-a="bl-auto-ueb" data-id="${x.a.id}" data-i="${i}">Übernehmen</button>` : ""}` : ""}</div></div>`; }).join("")}
   </details>`;
 }
 
@@ -528,6 +528,7 @@ aktionen["bl-korr-ueb"] = (el) => {
   return aendern(bid, b => { b.bewertung ||= {}; for (const [id, v] of Object.entries(m)) { (b.bewertung["a" + id] ||= {})["i" + i] = v.punkte; } });
 };
 
+aktionen["bl-auto-ueb"] = (el) => { const { id, i } = el.dataset; return aendern(bidAkt(), b => { const e = b.auto?.["a" + id]?.["i" + i]; if (e) ((b.bewertung ||= {})["a" + id] ||= {})["i" + i] = e.p; }); };
 aktionen["bl-anpassen"] = async () => {
   const bid = bidAkt(), b = S.blaetter[bid], d = ui.blAbg?.[bid]; if (!d) return;
   const r = berechnen(b, d), K = window.__K, l = S.lektionen[b.lektionId], k = S.klassen[b.klasseId];

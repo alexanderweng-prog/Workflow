@@ -23,7 +23,7 @@ Einstieg: Skill `workflow` (Übersicht), Phasen in `workflow-jahresplanung`, `wo
 - Punkte und Pokale: `planungs-app/punkte.js`, ein Dokument `lerninhalte/pk-<Klasse>` mit `inhalt.punkte` { an, bonus } (kein `inhalt.kapitel`!), in der Lern-App `punkte.js`. Punkte bleiben auf dem Gerät.
 - Gruppen: `planungs-app/gruppen.js`. Nur Spitznamen (Entscheid Alex 29.12.2026), in `einstellungen/gr-<Klasse>`; nie in Prompts, Lern-App oder Supabase. Abwesende nur für die laufende Lektion, keine Absenzenliste.
 - Klassenziel: `planungs-app/klassenziel.js`, Dokument `lerninhalte/kz-<Klasse>` mit `inhalt.ziel`, Stand über die Supabase-Funktion `lernapp_ziel` (nur eine Zahl, höchstens 25 pro Aufgabe und Tag). Keine Rangliste, keine Einzelwerte.
-- Zu korrigieren: `planungs-app/korrektur.js` (Knopf im Kopf jeder Seite, `blaetter.korrBis`).
+- Zu korrigieren: `planungs-app/korrektur.js` (Knopf im Kopf jeder Seite, `blaetter.korrBis`). Automatische Korrektur pro Klasse (`klassen.autoKorr`, standardmässig aus), Ergebnis in `blaetter.auto`; eigene Punkte nie überschreiben, Unsicheres und Aufgaben ohne Musterlösung nur vorschlagen.
 - Wochenüberblick: `planungs-app/woche.js` (`material.druck`, `lektionen.ohneMaterial`).
 - Archiv: `planungs-app/archiv.js`. Keine zweite Ablage: zeigt vergangene Lektionen aller Klassen. `klassen.archiviert`, `klassen.nurArchiv` (gelöscht, Lektionen behalten), `lektionen.archiv`, `lektionen.aus`. Neue Übersichten immer mit `P.klassenAktiv()` und `P.lektionAktiv(x)`. Kopien nie mit Code, Freigabe oder Abgaben.
 - Lehrplan: `planungs-app/lehrplan.js`, Sammlung `lehrplan`, `themen.komp`/`lektionen.komp`. Claude nennt nur Nummern aus der geprüften Liste; Code und Wortlaut setzt immer die App ein. Lehrplantext nie ins Repo.

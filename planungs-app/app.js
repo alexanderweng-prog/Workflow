@@ -350,8 +350,10 @@ function klasseEinstellungen(id) {
     <div class="feld"><label for="k-ferien">Ferien und Ausfälle (eine Zeile pro Eintrag: TT.MM.JJJJ–TT.MM.JJJJ Bezeichnung)</label>
       <textarea id="k-ferien" rows="7" data-b="klassen|${esc(id)}|ferien" placeholder="04.10.2026-18.10.2026 Herbstferien&#10;24.12.2026-03.01.2027 Weihnachtsferien">${esc(k.ferien || "")}</textarea>
       <p class="mut klein-t">Der Ferienplan für alle Klassen gehört unter <a href="#einstellungen">Einstellungen → Schuljahr und Ferienplan</a>. Hier nur, was zusätzlich nur diese Klasse betrifft (z. B. Lager, Exkursion). Leere Felder «Erster/Letzter Schultag» übernehmen das Schuljahr.</p></div>
-    <div class="feld"><label><input type="checkbox" data-a="k-lernapp" ${lernapp(k) ? "checked" : ""}> Lern-App verwenden</label>
+    <div class="feld"><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" style="width:22px;height:22px;min-height:0;flex:none;margin:0" data-a="k-lernapp" ${lernapp(k) ? "checked" : ""}> Lern-App verwenden</label>
       <p class="mut klein-t">Verbunden ist nur das Lern-App-Gerüst (<code>${esc(LERNAPP)}</code>). Die MuI- und die Sporttheorie-App sind nicht verbunden und bleiben unverändert.</p></div>
+    ${lernapp(k) && window.__KO ? `<div class="feld"><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" style="width:22px;height:22px;min-height:0;flex:none;margin:0" data-a="k-autokorr" ${k.autoKorr ? "checked" : ""}> Freitexte automatisch von Claude korrigieren</label>
+      <p class="mut klein-t">Solange diese App geöffnet ist. Die Antworten gehen ohne weiteren Klick an Claude. Unsichere bleiben bei «zu korrigieren». Nicht für Noten. <a href="#hilfe-arbeitsblatt">Mehr dazu</a></p></div>` : ""}
     <div class="feld"><label for="k-notiz">Notizen zur Klasse (ohne Namen von Schüler/innen)</label><textarea id="k-notiz" data-b="klassen|${esc(id)}|notiz">${esc(k.notiz || "")}</textarea></div>
   </div></div>
   <div class="reihe" style="margin-top:16px"><button data-a="termine-neu">Termine neu berechnen</button><button class="ghost" data-a="lektionen-alle-weg">Lektionen löschen …</button>${window.__AR && !k.archiviert ? `<button data-a="ar-k-weg">Klasse archivieren …</button>` : ""}<button class="ghost" data-a="klasse-weg">Klasse löschen …</button></div>`;

@@ -174,6 +174,15 @@ const KAPITEL = [
 <li><strong>Zahl:</strong> richtige Zahl, Toleranz (±) und Einheit. Komma und Punkt sind beide erlaubt.</li>
 <li><strong>Offene Antwort:</strong> Musterlösung bzw. Kriterien eintragen. ${K("Mit Claude vorkorrigieren")} schlägt Punkte mit Begründung vor; ${K("Alle Vorschläge übernehmen")} trägt sie ein. Du kannst jede Zahl ändern. Der Text der Lernenden geht dabei an Claude.</li>
 </ul>
+<h3>Freitexte automatisch korrigieren</h3>
+<ul>
+<li>Klasse → «Einstellungen» → «Freitexte automatisch von Claude korrigieren». Das gilt pro Klasse und ist zuerst ausgeschaltet. Beim Einschalten kommen auch die schon wartenden Antworten dran.</li>
+<li>Claude arbeitet nur, solange die Planungs-App geöffnet und sichtbar ist. Sonst holt es alles beim nächsten Öffnen nach. Die App schaut alle 3 Minuten nach neuen Abgaben.</li>
+<li>Sichere Bewertungen trägt Claude ein, mit dem Vermerk «von Claude eingetragen» und einem Grund. Du kannst jede Zahl ändern. Deine eigenen Punkte überschreibt Claude nie.</li>
+<li>Ist Claude unsicher oder fehlt die Musterlösung, gibt es nur einen Vorschlag. Die Antwort bleibt bei «zu korrigieren», mit ${K("Übernehmen")} trägst du die Punkte ein.</li>
+<li>Claude kann sich irren, auch wenn es sicher ist. Vergleiche am Anfang etwa 20 Antworten mit deiner Bewertung. Für Noten ist es nicht gedacht.</li>
+<li>Die Antworten gehen ohne weiteren Klick an Claude, auch wenn jemand einen Namen hineinschreibt. Kläre das mit der Schulleitung.</li>
+</ul>
 <h3>Anonym</h3>
 <ul>
 <li>Arbeitsblätter sind immer anonym: kein Name, keine Nummer, kein Login. Du siehst, wie die Klasse pro Aufgabe abgeschnitten hat, nicht wer was geantwortet hat.</li>
@@ -489,7 +498,7 @@ const KAPITEL = [
 <li><strong>Keine Namen oder Personendaten von Schülerinnen und Schülern</strong> eintragen, auch nicht im Gespräch mit Claude und in der Nachbesprechung.</li>
 <li>Texte, die du an Claude schickst (Planung, Nachbesprechung, Gespräch), werden von Claude verarbeitet.</li>
 <li>Material für die Klasse geht erst nach deinem Klick in OneDrive und erst nach deiner Freigabe in die Lern-App.</li>
-<li><strong>Digitale Arbeitsblätter</strong> sind anonym. Offene Antworten gehen beim Vorkorrigieren an Claude. Siehe <a href="#hilfe-arbeitsblatt">Digitale Arbeitsblätter</a>.</li>
+<li><strong>Digitale Arbeitsblätter</strong> sind anonym. Offene Antworten gehen beim Vorkorrigieren an Claude, bei eingeschalteter automatischer Korrektur ohne weiteren Klick. Siehe <a href="#hilfe-arbeitsblatt">Digitale Arbeitsblätter</a>.</li>
 <li><strong>Lern-App-Auswertung:</strong> anonym, aber eine Datenbearbeitung bei einem Anbieter ausserhalb der Schule (Supabase, Irland). Vor dem Einsatz mit der Schulleitung klären. Bei kleinen Klassen und wenigen Geräten lassen sich Ergebnisse unter Umständen einzelnen Lernenden zuordnen. Details: <a href="#hilfe-auswertung">Lern-App-Auswertung</a>.</li>
 </ul>`],
 ];

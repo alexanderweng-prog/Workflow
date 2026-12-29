@@ -53,6 +53,8 @@ Tab «3 Unterricht» → «Beamer»: Material gross, daneben bis zu vier Werkzeu
 - [x] «Mitschauen» auf den Geräten der Klasse (gebaut 25.12.2026): nur per Knopf in der Beamer-Steuerung, nie automatisch, nur Freigegebenes, sonst «Schau nach vorne». Im Test 1 bis 3 Sekunden Verzögerung beim Blättern, bis etwa 6 beim Start. Endet per Knopf, beim Schliessen der Lektion oder nach 3 Stunden.
 - [ ] «Mitschauen» im Schul-WLAN mit echten Geräten testen. Während dem Mitschauen fragt jedes Gerät etwa alle 2 Sekunden (sehr kleine Abfrage).
 - [x] Zu korrigieren (29.12.2026): Knopf mit der Anzahl offener Antworten im Kopf jeder Seite, Liste der Blätter, Sprung zur ersten offenen Antwort, «Nicht bewerten». Offene Antworten früherer Versionen lassen sich ebenfalls bewerten.
+- [x] Freitexte automatisch von Claude korrigieren (29.12.2026): pro Klasse einschaltbar, Unsicheres bleibt zu korrigieren.
+- [ ] Alex: etwa 20 automatisch korrigierte Antworten mit eigener Bewertung vergleichen. Mit der Schulleitung klären, dass Freitexte ohne Klick an Claude gehen.
 - [x] Unterricht auf einer Seite (28.12.2026): Leiste mit QR-Code oben, links die Beamer-Steuerung, rechts die kleine Live-Statistik und das Freigeben mit Vorschau und Bearbeiten. Unter 1000 Pixel Breite untereinander.
 - [ ] Alex: vier alte Prüfhinweise in den Lern-App-Inhalten vom 5.1. und 15.1. entfernen («Mit Claude überarbeiten», «Änderungen freigeben»).
 - [x] OneDrive: Upload als PDF funktioniert (Alex, 29.12.2026).
