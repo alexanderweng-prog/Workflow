@@ -61,6 +61,22 @@ Tab «3 Unterricht» → «Beamer»: Material gross, daneben bis zu vier Werkzeu
 - [ ] Alex: am eigenen Mac anschauen, ob Grösse und Aufteilung passen.
 - Textfeld (23.12.2026): eigener Text als Band unten auf dem Beamer, zusätzlich zu Material und Werkzeugen.
 
+### Gleiche Lernende in mehreren Klassen, z. B. NuT, MuI, TZ (geprüft 29.12.2026, Lern-App Version 29)
+Jeder Klassenlink öffnet die richtige Klasse, der Name steht oben. Das Gerät merkt sich nur die zuletzt geöffnete Klasse; ohne Klassenlink erscheint diese.
+- [ ] Fehler: Noch nicht gesendete Übungsantworten (bis 7) gehen nach einem Klassenwechsel an die neue Klasse. Die Klasse muss an der Antwort hängen bleiben (`auswertung.js`, `senden`).
+- [ ] Fehler: Sind zwei Klassen gleichzeitig in zwei Tabs offen, zählt die zuletzt geöffnete für beide. Jeder Tab muss seine Klasse behalten.
+- [ ] Auswahl «Meine Klassen» in der Lern-App zum Umschalten.
+- Punkte, Pokale und Figur gelten über alle Klassen zusammen. Gleiche Kapitel-Kennung in zwei Klassen: gleicher Lernfortschritt.
+- Arbeitsblätter und Lektionslinks sind nicht betroffen, sie gehören fest zu einer Klasse.
+
+### Idee: Persönlicher Zugang mit QR-Code (Alex 29.12.2026, noch nicht entschieden)
+Alle Lernenden bekommen einen QR-Code und sind damit angemeldet, ohne Namen oder Passwort. Ein Konto für alle Fächer; Punkte, Fortschritt und Abgaben bleiben beim Gerätewechsel erhalten, Alex kann Ergebnisse zuordnen.
+- Hebt den Entscheid vom 21.12.2026 auf (Arbeitsblätter nur anonym, keine Nummern oder Pseudonyme).
+- [ ] Zuerst mit der Schulleitung klären: Mit zuordenbaren Codes sind es Personendaten. Zweck, Aufbewahrung, Löschen, Information der Eltern, Supabase in Irland.
+- [ ] Entscheiden: Wozu zuordnen (Förderung, Rückmeldung, Noten)? Nur freiwilliges Speichern des Fortschritts oder auch Abgaben mit Zuordnung?
+- [ ] Entscheiden: Wo liegt die Liste «Code gehört zu»? Vorschlag: nur bei Alex, die App kennt nur Codes oder Spitznamen.
+- Risiken: Wer einen fremden Code fotografiert, ist in dessen Konto (Code sperren und neu ausstellen). Verlorene Codes, geteilte Geräte (Abmelden). Automatische Korrektur durch Claude neu beurteilen, wenn Antworten zuordenbar sind.
+
 ### Eigene Dateien, Bilder, Videos, Links (gebaut 23.12.2026)
 Tab «2 Material»: Word und PowerPoint werden bearbeitbar übernommen, PDF, Bilder und MP4 bleiben, wie sie sind. Editor mit Bild, Link und Video. Die Dateien liegen im privaten Speicher des Artifacts.
 - [ ] Mit echten Word- und PowerPoint-Dateien von Alex testen (bisher nur mit einfachen Testdateien).
