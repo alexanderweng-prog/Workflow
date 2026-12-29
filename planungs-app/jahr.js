@@ -60,12 +60,12 @@ function vorschlagTabelle(v) {
     ${v.unsicher.length ? `<p class="klein-t"><strong>Unsicher:</strong> ${esc(v.unsicher.join(" · "))}</p>` : ""}
     <div class="reihe"><button class="pri" data-a="sj-uebernehmen">Übernehmen (ersetzt die Liste unten)</button><button data-a="sj-ergaenzen">Nur ergänzen</button><button class="ghost" data-a="sj-verwerfen">Verwerfen</button></div></div>`;
 }
-async function pdfLesen(datei) {
+async function pdfLesen(datei, max = 6) {
   const lib = await import(new URL("lib/pdfjs.js", document.baseURI).href);
   lib.GlobalWorkerOptions.workerSrc = new URL("lib/pdfjs-worker.js", document.baseURI).href;
   const doc = await lib.getDocument({ data: new Uint8Array(await datei.arrayBuffer()) }).promise;
   let text = ""; const bilder = [];
-  for (let s = 1; s <= Math.min(doc.numPages, 6); s++) {
+  for (let s = 1; s <= Math.min(doc.numPages, max); s++) {
     const seite = await doc.getPage(s); const tc = await seite.getTextContent();
     let zeile = "", y = null;
     for (const it of tc.items) { const yy = Math.round(it.transform?.[5] ?? 0); if (y !== null && Math.abs(yy - y) > 3) { text += zeile.trim() + "\n"; zeile = ""; } y = yy; zeile += it.str + " "; }
@@ -76,7 +76,7 @@ async function pdfLesen(datei) {
       bilder.push(await new Promise(ok => c.toBlob(ok, "image/png")));
     }
   }
-  return { text: text.trim(), bilder };
+  return { text: text.trim(), bilder, seiten: doc.numPages };
 }
 async function bilderErlaubt() { try { return !!(await P.sample?.limits?.())?.images; } catch { return false; } }
 function sjNormal(r) {
@@ -315,7 +315,7 @@ async function planMitPruefung(kid, e, opt) {
 function ausSchaetzung(kid) {
   const k = S.klassen[kid], s = k.jpSchaetzung;
   const antw = (s.fragen || []).map((q, i) => s.antworten?.[i] ? `${q} → ${s.antworten[i]}` : "").filter(Boolean);
-  return { ab: startDatum(k), themen: s.themen.map(t => ({ kapitelId: P.slug(t.kapitelId || t.titel), titel: t.titel, lektionen: Math.max(1, Math.round(+t.lektionen || 1)), lp21: t.lp21 || "", info: t.antwort || "" })),
+  return { ab: startDatum(k), themen: s.themen.map(t => ({ kapitelId: P.slug(t.kapitelId || t.titel), titel: t.titel, lektionen: Math.max(1, Math.round(+t.lektionen || 1)), lp21: t.lp21 || "", info: t.antwort || "", ...(t.buch ? { buch: t.buch } : {}) })),
     notiz: [k.jpPruef && "Prüfungen: " + k.jpPruef, k.jpWunsch && "Wünsche: " + k.jpWunsch, ...antw].filter(Boolean).join(" · "), quelle: "neu", abschnitte: [] };
 }
 function ausBestand(kid) {
@@ -564,8 +564,8 @@ async function anwenden(kid, mitZielen) {
     const tid = t.tid && S.themen[t.tid] ? t.tid : null;
     if (tid) { await speichern("themen", tid, { ...S.themen[tid], geplant: (t.gehalten || 0) + (t.lektionen || 0) }); continue; }
     const vorh = liste("themen", x => x.klasseId === kid && x.kapitelId === t.kapitelId)[0];
-    if (vorh) { t.tid = vorh.id; continue; }
-    t.tid = neueId(); await speichern("themen", t.tid, { ...(t.extra || {}), klasseId: kid, titel: t.titel, kapitelId: t.kapitelId, lp21: t.lp21 || "", reihe: ++reihe, geplant: t.lektionen });
+    if (vorh) { t.tid = vorh.id; if (t.buch && !vorh.buch) await speichern("themen", vorh.id, { ...S.themen[vorh.id], buch: t.buch }); continue; }
+    t.tid = neueId(); await speichern("themen", t.tid, { ...(t.extra || {}), ...(t.buch ? { buch: t.buch } : {}), klasseId: kid, titel: t.titel, kapitelId: t.kapitelId, lp21: t.lp21 || "", reihe: ++reihe, geplant: t.lektionen });
   }
   const r = rechnen(kid, e); // mit den nun bekannten Themen-ids
   const tidVon = new Map(e.themen.map(t => [t.kapitelId, t.tid]));
@@ -663,5 +663,5 @@ function abschnittUebersicht(k, kid) {
   return `<p class="klein-t"><strong>Abschnitte zwischen den Ferien:</strong> ${abs.map(a => `${esc(kurz(a.von))}–${esc(kurz(a.bis))} (${a.einheiten})`).join(" · ")} = ${abs.reduce((x, a) => x + a.einheiten, 0)} Lektionen à 45′</p>`;
 }
 
-window.__JAHR = { karte, abschnitte, belegen, pruefen, entwurfAnsicht, planKopf, abschnittUebersicht, ueberarbeiten, ausBestand, rechnen, sj, zeugnisse };
+window.__JAHR = { pdfLesen, bilderErlaubt, karte, abschnitte, belegen, pruefen, entwurfAnsicht, planKopf, abschnittUebersicht, ueberarbeiten, ausBestand, rechnen, sj, zeugnisse };
 }

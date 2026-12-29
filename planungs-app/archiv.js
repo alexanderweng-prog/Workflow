@@ -112,7 +112,7 @@ function dazuLern(a, b) {
 // Gleiches Thema in der neuen Klasse suchen, sonst anlegen
 async function themaFuer(alt, kid) {
   if (!alt) return ""; const da = liste("themen", t => t.klasseId === kid && (t.kapitelId === alt.kapitelId || norm(t.titel) === norm(alt.titel)))[0]; if (da) return da.id;
-  const id = neueId(); await speichern("themen", id, { klasseId: kid, titel: alt.titel, kapitelId: alt.kapitelId || P.slug(alt.titel), lp21: alt.lp21 || "", reihe: liste("themen", t => t.klasseId === kid).length + 1, ...Object.fromEntries(["stil", "design", "schrift", "komp"].filter(f => alt[f]).map(f => [f, kopie(alt[f])])) }); return id;
+  const id = neueId(); await speichern("themen", id, { klasseId: kid, titel: alt.titel, kapitelId: alt.kapitelId || P.slug(alt.titel), lp21: alt.lp21 || "", reihe: liste("themen", t => t.klasseId === kid).length + 1, ...Object.fromEntries(["stil", "design", "schrift", "komp", "buch"].filter(f => alt[f]).map(f => [f, kopie(alt[f])])) }); return id;
 }
 // kopieVon merkt die Herkunft. opt.fort: nach einem Abbruch nichts doppelt anlegen. opt.dazu: eine weitere alte Lektion an die neue anhängen (45′ + 45′ in eine Doppellektion)
 async function uebernehmen(von, nach, wahl, opt = {}) {

@@ -355,5 +355,5 @@ aktionen["sp-pruefen"] = async () => {
   dialog(`<h2>Speicher</h2><p>${MB(usage.bytes)} von ${MB(usage.maxBytes)} belegt, ${usage.files} Dateien.</p>${alt.length ? `<p>${alt.length} Dateien (${MB(g)}) werden in keiner Unterlage mehr verwendet. Beim Löschen sind sie endgültig weg.</p>` : "<p>Es gibt keine ungenutzten Dateien.</p>"}`, alt.length ? async () => { let n = 0; for (const a of alt) { await P.assets.delete(a.id); n++; } toast(`${n} Dateien gelöscht.`); } : null, "Ungenutzte löschen");
 };
 
-window.__MED = { kennungen, holen, originalHolen, ablegen, alsDaten, url, ID_RE, urlOk, bilderVon, mitBildern, bildDaten, fuerGeraet, retten, editorFelder, pruefen, ansehen, karteHoch, karteDatei, dateiNetz, original, originalName, nachLoeschen, speicherKarte, hochladen, wordEinlesen, pptxEinlesen };
+window.__MED = { bildVerkleinern, kennungen, holen, originalHolen, ablegen, alsDaten, url, ID_RE, urlOk, bilderVon, mitBildern, bildDaten, fuerGeraet, retten, editorFelder, pruefen, ansehen, karteHoch, karteDatei, dateiNetz, original, originalName, nachLoeschen, speicherKarte, hochladen, wordEinlesen, pptxEinlesen };
 }

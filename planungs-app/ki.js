@@ -32,6 +32,7 @@ function erfahrungenText(kid) {
   return es.length ? es.map(e => `- [${e.bereich}${e.klasseId === kid ? ", diese Klasse" : ""}] ${e.text}`).join("\n") : "(noch keine)";
 }
 function klasseText(k) { return `Fach: ${k.fach}, Klasse: ${k.klasse}, Schuljahr: ${k.schuljahr || "?"}.${k.notiz ? " Zur Klasse: " + k.notiz : ""}`; }
+const buchText = (t) => t?.buch ? ` Lehrmittel zum ganzen Thema: ${t.buch}. Der Inhalt dieser Seiten liegt dir nicht vor: Du darfst auf das Lehrmittel verweisen, aber keine Inhalte, Aufgabennummern oder Zitate daraus erfinden.` : "";
 function themenVon(kid) { return liste("themen", t => t.klasseId === kid).sort((a, b) => (a.reihe || 0) - (b.reihe || 0)); }
 function phasenText(l) { return (l.phasen || []).map((p, i) => `${i + 1}. ${p.phase} (${p.minuten}′, ${p.sozialform}, ${p.methode}): ${p.inhalt}${p.material ? " – Material: " + p.material : ""}`).join("\n") || "(kein Ablauf erfasst)"; }
 
@@ -46,7 +47,7 @@ aktionen["plan-ki"] = () => beschaeftigt("plan", async () => {
   const prompt = `Du planst eine Lektion für eine Lehrperson. ${REGELN}
 
 ${klasseText(k)}
-Lektion: ${fmtLang(l.datum)}, ${l.dauer || 45} Minuten. Thema: ${t ? `${t.titel} (LP21: ${t.lp21 || "?"})` : "(noch kein Thema)"}. Ziel laut Jahresplanung: ${l.ziel || "(keins)"}.
+Lektion: ${fmtLang(l.datum)}, ${l.dauer || 45} Minuten. Thema: ${t ? `${t.titel} (LP21: ${t.lp21 || "?"})` : "(noch kein Thema)"}.${buchText(t)} Ziel laut Jahresplanung: ${l.ziel || "(keins)"}.
 Bisher zu diesem Thema: ${gleichesThema.map(x => `${x.datum}: ${x.titel || x.ziel || ""}`).join("; ") || "nichts, dies ist der Einstieg"}.
 Letzte gehaltene Lektion: ${vorher ? `${vorher.datum} ${vorher.titel || ""}. Erreicht: ${vorher.feedback?.erreicht || "?"}. Offen: ${vorher.feedback?.offen || "?"}` : "keine"}.
 Danach geplant: ${danach.map(x => `${x.datum}: ${themaVon(x)?.titel || ""} – ${x.ziel || ""}`).join("; ") || "nichts"}.
@@ -110,7 +111,7 @@ Aufgaben löst die Klasse auch am Gerät. Darum: Lücken im Text als ____ schrei
 const SCHEMA_PRAES = `{"titel":"...","untertitel":"...","folien":[{"titel":"...","punkte":["kurz, höchstens 5 pro Folie"],"notiz":"Sprechernotiz für die Lehrperson"},{"titel":"...","layout":"zahl","zahl":"100 °C","punkte":["was die Zahl bedeutet"]},{"titel":"...","layout":"ablauf","punkte":["Schritt 1","Schritt 2","Schritt 3"]}]}`;
 function materialKontext(l) {
   const k = S.klassen[l.klasseId], t = themaVon(l);
-  return `${klasseText(k)}\nLektion: ${l.titel || ""} (${fmtLang(l.datum)}). Thema: ${t?.titel || ""}.\nLernziele:\n${l.ziele || l.ziel || ""}\nAblauf:\n${phasenText(l)}`;
+  return `${klasseText(k)}\nLektion: ${l.titel || ""} (${fmtLang(l.datum)}). Thema: ${t?.titel || ""}.${buchText(t)}\nLernziele:\n${l.ziele || l.ziel || ""}\nAblauf:\n${phasenText(l)}`;
 }
 function materialAuftrag(art, l) {
   if (art === "praesentation") return `5 bis 10 Folien, wenig Text pro Folie, Sprechernotizen für die Lehrperson. Mindestens zwei Folien haben einen anderen Aufbau als eine Aufzählung: "layout":"zahl" (eine grosse, fachlich sichere Zahl oder ein Kernbegriff im Feld "zahl", höchstens 8 Zeichen, dazu 1–3 kurze Punkte) oder "layout":"ablauf" (3–5 Kästchen mit Pfeilen für Schritte, Ursache und Wirkung oder Zeitfolge, pro Kästchen höchstens 8 Wörter).`;

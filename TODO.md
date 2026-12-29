@@ -32,6 +32,10 @@ Einstellungen → Lehrplan: PDF pro Fach, Claude liest die Kompetenzen, die App 
 - Bekannt: Die Spalte «Bilder, Skizzen» (nur im Beispiel Phil I) fehlt. Ein Grobkonzept erstellt die App nicht.
 - PDF und Wortlaut bleiben in der privaten App, nicht im öffentlichen Repo.
 
+### Themen aus einem Lehrmittel (gebaut 29.12.2026)
+- [x] Inhaltsverzeichnis als Foto, PDF oder Text einlesen, Kapitel wählen, Seiten bleiben beim Thema.
+- [ ] Mit einem echten Lehrmittel und einem Foto vom iPhone ausprobieren.
+
 ### Archiv für Lektionen und Klassen (gebaut 25.12.2026)
 - [x] Ganze Klasse übernehmen mit neuer Verteilung der Termine (29.12.2026).
 - [ ] Mit einer echten, vollen Klasse ausprobieren. Probetests kommen nicht mit.

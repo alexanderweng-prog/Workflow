@@ -40,7 +40,7 @@ function entwurf(kid, von) {
   const kapVon = (tid) => {
     if (kaps[tid]) return kaps[tid]; const a = S.themen[tid] || { titel: "Weitere Lektionen", kapitelId: WEITERE }, kap0 = a.kapitelId || slug(a.titel);
     const da = eigene.find(t => t.kapitelId === kap0 || norm(t.titel) === norm(a.titel)), kap = da?.kapitelId || kap0;
-    if (!themen.some(t => t.kapitelId === kap)) themen.push({ kapitelId: kap, titel: da?.titel || a.titel, lektionen: 0, lp21: a.lp21 || "", ...(da ? { tid: da.id, gehalten: lektionenVon(kid).filter(l => l.themaId === da.id && ["gehalten", "besprochen"].includes(l.status)).reduce((n, l) => n + einheiten(l.dauer), 0) } : {}), extra: Object.fromEntries(["stil", "design", "schrift", "komp"].filter(f => a[f]).map(f => [f, structuredClone(a[f])])) });
+    if (!themen.some(t => t.kapitelId === kap)) themen.push({ kapitelId: kap, titel: da?.titel || a.titel, lektionen: 0, lp21: a.lp21 || "", ...(da ? { tid: da.id, gehalten: lektionenVon(kid).filter(l => l.themaId === da.id && ["gehalten", "besprochen"].includes(l.status)).reduce((n, l) => n + einheiten(l.dauer), 0) } : {}), extra: Object.fromEntries(["stil", "design", "schrift", "komp", "buch"].filter(f => a[f]).map(f => [f, structuredClone(a[f])])) });
     return kaps[tid] = kap;
   };
   const kurz1 = Math.min(...abs.flatMap(a => a.slots.map(s => einheiten(s.dauer)))), bl = [];

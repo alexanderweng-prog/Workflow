@@ -275,6 +275,7 @@ function klassePlan(id) {
       ${!(sj.ferien || []).length ? `<div class="hinweis">Noch kein Ferienplan: unter <a href="#einstellungen">Einstellungen → Schuljahr und Ferienplan</a> einmal für alle Klassen hochladen.</div>` : ""}
       ${!kStart || !kEnde || !(k.tage || []).length ? `<div class="hinweis">Zuerst Schuljahresbeginn und -ende (Einstellungen der App) und die Wochentage (Einstellungen der Klasse) eintragen.</div>` : ""}
       ${window.__JAHR ? window.__JAHR.abschnittUebersicht(k, id) : ""}
+      ${window.__LM ? window.__LM.karte(id, "plan") : ""}
       <div class="feld"><label for="jp-themen">Themen in gewünschter Reihenfolge, mit Lehrmittel oder Kapitel, wenn vorhanden</label>
         <textarea id="jp-themen" rows="6" placeholder="z. B.&#10;Internet: Aufbau, IP-Adresse, Router&#10;Online-Bewertungen&#10;Künstliche Intelligenz&#10;Programmieren mit Scratch">${esc(k.jpThemen || "")}</textarea></div>
       <div class="feld"><label for="jp-pruef">Prüfungen (Anzahl, ungefähre Termine, welche Themen)</label>
@@ -308,9 +309,10 @@ function klasseThemen(id) {
   <section>
     <div class="reihe zwischen"><h2>Themen</h2><button class="klein" data-a="thema-neu">+ Thema</button></div>
     <p class="mut klein-t">Ein Thema ist ein Kapitel der Lern-App. Kapitel werden nach Themen gebildet, nicht nach Terminen.</p>
+    ${window.__LM ? window.__LM.karte(id, "themen") : ""}
     ${ts.length ? `<table class="stack"><thead><tr><th>Thema</th><th>Kapitel-id</th><th>LP 21</th><th>Lektionen</th><th>Lern-App</th><th></th></tr></thead><tbody>
     ${ts.map(t => { const n = ls.filter(l => l.themaId === t.id); const g = n.filter(l => l.status === "gehalten" || l.status === "besprochen").length;
-      return `<tr><td><input data-b="themen|${esc(t.id)}|titel" value="${esc(t.titel)}" aria-label="Titel"></td>
+      return `<tr><td><input data-b="themen|${esc(t.id)}|titel" value="${esc(t.titel)}" aria-label="Titel">${t.buch != null ? `<input class="klein-t" style="margin-top:4px" data-b="themen|${esc(t.id)}|buch" value="${esc(t.buch)}" placeholder="Lehrmittel, Seiten" aria-label="Lehrmittel und Seiten zu ${esc(t.titel)}">` : ""}</td>
       <td><input data-b="themen|${esc(t.id)}|kapitelId" value="${esc(t.kapitelId)}" aria-label="Kapitel-id" pattern="[a-z0-9-]+"></td>
       <td><input data-b="themen|${esc(t.id)}|lp21" value="${esc(t.lp21 || "")}" aria-label="LP 21">${window.__LP ? window.__LP.knopfThema(t.id) : ""}</td>
       <td>${g} / ${n.length}</td><td><button class="klein ${t.bereich === "repetition" ? "" : "ghost"}" data-a="thema-bereich" data-id="${esc(t.id)}" title="Bereich in der Lern-App umschalten" aria-label="Lern-App-Bereich: ${t.bereich === "repetition" ? "Repetition" : "aktuell"}, umschalten">${t.bereich === "repetition" ? "Repetition" : "aktuell"} ⇄</button></td>
@@ -380,7 +382,7 @@ function ansichtLektion(id) {
     <select data-b="lektionen|${esc(id)}|dauer" style="width:auto" aria-label="Dauer"><option value="45" ${+l.dauer !== 90 ? "selected" : ""}>45′</option><option value="90" ${+l.dauer === 90 ? "selected" : ""}>90′</option></select>
     <select data-b="lektionen|${esc(id)}|themaId" style="width:auto;max-width:260px" aria-label="Thema"><option value="">– Thema –</option>${ts.map(x => `<option value="${esc(x.id)}" ${x.id === l.themaId ? "selected" : ""}>${esc(x.titel)}</option>`).join("")}</select>
     <select data-b="lektionen|${esc(id)}|status" style="width:auto" aria-label="Status">${Object.entries(STATUS).map(([v, n]) => `<option value="${v}" ${(l.status || "geplant") === v ? "selected" : ""}>${n}</option>`).join("")}</select>
-    <span class="mut">${esc(fmtLang(l.datum))}</span>
+    <span class="mut">${esc(fmtLang(l.datum))}</span>${t?.buch ? `<span class="chip" title="Lehrmittel zum Thema">📖 ${esc(t.buch)}</span>` : ""}
   </div>
   <div class="tabs" role="tablist">${tabs.map(([v, n]) => `<button role="tab" aria-selected="${ui.lektionTab === v}" class="${ui.lektionTab === v ? "on" : ""}" data-a="ltab" data-v="${v}">${n}</button>`).join("")}${hl({ planung: "planung", material: "material", unterricht: "unterricht", nach: "nach", publ: "publ" }[ui.lektionTab] || "planung")}</div>
   ${inhalt}`;

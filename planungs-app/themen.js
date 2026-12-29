@@ -69,10 +69,11 @@ ${themenText}
 ${zusatz}
 Erfahrungen der Lehrperson:
 ${erfahrungenText(kid)}
-Begründe kurz (Umfang, Schwierigkeit, Lehrmittel). Wenn für eine gute Schätzung etwas fehlt (Lehrmittel, Vorwissen, Schwerpunkt), stelle dazu eine kurze Frage an die Lehrperson.
+Seitenzahlen und Unterkapitel zeigen nur den ungefähren Umfang. Den Inhalt der Seiten kennst du nicht. Begründe kurz (Umfang, Schwierigkeit, Lehrmittel). Wenn für eine gute Schätzung etwas fehlt (Lehrmittel, Vorwissen, Schwerpunkt), stelle dazu eine kurze Frage an die Lehrperson.
 Antworte nur mit JSON:
-{"themen":[{"titel":"...","kapitelId":"nur-kleinbuchstaben-und-bindestriche","lp21":"Code oder «prüfen»","lektionen":6,"begruendung":"...","frage":"optional"}],"fragen":["optional, allgemeine Rückfragen"]}`, { tier: "complex" });
-  const ts = (r.themen || []).filter(t => t && t.titel).map(t => ({ titel: String(t.titel).trim(), kapitelId: P.slug(t.kapitelId || t.titel), lp21: String(t.lp21 || ""), lektionen: Math.max(1, Math.round(+t.lektionen || 1)), begruendung: String(t.begruendung || ""), frage: String(t.frage || "") }));
+{"themen":[{"titel":"...","kapitelId":"nur-kleinbuchstaben-und-bindestriche","lp21":"Code oder «prüfen»","lektionen":6,"buch":"Lehrmittel und Seiten genau wie in der Themenliste, sonst leer","begruendung":"...","frage":"optional"}],"fragen":["optional, allgemeine Rückfragen"]}`, { tier: "complex" });
+  const buecher = window.__LM ? window.__LM.ausText(themenText) : [], buch = (t) => window.__LM ? window.__LM.zuThema(buecher, t.titel, t.buch) : "";
+  const ts = (r.themen || []).filter(t => t && t.titel).map(t => ({ titel: String(t.titel).trim(), kapitelId: P.slug(t.kapitelId || t.titel), lp21: String(t.lp21 || ""), lektionen: Math.max(1, Math.round(+t.lektionen || 1)), begruendung: String(t.begruendung || ""), frage: String(t.frage || ""), buch: buch(t) }));
   if (!ts.length) throw new Error("Claude hat keine Themen erkannt. Bitte die Themenliste prüfen.");
   return { themen: ts, fragen: (r.fragen || []).map(String).filter(Boolean).slice(0, 5), verfuegbar: verf, erstellt: Date.now() };
 }
@@ -91,7 +92,7 @@ function jpSchritt(k, kid) {
     ${s.fragen.length ? `<div class="hinweis"><strong>Rückfragen von Claude</strong> <span class="klein-t">(Antworten fliessen in die nächste Schätzung und in den Vorschlag ein)</span>
       ${s.fragen.map((f, i) => `<div class="feld" style="margin:6px 0"><label for="jp-a${i}">${esc(f)}</label><input id="jp-a${i}" data-b="klassen|${esc(kid)}|jpSchaetzung.antworten.${i}" value="${esc(s.antworten?.[i] || "")}"></div>`).join("")}</div>` : ""}
     <table class="stack"><thead><tr><th>Thema</th><th>Lektionen</th><th>Begründung / Frage von Claude</th><th></th></tr></thead><tbody>
-    ${s.themen.map((t, i) => `<tr><td><input data-b="klassen|${esc(kid)}|jpSchaetzung.themen.${i}.titel" value="${esc(t.titel)}" aria-label="Thema"></td>
+    ${s.themen.map((t, i) => `<tr><td><input data-b="klassen|${esc(kid)}|jpSchaetzung.themen.${i}.titel" value="${esc(t.titel)}" aria-label="Thema">${t.buch ? `<span class="klein-t mut">${esc(t.buch)}</span>` : ""}</td>
       <td><input type="number" min="1" max="200" style="max-width:90px" data-b="klassen|${esc(kid)}|jpSchaetzung.themen.${i}.lektionen" value="${esc(t.lektionen)}" aria-label="Lektionen für ${esc(t.titel)}"></td>
       <td class="klein-t">${esc(t.begruendung)}${t.frage ? `<br><strong>Frage:</strong> ${esc(t.frage)}<input data-b="klassen|${esc(kid)}|jpSchaetzung.themen.${i}.antwort" value="${esc(t.antwort || "")}" placeholder="Antwort" aria-label="Antwort auf die Frage zu ${esc(t.titel)}" style="margin-top:4px">` : ""}</td>
       <td><button class="klein ghost" data-a="jp-th-weg" data-v="${i}" aria-label="Thema entfernen">✕</button></td></tr>`).join("")}

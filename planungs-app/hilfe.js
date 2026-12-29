@@ -44,10 +44,22 @@ const KAPITEL = [
 <li>Erster und letzter Schultag gelten für alle Klassen, solange eine Klasse keine eigenen Daten hat. Ferien in den Einstellungen einer Klasse (z. B. Lager) kommen zusätzlich dazu.</li>
 <li>Die Datei geht nur an Claude und wird nicht gespeichert. Gescannte PDFs werden als Bild gelesen. Daten aus Fotos immer kontrollieren.</li>
 </ul>`],
+  ["lehrmittel", "Themen aus einem Lehrmittel", `
+<p>Claude liest das <strong>Inhaltsverzeichnis</strong> eines Lehrbuchs, du wählst die Kapitel. Neue Klasse: Tab «Jahresplanung». Klasse mit laufender Planung: Tab «Themen & Prüfungen».</p>
+<ol>
+<li>${K("Aus einem Lehrmittel: Inhaltsverzeichnis einlesen")} öffnen. Fotos (höchstens 8) oder ein PDF wählen (gelesen werden die ersten 12 Seiten), oder den Text einfügen. ${K("Mit Claude auslesen")}.</li>
+<li>Titel und Seitenzahlen <strong>prüfen</strong>, Kapitel an- oder abwählen, mit ${K("↑")} ${K("↓")} umstellen. Bei grossen Kapiteln: ${K("Jedes Unterkapitel als eigenes Thema")}.</li>
+<li>${K("Als Themen übernehmen")}: Die Kapitel stehen danach im Feld «Themen». Weiter wie gewohnt mit ${K("Weiter: Lektionen pro Thema")}. Im Tab «Themen & Prüfungen» legt ${K("Gewählte Kapitel als Themen anlegen")} sie ohne Lektionen an.</li>
+</ol>
+<ul>
+<li>Lehrmittel und Seiten stehen danach beim Thema und in jeder Lektion des Themas. Ändern kannst du sie unter «Themen & Prüfungen».</li>
+<li>Claude kennt nur Titel und Seitenzahlen, nicht den Inhalt des Buchs. Die Lektionszahlen sind darum grobe Schätzungen.</li>
+<li>Lade nicht das ganze Buch hoch. Die Datei wird nicht gespeichert, nur die Kapitelliste.</li>
+</ul>`],
   ["jahresplanung", "Jahresplanung", `
 <p>Tab «Jahresplanung» in der Klasse. Zuerst den <a href="#hilfe-schuljahr">Ferienplan</a> erfassen. Die App zeigt dann die <strong>Abschnitte zwischen den Ferien</strong> mit der Anzahl Lektionen (à 45′, Doppellektion = 2).</p>
 <ol>
-<li><strong>Themen</strong> in der gewünschten Reihenfolge eintragen (mit Lehrmittel oder Kapitel), dazu Prüfungswünsche und weitere Wünsche (Schwerpunkte, feste Reihenfolge, Jahreszeit).</li>
+<li><strong>Themen</strong> in der gewünschten Reihenfolge eintragen (mit Lehrmittel oder Kapitel) oder <a href="#hilfe-lehrmittel">aus einem Lehrmittel einlesen</a>, dazu Prüfungswünsche und weitere Wünsche (Schwerpunkte, feste Reihenfolge, Jahreszeit).</li>
 <li>${K("Weiter: Lektionen pro Thema")}: Claude schätzt die Lektionen pro Thema, begründet sie und stellt Rückfragen. Die Antworten schreibst du direkt unter die Fragen; sie fliessen in ${K("Nochmals schätzen lassen")} und in den Vorschlag ein. Zahlen anpassen.</li>
 <li>${K("Jahresplanung vorschlagen")}: Claude verteilt Blöcke auf die Abschnitte: Themen, Puffer (mit Grund), Prüfungen, Besprechungen, bei langen Themen über die Ferien eine Sicherung davor und einen Wiedereinstieg danach.</li>
 <li>Die <strong>App prüft</strong> den Vorschlag und zeigt das Ergebnis oben: zu viele Lektionen in einem Abschnitt, weniger als 2 Prüfungen pro Semester, Prüfung als erste Lektion nach den Ferien, Besprechung fehlt oder liegt nach dem Zeugnis, zu wenig Puffer, Themen über die Ferien ohne Wiedereinstieg, Prüfungsdichte (gleiche Klasse in einem anderen Fach in derselben Woche, viele Prüfungen zum Korrigieren). Bei Fehlern fragt die App Claude einmal automatisch nach. Die Hinweise sind Hinweise: Verschoben wird nichts von selbst.</li>
