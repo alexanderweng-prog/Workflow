@@ -17,9 +17,9 @@ async function frage(prompt, { tier = "default", bilder = [] } = {}) {
   if (!P.sample) throw new Error("Claude ist in dieser Ansicht nicht verfügbar.");
   let r;
   try { r = await P.sample(prompt, { modelTier: tier, ...(bilder.length ? { images: bilder } : {}) }); }
-  catch (e) { if (e.code === "not_granted") throw new Error("Claude-Zugriff wurde nicht erlaubt."); if (e.code === "rate_limited") throw new Error("Claude ist gerade ausgelastet. Bitte in einer Minute nochmals."); throw e; }
-  if (r.truncated) throw new Error("Die Antwort war zu lang und wurde abgeschnitten. Bitte mit weniger Inhalt nochmals versuchen.");
-  return jsonAus(r.text);
+  catch (e) { if (e.code === "not_granted") throw Object.assign(new Error("Claude-Zugriff wurde nicht erlaubt."), { code: "not_granted" }); if (e.code === "rate_limited") throw Object.assign(new Error("Claude ist gerade ausgelastet. Bitte in einer Minute nochmals."), { code: "rate_limited" }); throw e; }
+  if (r.truncated) throw Object.assign(new Error("Die Antwort war zu lang und wurde abgeschnitten. Bitte mit weniger Inhalt nochmals versuchen."), { code: "zu_lang" });
+  try { return jsonAus(r.text); } catch (e) { throw e instanceof SyntaxError ? new Error("Claude hat unvollständig geantwortet. Bitte nochmals versuchen.") : e; }
 }
 async function beschaeftigt(key, fn) {
   if (ui.busy[key]) return;
@@ -59,6 +59,7 @@ Methodenkatalog der Lehrperson (bevorzugen, Namen genau so schreiben):
 ${methodenKatalog().map(m => m.name).join(", ")}
 
 Plane den Ablauf in Phasen (z. B. Einstieg, Erarbeitung, Übung, Sicherung, Ausstieg; im Sport Einlaufen, Hauptteil, Spiel, Ausklang). Die Minuten ergeben genau ${l.dauer || 45}. Wechsle Sozialformen sinnvoll. Nenne konkrete Methoden. Im Sport auch Sicherheit und Organisation.
+«materialVorschlaege» ist vollständig: Jede Unterlage, die in einer Phase gelesen, ausgefüllt, gezeigt oder verteilt wird, steht dort (auch Kartensätze, Fragenlisten für ein Quiz, Kurzfälle, Exit-Tickets), mit gleichem Namen wie im Feld «material» und mit genauem Umfang in «zweck». Nicht dazu gehören Dinge zum Bereitlegen (Stifte, Zettel, Geräte) und Lösungsblätter.
 Antworte nur mit JSON:
 {"titel":"...","ziel":"ein Satz","ziele":["Die SuS können ..."],
  "phasen":[{"phase":"...","minuten":5,"inhalt":"konkreter Auftrag","sozialform":"Plenum|Einzelarbeit|Partnerarbeit|Gruppenarbeit|Halbklasse|Stationen|Mannschaften","methode":"...","material":"..."}],
@@ -148,14 +149,16 @@ Zum Schluss typ "merke" mit dem wichtigsten Punkt für das Gelingen. Beschreibe 
   }
   return "Ein bis zwei Seiten: kurze Einführung, dann 4 bis 8 abwechslungsreiche Aufgaben mit Schreiblinien.";
 }
+const VOLLSTAENDIG = `Vollständigkeit: Steht in den Wünschen ein Umfang (Seiten, Folien, Anzahl Fragen, Karten oder Fälle), gilt dieser und nicht die Angabe oben. Alles, was das Dokument braucht, steht ausformuliert darin: Karten als Tabelle mit einer Zeile pro Karte, Quizfragen, Kurzfälle, Wortlisten und Texte ganz ausgeschrieben, nie nur angekündigt. Jede Aufgabe hat eine Lösung. Du kannst keine Bilder erstellen: Verweise nie auf Grafiken, Abbildungen oder Bildserien, die nicht da sind, sondern nimm eine Tabelle, einen Ablauf oder eine Beschreibung.`;
+const andereUnterlagen = (id, titel) => { const l = S.lektionen[id], t = [...new Set([...liste("material", m => m.lektionId === id && !NUR_LP.has(m.art)).map(m => m.titel), ...(l.materialVorschlaege || []).map(v => v.titel)])].filter(x => x && x !== titel); return t.length ? `\nAndere Unterlagen dieser Lektion (nur darauf darfst du verweisen, ihren Inhalt nicht wiederholen): ${t.map(x => "«" + x + "»").join(", ")}. Lösungsblätter entstehen automatisch aus dem Feld "loesung".` : ""; };
 // Erstellt ein Dokument und speichert es. Präparation und Methodenerklärung gibt es pro Lektion nur einmal: eine neue ersetzt die alte (die alte bleibt als «vorher» erhalten).
-async function erstelleMaterial(id, art, titel, wunsch) {
+async function erstelleMaterial(id, art, titel, wunsch, { vorschlag = "", kurz = false } = {}) {
   if (art === "praepph" && window.__PH) return window.__PH.erstelle(id, wunsch);
   const l = S.lektionen[id], praes = art === "praesentation";
   const prompt = `Erstelle ${NUR_LP.has(art) ? "ein Dokument für die Lehrperson" : "Unterrichtsmaterial"}: ${MATERIALARTEN[art]} «${titel}». ${NUR_LP.has(art) ? REGELN : window.__PR.REGELN_KLASSE}
 ${materialKontext(l)}
 Wünsche: ${wunsch || "(keine)"}
-${materialAuftrag(art, l)}${art === "praeparation" && window.__LP ? "\n" + window.__LP.vorgabe(l) : ""}
+${materialAuftrag(art, l)}${NUR_LP.has(art) ? "" : "\n" + VOLLSTAENDIG + andereUnterlagen(id, titel)}${kurz ? "\nDie letzte Antwort war zu lang. Bleib vollständig, aber fasse dich deutlich kürzer." : ""}${art === "praeparation" && window.__LP ? "\n" + window.__LP.vorgabe(l) : ""}
 Antworte nur mit JSON nach diesem Muster (Abschnitt-Typen nach Bedarf):
 ${praes ? SCHEMA_PRAES : SCHEMA_DOK}`;
   const tier = art === "dossier" || NUR_LP.has(art) ? "complex" : "default";
@@ -163,8 +166,8 @@ ${praes ? SCHEMA_PRAES : SCHEMA_DOK}`;
   if (art === "praeparation" && window.__LP) window.__LP.einsetzen(l, r);
   const alt = NUR_LP.has(art) ? liste("material", m => m.lektionId === id && m.art === art)[0] : null;
   if (alt) { await speichern("material", alt.id, { ...S.material[alt.id], inhalt: r, vorher: S.material[alt.id].inhalt, geaendertInhalt: Date.now(), wunsch }); return alt.id; }
-  const mid = neueId();
-  await speichern("material", mid, { lektionId: id, klasseId: l.klasseId, art, titel, wunsch, inhalt: r, ...(pruefen?.length ? { pruefen } : {}), erstellt: Date.now() });
+  const mid = neueId(), kontrolle = NUR_LP.has(art) || !window.__KP ? pruefen : window.__PR.dazu(pruefen, window.__KP.luecken(r));
+  await speichern("material", mid, { lektionId: id, klasseId: l.klasseId, art, titel, wunsch, inhalt: r, ...(vorschlag ? { vorschlag } : {}), ...(kontrolle?.length ? { pruefen: kontrolle } : {}), erstellt: Date.now() });
   return mid;
 }
 aktionen["mat-ki"] = () => {
@@ -175,30 +178,7 @@ aktionen["mat-ki"] = () => {
     toast("Material erstellt.");
   });
 };
-aktionen["alles-ki"] = () => {
-  const id = location.hash.slice(3), l = S.lektionen[id];
-  if (!(l.phasen || []).length) return toast("Zuerst im Tab «Planung» den Ablauf erstellen.");
-  const wunsch = $("#alles-wunsch")?.value.trim() || "";
-  const auftraege = [];
-  if ($("#alles-prae")?.checked) auftraege.push(["praeparation", "Präparation: " + (l.titel || "Lektion")]);
-  if ($("#alles-meth")?.checked) auftraege.push(["methoden", "Methoden: " + (l.titel || "Lektion")]);
-  if ($("#alles-mat")?.checked) {
-    const da = liste("material", m => m.lektionId === id).map(m => m.titel);
-    for (const v of l.materialVorschlaege || []) if (!da.includes(v.titel)) auftraege.push([MATERIALARTEN[v.art] ? v.art : "arbeitsblatt", v.titel, v.zweck || ""]);
-  }
-  if (!auftraege.length) return toast("Bitte mindestens etwas ankreuzen.");
-  return beschaeftigt("alles", async () => {
-    const fehler = []; let ok = 0;
-    for (const [n, [art, titel, zusatz]] of auftraege.entries()) {
-      ui.allesStatus = `${n + 1} von ${auftraege.length}: ${MATERIALARTEN[art]} …`; render();
-      try { await erstelleMaterial(id, art, titel, [wunsch, zusatz].filter(Boolean).join(". ")); ok++; }
-      catch (e) { fehler.push(`${titel}: ${fehlerText(e)}`); }
-    }
-    ui.allesStatus = "";
-    if (fehler.length) toast(`${ok} von ${auftraege.length} erstellt. Nicht geklappt: ${fehler.join(" · ")}`);
-    else toast(`${ok === 1 ? "1 Dokument" : ok + " Dokumente"} erstellt. Unten ansehen, überarbeiten oder bearbeiten.`);
-  });
-};
+// «Alles erstellen»: siehe komplett.js
 aktionen["mat-rev"] = (el) => { const wunsch = $("#rev-" + CSS.escape(el.dataset.id)).value.trim(); if (!wunsch) return toast("Bitte beschreiben, was geändert werden soll."); return beschaeftigt("rev" + el.dataset.id, async () => {
   const m = S.material[el.dataset.id], l = S.lektionen[m.lektionId], ph = m.art === "praepph" && window.__PH;
   const lp = NUR_LP.has(m.art), fr = async (p) => lp ? { r: await frage(p) } : window.__PR.frage(p);
@@ -213,8 +193,8 @@ Antworte nur mit dem vollständigen überarbeiteten JSON im gleichen Aufbau.`);
   await speichern("material", el.dataset.id, { ...S.material[el.dataset.id], inhalt: r, ...(lp ? {} : { pruefen: window.__PR.dazu(m.pruefen, pruefen) }), vorher: m.inhalt, ueberarbeitet: Date.now(), geaendertInhalt: Date.now() });
   toast("Überarbeitet.");
 }); };
-aktionen["mat-loesung"] = (el) => beschaeftigt("loe" + el.dataset.id, async () => {
-  const m = S.material[el.dataset.id], l = S.lektionen[m.lektionId];
+async function erstelleLoesung(zu) {
+  const m = S.material[zu], l = S.lektionen[m.lektionId];
   const { r, pruefen } = await window.__PR.frage(`Erstelle das Lösungsblatt zu diesem Material. Gleicher Aufbau, bei jeder Aufgabe das Feld "loesung" mit der vollständigen, korrekten Lösung (bei offenen Aufgaben eine Musterlösung), "linien" auf 0. Titel beginnt mit «Lösung: ». ${window.__PR.REGELN_KLASSE}
 ${materialKontext(l)}
 Material (JSON):
@@ -222,9 +202,10 @@ ${JSON.stringify(m.inhalt)}
 Antworte nur mit JSON.`);
   window.__MED.retten(m.inhalt, r); if (window.__LP && m.art === "praeparation") window.__LP.bewahren(m.inhalt, r);
   const mid = neueId();
-  await speichern("material", mid, { lektionId: m.lektionId, klasseId: m.klasseId, art: "loesung", titel: "Lösung " + m.titel, inhalt: r, ...(pruefen.length ? { pruefen } : {}), zu: el.dataset.id, erstellt: Date.now() });
-  ui.offen = mid; toast("Lösung erstellt.");
-});
+  await speichern("material", mid, { lektionId: m.lektionId, klasseId: m.klasseId, art: "loesung", titel: "Lösung " + m.titel, inhalt: r, ...(pruefen.length ? { pruefen } : {}), zu, erstellt: Date.now() });
+  return mid;
+}
+aktionen["mat-loesung"] = (el) => beschaeftigt("loe" + el.dataset.id, async () => { ui.offen = await erstelleLoesung(el.dataset.id); toast("Lösung erstellt."); });
 
 // ---------- Nachbesprechung ----------
 function anleitung(l) {
@@ -377,7 +358,7 @@ function dateiname(m, fmtX) {
 }
 // Word, PowerPoint, PDF und HTML entstehen in design.js (Halingen-Design)
 async function datei(m, f) { if (f === "original") return window.__MED.original(m); return (window.__K.exporte[f] || window.__K.exporte.pdf)(m); }
-window.__K = { materialKontext, lade, sauber, datei, dateiname, erstelleMaterial, SCHEMA_DOK, jsonAus, REGELN, erfahrungenText, klasseText, frage, beschaeftigt, phasenText, pruefeFrage };
+window.__K = { erstelleLoesung, materialKontext, lade, sauber, datei, dateiname, erstelleMaterial, SCHEMA_DOK, jsonAus, REGELN, erfahrungenText, klasseText, frage, beschaeftigt, phasenText, pruefeFrage };
 
 // ---------- OneDrive ----------
 const SERVER = "Microsoft 365";

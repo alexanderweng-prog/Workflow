@@ -450,19 +450,22 @@ function lektionMaterial(id) {
   const l = S.lektionen[id];
   const rang = (m) => { const i = ART_REIHE.indexOf(m.art); return i < 0 ? 9 : i; };
   const ms = liste("material", m => m.lektionId === id).sort((a, b) => rang(a) - rang(b) || (a.erstellt || 0) - (b.erstellt || 0));
-  const vorschlaege = (l.materialVorschlaege || []).filter(v => !ms.some(m => m.titel === v.titel));
+  const vorschlaege = window.__KP.offene(id);
   const hatPrae = ms.some(m => m.art === "praeparation"), hatMeth = ms.some(m => m.art === "methoden");
   const methoden = [...new Set((l.phasen || []).map(p => (p.methode || "").trim()).filter(Boolean))];
   return `
   <section class="karte" style="margin-bottom:18px;border-top:6px solid var(--acc)">
     <h2>Alles für die Lektion erstellen</h2>
     ${(l.phasen || []).length ? `
+    ${window.__KP.status(id)}
+    ${vorschlaege.length && !ui.busy.alles ? `<p><strong>${vorschlaege.length === 1 ? "1 geplante Unterlage ist" : vorschlaege.length + " geplante Unterlagen sind"} noch nicht erstellt.</strong></p>` : ""}
     <p class="klein-t">Claude erstellt aus der Planung, was du ankreuzt. Danach kannst du jedes Dokument ansehen, mit Claude überarbeiten oder von Hand bearbeiten.</p>
     <label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" id="alles-mat" ${vorschlaege.length ? "checked" : "disabled"}> Unterlagen für die Klasse${vorschlaege.length ? `: ${vorschlaege.map(v => esc((MATERIALARTEN[v.art] || v.art) + " «" + v.titel + "»")).join(", ")}` : " (alle Vorschläge aus der Planung sind schon erstellt)"}</label>
     <label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" id="alles-prae" ${hatPrae ? "" : "checked"}> Präparationsplanung (Verlauf mit Lehrperson- und Schülertätigkeit, Vorbereitung, Reserve)${hatPrae ? " – ersetzt die bestehende" : ""}</label>
     <label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" id="alles-meth" ${hatMeth || !methoden.length ? "" : "checked"} ${methoden.length ? "" : "disabled"}> Erklärung der Methoden${methoden.length ? `: ${esc(methoden.join(", "))}` : " (keine Methoden im Ablauf)"}${hatMeth ? " – ersetzt die bestehende" : ""}</label>
+    ${window.__KP.loesFeld(id)}
     <div class="feld" style="margin-top:8px"><label for="alles-wunsch">Wünsche für alle Dokumente (optional)</label><input id="alles-wunsch" placeholder="z. B. einfache Sprache, 2 Niveaus, Bezug zum Lehrmittel"></div>
-    <button class="pri" data-a="alles-ki" ${ui.busy.alles ? "disabled" : ""}>${ui.busy.alles ? '<span class="lade"></span> ' + esc(ui.allesStatus || "Claude erstellt …") : "Alles erstellen"}</button>
+    <div class="reihe"><button class="pri" data-a="alles-ki" ${ui.busy.alles ? "disabled" : ""}>${ui.busy.alles ? '<span class="lade"></span> ' + esc(ui.allesStatus || "Claude erstellt …") : "Alles erstellen"}</button>${window.__KP.fehltKnopf()}</div>
     <p class="mut klein-t">Präparation und Methodenerklärung sind nur für dich: Sie gehen nicht in OneDrive der Klasse und nicht in die Lern-App.</p>` : `<p class="mut">Zuerst im Tab «Planung» den Ablauf erstellen. Daraus entstehen Unterlagen, Präparation und Methodenerklärung.</p>`}
   </section>
   ${window.__PH ? window.__PH.box(id) : ""}
@@ -912,7 +915,7 @@ aktionen["mat-leer"] = async () => {
 };
 aktionen["mat-zeigen"] = (el) => { ui.offen = ui.offen === el.dataset.id ? null : el.dataset.id; render(); };
 aktionen["mat-weg"] = (el) => dialog(`<h2>Material löschen?</h2><p>Eine Kopie in OneDrive bleibt bestehen.${S.blaetter[window.__BLATT.bidVon(el.dataset.id)]?.supabaseId ? " Die Abgaben der Klasse zu diesem Arbeitsblatt werden auch gelöscht." : ""}</p>`, async () => { await loeschen("material", el.dataset.id); }, "Löschen");
-aktionen["mat-vorschlag"] = (el) => { const v = S.lektionen[route().id].materialVorschlaege.filter(v => !liste("material", m => m.lektionId === route().id).some(m => m.titel === v.titel))[+el.dataset.v]; $("#m-art").value = v.art in MATERIALARTEN ? v.art : "arbeitsblatt"; $("#m-titel").value = v.titel; $("#m-wunsch").value = v.zweck || ""; $("#m-wunsch").focus(); };
+aktionen["mat-vorschlag"] = (el) => { const v = window.__KP.offene(route().id)[+el.dataset.v]; $("#m-art").value = v.art in MATERIALARTEN ? v.art : "arbeitsblatt"; $("#m-titel").value = v.titel; $("#m-wunsch").value = v.zweck || ""; $("#m-wunsch").focus(); };
 aktionen.dl = async (el) => {
   const m = S.material[el.dataset.id]; const fmt = el.dataset.v;
   if (!downloads) return toast("Herunterladen ist in dieser Ansicht nicht möglich.");

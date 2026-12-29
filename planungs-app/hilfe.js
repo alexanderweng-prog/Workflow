@@ -134,7 +134,8 @@ const KAPITEL = [
 <h3>Alles auf einmal</h3>
 <p>Im Kasten «Alles für die Lektion erstellen» ankreuzen, was du brauchst, optional Wünsche eintragen, dann ${K("Alles erstellen")}:</p>
 <ul>
-<li><strong>Unterlagen für die Klasse:</strong> die Materialien, die die Planung vorschlägt und die noch fehlen.</li>
+<li><strong>Unterlagen für die Klasse:</strong> die Materialien, die die Planung vorschlägt und die noch fehlen. Zuerst prüft Claude, ob im Ablauf etwas gebraucht wird, das nicht geplant ist (z. B. ein Kartensatz oder Quizfragen), und ergänzt es.</li>
+<li><strong>Lösungsblätter:</strong> aus den Lösungen in den Arbeitsblättern. Für OneDrive und Freigabe sind sie nicht vorgewählt.</li>
 <li><strong>Präparation:</strong> Rahmen, Lernziele, Voraussetzungen, Verlaufsplanung als Tabelle (Zeit, Phase, Tätigkeit Lehrperson, Tätigkeit Schülerinnen und Schüler, Sozialform/Methode, Material), Differenzierung, Vorbereitung, im Sport Sicherheit, Reserve/Plan B, Hausaufgabe, Beobachtungsschwerpunkte.</li>
 <li><strong>Methodenerklärung:</strong> für jede Methode im Ablauf: worum es geht, Ablauf Schritt für Schritt, Umsetzung in dieser Lektion, Vorbereitung, Stolpersteine, Varianten.</li>
 </ul>
@@ -513,6 +514,7 @@ const KAPITEL = [
 <dt><strong>Das PDF des Ferienplans lässt sich nicht lesen</strong></dt><dd>Ein Foto (Screenshot) des Plans wählen oder den Text einfügen.</dd>
 <dt><strong>Die Jahresplanung ist nicht mehr sichtbar</strong></dt><dd>Sie erscheint nur, solange die Klasse keine Lektionen hat. Einstellungen der Klasse → «Lektionen löschen …».</dd>
 <dt><strong>Ein neues Thema bekommt zu wenig Lektionen</strong></dt><dd>Es gibt ab dem Startdatum keine freien Lektionen oder Termine mehr. Früheres Startdatum wählen, Lektionen anderer Themen umstellen (Thema in der Lektion ändern) oder Termine unter «Einstellungen» prüfen.</dd>
+<dt><strong>Es wurde nicht alles Material erstellt</strong></dt><dd>Im Kasten «Alles für die Lektion erstellen» steht, was fehlt und warum. ${K("Fehlende nachholen")} macht dort weiter, ohne etwas doppelt zu erstellen. Lass die App dabei offen und das Gerät entsperrt. ${K("Fehlt noch etwas?")} vergleicht den Ablauf mit den Unterlagen und ergänzt die Vorschläge. Bilder und Grafiken kann Claude nicht erstellen, die fügst du unter ${K("Bearbeiten")} ein.</dd>
 <dt><strong>«Alles erstellen» ist nicht sichtbar</strong></dt><dd>Die Lektion hat noch keinen Ablauf. Zuerst im Tab «1 Planung» planen.</dd>
 <dt><strong>OneDrive-Upload schlägt fehl</strong></dt><dd>In claude.ai den Connector «Microsoft 365» verbinden und den Zugriff in dieser App erlauben.</dd>
 <dt><strong>Lern-App-Auswertung: «Supabase-Connector ist nicht verbunden»</strong></dt><dd>In claude.ai unter Einstellungen → Connectors «Supabase» verbinden und den Zugriff in dieser App erlauben.</dd>
