@@ -269,6 +269,7 @@ function klassePlan(id) {
   if (!ls.length) return `
     <div class="karte flach">
       <h2>Jahresplanung erstellen</h2>
+      ${window.__UE ? `<p>${window.__UE.knopf(`data-nach="${esc(id)}"`, "Aus einer früheren Klasse übernehmen …")}</p>` : ""}
       <p>Die Termine rechnet die App aus Schuljahr, Ferienplan und Wochentagen (${esc(fmt(kStart, false))}${kStart ? kStart.slice(0, 4) : "?"} bis ${esc(fmt(kEnde, false))}${kEnde ? kEnde.slice(0, 4) : "?"}, ${esc((k.tage || []).map(t => TAGE[t.tag] + " " + t.dauer + "′").join(", ") || "keine Wochentage")}, ${(sj.ferien || []).length} Einträge im Ferienplan).
       Claude schlägt die Verteilung vor, die App prüft sie, du passt sie an und übernimmst.</p>
       ${!(sj.ferien || []).length ? `<div class="hinweis">Noch kein Ferienplan: unter <a href="#einstellungen">Einstellungen → Schuljahr und Ferienplan</a> einmal für alle Klassen hochladen.</div>` : ""}

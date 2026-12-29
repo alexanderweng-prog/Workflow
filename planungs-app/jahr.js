@@ -162,7 +162,7 @@ function belegen(kid, e) {
       const n = b.typ === "pruefung" || b.typ === "besprechung" ? Math.min(2, Math.max(1, Math.round(+b.lektionen || 1))) : Math.max(1, Math.round(+b.lektionen || 1));
       const take = Math.min(n, U.length - p), units = U.slice(p, p + take); p += take;
       if (take < n) seg.zuviel += n - take;
-      seg.bloecke.push({ ...b, i, n: take, slots: units.filter((x, j) => units.indexOf(x) === j) });
+      seg.bloecke.push({ ...b, i, n: take, slots: units.filter((x, j) => units.indexOf(x) === j), einh: units });
     });
     const frei = U.slice(p); seg.frei = frei.length;
     const belegt = new Set(seg.bloecke.flatMap(x => x.slots));
@@ -463,7 +463,7 @@ function meldungen(m) {
 function entwurfAnsicht(kid) {
   const k = S.klassen[kid], e = k.jpEntwurf, m = pruefen(kid, e), b = ui.busy.jp;
   const summe = e.themen.map(t => `${esc(t.titel)}: ${t.lektionen}`).join(" · ");
-  return `<div class="karte flach"><div class="reihe zwischen"><h2 style="margin:0">${e.quelle === "bestand" ? "Jahresplanung bearbeiten" : "Vorschlag Jahresplanung"}</h2>
+  return `<div class="karte flach"><div class="reihe zwischen"><h2 style="margin:0">${e.quelle === "bestand" ? "Jahresplanung bearbeiten" : e.vorlage ? "Klasse übernehmen: Termine verteilen" : "Vorschlag Jahresplanung"}</h2>
     <span class="klein-t mut">ab ${esc(fmtLang(e.ab))} · noch nicht übernommen</span></div>
     ${e.begruendung ? `<p><strong>Claude:</strong> ${esc(e.begruendung)}</p>` : ""}
     <details class="jv-themen" ${ui.jvThemenOffen ? "open" : ""}><summary data-a="jv-themen-auf"><strong>Themen im Entwurf</strong> <span class="klein-t mut">${summe || "–"}</span></summary>
@@ -472,6 +472,7 @@ function entwurfAnsicht(kid) {
       <div class="reihe klein-t"><input id="jv-neu-titel" placeholder="Neues Thema" style="max-width:240px" aria-label="Titel des neuen Themas"><input id="jv-neu-n" type="number" min="1" max="60" placeholder="Lekt." style="max-width:90px" aria-label="Lektionen"><button class="klein" data-a="jv-thema-neu">+ Thema</button></div>
       <p class="klein-t mut">Ein neues Thema steht danach in der Auswahl jedes Abschnitts («+ hinzufügen»). Entfernen nimmt alle seine Blöcke aus dem Entwurf; beim Übernehmen werden leere Lektionen dieses Themas gelöscht, solche mit Inhalt als «fällt aus» markiert. Das Thema selbst bleibt unter «Themen & Prüfungen».</p></details>
     ${e.quelle === "bestand" ? `<p class="klein-t mut">Gehaltene Lektionen sind fest und erscheinen hier nicht.</p>` : ""}
+    ${e.vorlage && window.__UE ? window.__UE.karte(kid, e) : ""}
     ${meldungen(m)}
     ${zeitleiste(kid, e, { bearbeiten: !b })}
     <div class="feld" style="margin-top:14px"><label for="jv-wunsch">Was soll anders sein? (Claude überarbeitet den Entwurf)</label>
@@ -534,7 +535,7 @@ aktionen["jv-uebernehmen"] = () => {
   const kid = route().id, k = S.klassen[kid], e = k.jpEntwurf, r = rechnen(kid, e), m = fehlerVon(pruefen(kid, e));
   const verschobenListe = r.ops.filter(o => o.art === "verschoben" && S.lektionen[o.id] && hatInhalt(S.lektionen[o.id])).slice(0, 12);
   dialog(`<h2>Jahresplanung übernehmen?</h2>
-    <ul>${r.n.bleibt ? `<li>${r.n.bleibt} Lektionen bleiben am selben Tag</li>` : ""}${r.n.verschoben ? `<li>${r.n.verschoben} Lektionen werden verschoben – Planung und Material gehen mit</li>` : ""}
+    <ul>${e.vorlage && window.__UE ? window.__UE.dialogZeilen(kid, e) : ""}${r.n.bleibt ? `<li>${r.n.bleibt} Lektionen bleiben am selben Tag</li>` : ""}${r.n.verschoben ? `<li>${r.n.verschoben} Lektionen werden verschoben – Planung und Material gehen mit</li>` : ""}
     ${r.n.neu ? `<li>${r.n.neu} Lektionen werden neu angelegt</li>` : ""}${r.n.weg ? `<li>${r.n.weg} leere Lektionen werden gelöscht</li>` : ""}
     ${r.n.uebrig ? `<li><strong>${r.n.uebrig} Lektionen mit Inhalt haben keinen Platz mehr</strong> und werden als «fällt aus» markiert (nichts wird gelöscht)</li>` : ""}
     <li>Prüfungen: ${r.pruefungen.length} geplant${r.alteP.length ? ` (bisher ${r.alteP.length}; diese werden verschoben oder entfernt)` : ""}</li>
@@ -542,8 +543,8 @@ aktionen["jv-uebernehmen"] = () => {
     ${verschobenListe.length ? `<details><summary>Verschobene Lektionen mit Inhalt</summary><ul class="klein-t">${verschobenListe.map(o => `<li>${esc(fmt(o.vorher))} → ${esc(fmt(o.datum))}: ${esc(S.lektionen[o.id].titel || S.lektionen[o.id].ziel || "")}</li>`).join("")}</ul></details>` : ""}
     ${m.length ? `<div class="hinweis">Noch offen: ${esc(m.map(x => x.text).join(" "))}</div>` : ""}
     <p class="klein-t">Vorher wird eine Sicherung gemacht. Unter «Jahresplanung» kannst du sie mit «Vorherige Jahresplanung wiederherstellen» zurückholen.</p>
-    <label class="reihe" style="color:inherit"><input type="checkbox" id="jv-ziele" style="width:auto" ${P.sample ? "checked" : "disabled"}> Ziele neuer Lektionen von Claude vorschlagen lassen</label>`,
-  async (d) => { const z = $("#jv-ziele", d).checked; [...d.querySelectorAll("button")].forEach(b => b.disabled = true); await anwenden(kid, z); }, "Übernehmen");
+    ${e.vorlage ? "" : `<label class="reihe" style="color:inherit"><input type="checkbox" id="jv-ziele" style="width:auto" ${P.sample ? "checked" : "disabled"}> Ziele neuer Lektionen von Claude vorschlagen lassen</label>`}`,
+  async (d) => { const z = !e.vorlage && $("#jv-ziele", d).checked; [...d.querySelectorAll("button")].forEach(b => b.disabled = true); await anwenden(kid, z); }, "Übernehmen");
 };
 async function sichern(kid) {
   const k = S.klassen[kid];
@@ -555,6 +556,7 @@ async function sichern(kid) {
 }
 async function anwenden(kid, mitZielen) {
   const k = S.klassen[kid], e = k.jpEntwurf;
+  const kop = e.vorlage && S.klassen[e.vorlage.von] && window.__UE ? window.__UE.zuordnen(kid, e) : null;
   await sichern(kid);
   // Themen anlegen bzw. Soll nachführen
   let reihe = liste("themen", t => t.klasseId === kid).length;
@@ -563,7 +565,7 @@ async function anwenden(kid, mitZielen) {
     if (tid) { await speichern("themen", tid, { ...S.themen[tid], geplant: (t.gehalten || 0) + (t.lektionen || 0) }); continue; }
     const vorh = liste("themen", x => x.klasseId === kid && x.kapitelId === t.kapitelId)[0];
     if (vorh) { t.tid = vorh.id; continue; }
-    t.tid = neueId(); await speichern("themen", t.tid, { klasseId: kid, titel: t.titel, kapitelId: t.kapitelId, lp21: t.lp21 || "", reihe: ++reihe, geplant: t.lektionen });
+    t.tid = neueId(); await speichern("themen", t.tid, { ...(t.extra || {}), klasseId: kid, titel: t.titel, kapitelId: t.kapitelId, lp21: t.lp21 || "", reihe: ++reihe, geplant: t.lektionen });
   }
   const r = rechnen(kid, e); // mit den nun bekannten Themen-ids
   const tidVon = new Map(e.themen.map(t => [t.kapitelId, t.tid]));
@@ -577,7 +579,7 @@ async function anwenden(kid, mitZielen) {
     else { const l = S.lektionen[o.id]; const altZiel = l.ziel || ""; const istStandard = /^(Puffer|Prüfung|Prüfungsbesprechung|Sicherung vor|Wiedereinstieg nach)/.test(altZiel);
       await speichern("lektionen", o.id, { ...l, ...felder, ziel: o.ziel || (istStandard ? "" : altZiel) });
       if (!o.ziel && (!altZiel || istStandard) && tid && !hatInhalt(l)) (neu.get(tid) || neu.set(tid, []).get(tid)).push(o.id); }
-    if (o.typ === "pruefung" && o.b) prDaten.push({ datum: o.datum, b: o.b });
+    if (o.typ === "pruefung" && o.b && !prDaten.some(x => x.b === o.b)) prDaten.push({ datum: o.datum, b: o.b });
   }
   // Prüfungen: bestehende der Reihe nach verschieben, fehlende anlegen, überzählige löschen
   const alt = [...r.alteP];
@@ -590,7 +592,8 @@ async function anwenden(kid, mitZielen) {
   for (const p of alt) await loeschen("pruefungen", p.id);
   // Nummern neu
   let nr = 0; for (const l of lektionenVon(kid)) if (l.status !== "ausfall" && l.nr !== nr + 1) await speichern("lektionen", l.id, { ...S.lektionen[l.id], nr: ++nr }); else if (l.status !== "ausfall") nr++;
-  await speichern("klassen", kid, { ...S.klassen[kid], jpEntwurf: null, jpSchaetzung: null, jpStand: Date.now() });
+  await speichern("klassen", kid, { ...S.klassen[kid], jpEntwurf: null, jpSchaetzung: null, jpStand: Date.now(), ...(kop ? { jpKopie: window.__UE.auftrag(kid, e, kop) } : {}) });
+  if (kop) setTimeout(() => { scrollTo(0, 0); window.__UE.kopieren(kid); }, 0); // läuft weiter, während der Dialog schliesst
   toast(`Jahresplanung übernommen: ${r.n.verschoben} verschoben, ${r.n.neu} neu${r.n.uebrig ? `, ${r.n.uebrig} ohne Platz (fällt aus)` : ""}.`, 6000);
   if (mitZielen && neu.size) { toast("Claude schreibt die Ziele der neuen Lektionen …", 8000); for (const [tid, ids] of neu) { try { await TH.zieleSchreiben(tid, ids); } catch (x) { toast("Ziele: " + fehlerText(x)); break; } } toast("Ziele ergänzt."); }
 }
@@ -615,7 +618,7 @@ aktionen["jv-wiederherstellen"] = () => {
     for (const p of liste("pruefungen", p => p.klasseId === kid)) if (!pids.has(p.id)) await loeschen("pruefungen", p.id);
     for (const p of x.pruefungen) { const { id, ...f } = p; await speichern("pruefungen", id, f); }
     for (const t of x.themen) if (S.themen[t.id]) await speichern("themen", t.id, { ...S.themen[t.id], geplant: t.geplant });
-    await speichern("klassen", kid, { ...S.klassen[kid], ausfallTage: x.ausfallTage, jpEntwurf: null });
+    await speichern("klassen", kid, { ...S.klassen[kid], ausfallTage: x.ausfallTage, jpEntwurf: null, jpKopie: null });
     toast("Vorherige Jahresplanung wiederhergestellt.");
   }, "Wiederherstellen");
 };
@@ -650,7 +653,7 @@ aktionen["jv-auffangen"] = async (el) => {
 function planKopf(kid) {
   const k = S.klassen[kid], sich = S.einstellungen["jpsich-" + kid]?.liste || [], auf = aufzufangen(kid);
   const e = ausBestand(kid), bel = abschnitte(kid, e.ab).length ? belegen(kid, e) : null;
-  return `<div class="reihe" style="margin-bottom:10px"><button class="klein pri" data-a="jv-bearbeiten">Jahresplanung bearbeiten</button>${sich.length ? `<button class="klein" data-a="jv-wiederherstellen">Vorherige Jahresplanung wiederherstellen</button>` : ""}</div>
+  return `${window.__UE ? window.__UE.banner(kid) : ""}<div class="reihe" style="margin-bottom:10px"><button class="klein pri" data-a="jv-bearbeiten">Jahresplanung bearbeiten</button>${sich.length ? `<button class="klein" data-a="jv-wiederherstellen">Vorherige Jahresplanung wiederherstellen</button>` : ""}</div>
     ${auf.map(l => `<div class="hinweis">Die Lektion vom ${esc(fmtLang(l.datum))} (${esc(S.themen[l.themaId]?.titel || "")}) fällt aus. <button class="klein" data-a="jv-auffangen" data-id="${esc(l.id)}">Mit Puffer auffangen</button></div>`).join("")}
     ${bel ? `<details class="karte" style="margin-bottom:12px"><summary><strong>Übersicht nach Abschnitten</strong> <span class="mut klein-t">ab heute</span></summary>
       ${bel.abschnitte.map(a => `<div style="margin-top:8px"><span class="klein-t"><strong>${esc(kurz(a.von))}–${esc(kurz(a.bis))}</strong>${a.vor ? " · bis " + esc(a.vor) : ""}: ${a.bloecke.filter(b => b.slots.length).map(b => esc(blockName(e, b))).filter((x, i, arr) => arr.indexOf(x) === i).join(" → ")}</span>${balken(a)}</div>`).join("")}</details>` : ""}`;

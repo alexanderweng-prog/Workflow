@@ -33,6 +33,8 @@ Einstellungen → Lehrplan: PDF pro Fach, Claude liest die Kompetenzen, die App 
 - PDF und Wortlaut bleiben in der privaten App, nicht im öffentlichen Repo.
 
 ### Archiv für Lektionen und Klassen (gebaut 25.12.2026)
+- [x] Ganze Klasse übernehmen mit neuer Verteilung der Termine (29.12.2026).
+- [ ] Mit einer echten, vollen Klasse ausprobieren. Probetests kommen nicht mit.
 Menü «Archiv»: vergangene Lektionen stehen von selbst dort, Suche, Übernahme als Kopie (einzeln oder ganzes Thema), Klassen archivieren und zurückholen. Beim Löschen einer Klasse bleiben ihre vergangenen Lektionen im Archiv.
 - [ ] Mit einer echten gehaltenen Lektion ausprobieren.
 - Bekannt: Dateien, die nur in OneDrive liegen, werden nicht kopiert.

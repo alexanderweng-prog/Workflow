@@ -74,10 +74,10 @@ function ansicht() {
   if (f.ziel && !S.lektionen[f.ziel]) f.ziel = "";
   const z = S.lektionen[f.ziel], alt = liste("klassen", k => k.archiviert && !k.nurArchiv).sort((a, b) => b.archiviert - a.archiviert);
   return `<div class="reihe zwischen"><h1>Archiv</h1>${window.__HILFE_LINK ? window.__HILFE_LINK("archiv") : ""}</div>
-  ${z ? `<div class="hinweis reihe zwischen"><span>Gesucht für: <strong>${esc(klassenName(S.klassen[z.klasseId]))}, ${esc(fmtLang(z.datum))}</strong></span><span class="reihe"><a class="btn klein" href="#l-${esc(f.ziel)}">Zurück zur Lektion</a><button class="klein ghost" data-a="ar-ohne-ziel">Auswahl aufheben</button></span></div>` : `<p class="mut">Alle vergangenen Lektionen mit ihren Unterlagen. Beim Übernehmen entsteht eine Kopie, die alte Lektion bleibt unverändert.</p>`}
+  ${z ? `<div class="hinweis reihe zwischen"><span>Gesucht für: <strong>${esc(klassenName(S.klassen[z.klasseId]))}, ${esc(fmtLang(z.datum))}</strong></span><span class="reihe"><a class="btn klein" href="#l-${esc(f.ziel)}">Zurück zur Lektion</a><button class="klein ghost" data-a="ar-ohne-ziel">Auswahl aufheben</button></span></div>` : `<p class="mut">Alle vergangenen Lektionen mit ihren Unterlagen. Beim Übernehmen entsteht eine Kopie, die alte Lektion bleibt unverändert.</p>${window.__UE ? `<p>${window.__UE.knopf()}</p>` : ""}`}
   <div class="reihe" style="align-items:flex-end;margin-bottom:16px"><div class="feld" style="margin:0;flex:3 1 240px"><label for="ar-text">Suchen</label><input id="ar-text" type="search" value="${esc(f.text)}" placeholder="Thema, Titel, Ziel, Methode, Unterlage"></div>${wahl("ar-fach", "Fach", eind(k => k.fach), f.fach)}${wahl("ar-stufe", "Stufe", eind(stufeVon), f.stufe)}${wahl("ar-jahr", "Schuljahr", eind(k => k.schuljahr).reverse(), f.jahr)}</div>
   <div id="ar-liste">${ergebnis()}</div>
-  ${alt.length ? `<section style="margin-top:28px" id="ar-klassen"><h2>Archivierte Klassen</h2>${alt.map(k => `<div class="karte reihe zwischen" style="margin-bottom:10px;border-inline-start:6px solid ${esc(k.farbe || "#d8d8d4")}"><div><strong>${esc(klassenName(k))}</strong><br><span class="mut klein-t">${esc(k.schuljahr || "")} · archiviert am ${esc(new Date(k.archiviert).toLocaleDateString("de-CH"))}${k.lernCode ? " · Lern-App noch offen" : ""}</span></div><div class="reihe"><a class="btn klein" href="#k-${esc(k.id)}">Öffnen</a><button class="klein" data-a="ar-k-zurueck" data-id="${esc(k.id)}">Zurückholen</button></div></div>`).join("")}</section>` : ""}`;
+  ${alt.length ? `<section style="margin-top:28px" id="ar-klassen"><h2>Archivierte Klassen</h2>${alt.map(k => `<div class="karte reihe zwischen" style="margin-bottom:10px;border-inline-start:6px solid ${esc(k.farbe || "#d8d8d4")}"><div><strong>${esc(klassenName(k))}</strong><br><span class="mut klein-t">${esc(k.schuljahr || "")} · archiviert am ${esc(new Date(k.archiviert).toLocaleDateString("de-CH"))}${k.lernCode ? " · Lern-App noch offen" : ""}</span></div><div class="reihe"><a class="btn klein" href="#k-${esc(k.id)}">Öffnen</a><button class="klein" data-a="ar-k-zurueck" data-id="${esc(k.id)}">Zurückholen</button>${window.__UE ? window.__UE.knopf(`data-von="${esc(k.id)}"`, "In neue Klasse übernehmen …") : ""}</div></div>`).join("")}</section>` : ""}`;
 }
 const neuZeichnen = () => { const e = $("#ar-liste"); if (e) e.innerHTML = ergebnis(); };
 let warte; document.addEventListener("input", (ev) => { if (ev.target.id !== "ar-text") return; const f = FILTER(); f.text = ev.target.value; f.mehr = 0; clearTimeout(warte); warte = setTimeout(neuZeichnen, 150); });
@@ -103,32 +103,44 @@ function auswahl(lid) {
   if ((S.unterricht[lid]?.teile || []).length) r.push({ ref: "t:", name: "Aufträge, Infos und Hausaufgaben für die Seite der Klasse", geht: true });
   return { l, teile: r };
 }
+const istKopie = (lid) => [materialVon(lid), blattVon(lid), [lernVon(lid)].filter(Boolean)].some(x => x.some(y => y.kopieVon));
+// Lern-App-Inhalte zweier Lektionen des gleichen Themas zusammenlegen, ohne Doppel
+function dazuLern(a, b) {
+  const ohne = (x, y, f) => { const da = new Set((x || []).map(z => norm(z[f]))); return [...(x || []), ...(y || []).filter(z => !da.has(norm(z[f])))]; };
+  return { ...a, kapitel: { ...(a.kapitel || {}), karten: ohne(a.kapitel?.karten, b.kapitel?.karten, "titel") }, uebungen: ohne(a.uebungen, b.uebungen, "frage"), sortieren: ohne(a.sortieren, b.sortieren, "titel") };
+}
 // Gleiches Thema in der neuen Klasse suchen, sonst anlegen
 async function themaFuer(alt, kid) {
   if (!alt) return ""; const da = liste("themen", t => t.klasseId === kid && (t.kapitelId === alt.kapitelId || norm(t.titel) === norm(alt.titel)))[0]; if (da) return da.id;
   const id = neueId(); await speichern("themen", id, { klasseId: kid, titel: alt.titel, kapitelId: alt.kapitelId || P.slug(alt.titel), lp21: alt.lp21 || "", reihe: liste("themen", t => t.klasseId === kid).length + 1, ...Object.fromEntries(["stil", "design", "schrift", "komp"].filter(f => alt[f]).map(f => [f, kopie(alt[f])])) }); return id;
 }
-async function uebernehmen(von, nach, wahl) {
+// kopieVon merkt die Herkunft. opt.fort: nach einem Abbruch nichts doppelt anlegen. opt.dazu: eine weitere alte Lektion an die neue anhängen (45′ + 45′ in eine Doppellektion)
+async function uebernehmen(von, nach, wahl, opt = {}) {
+  const schon = (koll, id) => opt.fort ? liste(koll, x => x.lektionId === nach && x.kopieVon === id)[0]?.id : "", versatz = opt.dazu ? (S.lektionen[nach].phasen || []).length : 0;
   const q = S.lektionen[von], k = S.klassen[q.klasseId] || {}, neu = [], um = new Map(), neuAnlegen = async (koll, id, d) => { neu.push([koll, id]); await speichern(koll, id, d); }, aus = [];
   try {
     if (!S.themen[S.lektionen[nach].themaId]) { const tid = await themaFuer(S.themen[q.themaId], S.lektionen[nach].klasseId); if (tid) await speichern("lektionen", nach, { ...S.lektionen[nach], themaId: tid }); }
     const ziel = S.lektionen[nach], kid = ziel.klasseId, zt = S.themen[ziel.themaId];
-    const ms = materialVon(von).filter(m => wahl.has("m:" + m.id) && kopierbar(m)); ms.forEach(m => um.set(m.id, neueId())); let zeit = Date.now();
+    const ms = materialVon(von).filter(m => wahl.has("m:" + m.id) && kopierbar(m)); ms.forEach(m => um.set(m.id, schon("material", m.id) || neueId())); let zeit = Date.now();
     for (const m of ms) {
       const { id, onedriveUrl, onedriveFormat, hochgeladen, druck, vorher, geaendert, ...rest } = kopie(m), nid = um.get(id);
       for (const f of ["zu", "aus"]) if (rest[f]) { if (um.has(rest[f])) rest[f] = um.get(rest[f]); else delete rest[f]; }
-      await neuAnlegen("material", nid, { ...rest, lektionId: nach, klasseId: kid, erstellt: zeit++ });
-      const b = S.blaetter[window.__BLATT.bidVon(id)]; if (b) { await neuAnlegen("blaetter", window.__BLATT.bidVon(nid), { modus: b.modus || "anonym", feedback: !!b.feedback, titel: b.titel, aufgaben: kopie(b.aufgaben || []), materialId: nid, lektionId: nach, klasseId: kid, erstellt: zeit }); await window.__FO.kopieren(b, window.__BLATT.bidVon(nid), neuAnlegen, { lektionId: nach, klasseId: kid, erstellt: zeit }); }
+      if (!S.material[nid]) await neuAnlegen("material", nid, { ...rest, kopieVon: id, lektionId: nach, klasseId: kid, erstellt: zeit++ });
+      const b = S.blaetter[window.__BLATT.bidVon(id)]; if (b && !S.blaetter[window.__BLATT.bidVon(nid)]) { await neuAnlegen("blaetter", window.__BLATT.bidVon(nid), { modus: b.modus || "anonym", feedback: !!b.feedback, titel: b.titel, aufgaben: kopie(b.aufgaben || []), materialId: nid, lektionId: nach, klasseId: kid, erstellt: zeit }); await window.__FO.kopieren(b, window.__BLATT.bidVon(nid), neuAnlegen, { lektionId: nach, klasseId: kid, erstellt: zeit }); }
     }
-    for (const b of blattVon(von)) if (wahl.has("b:" + b.id)) { const id = neueId(); um.set(b.id, id); await neuAnlegen("blaetter", id, { modus: b.modus || "anonym", feedback: !!b.feedback, titel: b.titel, aufgaben: kopie(b.aufgaben || []), lektionId: nach, klasseId: kid, erstellt: zeit++ }); await window.__FO.kopieren(b, id, neuAnlegen, { lektionId: nach, klasseId: kid, erstellt: zeit }); }
+    for (const b of blattVon(von)) if (wahl.has("b:" + b.id)) { const da = schon("blaetter", b.id), id = da || neueId(); um.set(b.id, id); if (da) continue; await neuAnlegen("blaetter", id, { kopieVon: b.id, modus: b.modus || "anonym", feedback: !!b.feedback, titel: b.titel, aufgaben: kopie(b.aufgaben || []), lektionId: nach, klasseId: kid, erstellt: zeit++ }); await window.__FO.kopieren(b, id, neuAnlegen, { lektionId: nach, klasseId: kid, erstellt: zeit }); }
     const li = lernVon(von);
-    if (li && wahl.has("l:")) { if (lernVon(nach)) aus.push("Lern-App-Inhalte (die neue Lektion hat schon eigene)"); else { const i = kopie(li.inhalt || {}); if (zt) i.kapitel = { ...(i.kapitel || {}), id: zt.kapitelId, titel: zt.titel }; await neuAnlegen("lerninhalte", neueId(), { lektionId: nach, klasseId: kid, inhalt: i, erstellt: zeit }); } }
-    const u = S.unterricht[von], phase = {}; for (const [r, p] of Object.entries(u?.phase || {})) { const [a, id] = [r.slice(0, 2), r.slice(2)]; if (um.has(id)) phase[a + um.get(id)] = p; }
-    const teile = wahl.has("t:") ? (u?.teile || []).map(t => { const id = neueId(); if (u.phase?.["e:" + t.id] != null) phase["e:" + id] = u.phase["e:" + t.id]; return { ...kopie(t), id }; }) : [];
+    if (li && wahl.has("l:")) { const da = lernVon(nach); if (da && opt.fort && String(da.kopieVon || "").split(" ").includes(li.id)) { /* schon da */ } else if (da && opt.dazu && da.kopieVon) { const { id, ...d } = da; await speichern("lerninhalte", id, { ...d, kopieVon: d.kopieVon + " " + li.id, inhalt: dazuLern(d.inhalt || {}, kopie(li.inhalt || {})) }); } else if (da) aus.push("Lern-App-Inhalte (die neue Lektion hat schon eigene)"); else { const i = kopie(li.inhalt || {}); if (zt) i.kapitel = { ...(i.kapitel || {}), id: zt.kapitelId, titel: zt.titel }; await neuAnlegen("lerninhalte", neueId(), { kopieVon: li.id, lektionId: nach, klasseId: kid, inhalt: i, erstellt: zeit }); } }
+    const u = S.unterricht[von], phase = {}; for (const [r, p] of Object.entries(u?.phase || {})) { const [a, id] = [r.slice(0, 2), r.slice(2)]; if (um.has(id)) phase[a + um.get(id)] = typeof p === "number" ? p + versatz : p; }
+    const teile = wahl.has("t:") ? (u?.teile || []).map(t => { const id = neueId(); const p = u.phase?.["e:" + t.id]; if (p != null) phase["e:" + id] = typeof p === "number" ? p + versatz : p; return { ...kopie(t), id }; }) : [];
     if (teile.length || wahl.has("ablauf") && Object.keys(phase).length) { const x = kopie(S.unterricht[nach] || {}); if (!S.unterricht[nach]) neu.push(["unterricht", nach]); await speichern("unterricht", nach, { ...x, teile: [...(x.teile || []), ...teile], phase: { ...(x.phase || {}), ...(wahl.has("ablauf") ? phase : {}) } }); }
     const l = kopie(S.lektionen[nach]);
-    if (wahl.has("ablauf")) { for (const f of ["titel", "ziel", "ziele", "phasen", "differenzierung", "hausaufgabe", "materialVorschlaege", "komp"]) if (q[f] && (!Array.isArray(q[f]) || q[f].length)) l[f] = kopie(q[f]); if (q.ohneMaterial) l.ohneMaterial = true; }
-    if (wahl.has("ablauf") || !l.aus) l.aus = { lektionId: von, datum: q.datum || "", klasse: klassenName(k), titel: q.titel || "", dauer: +q.dauer || 45, hinweise: hinweise(q), ablauf: wahl.has("ablauf") };
+    if (wahl.has("ablauf") && opt.dazu) { // anhängen statt ersetzen
+      l.phasen = [...(l.phasen || []), ...kopie(q.phasen || [])]; if (q.titel && q.titel !== l.titel) l.titel = [l.titel, q.titel].filter(Boolean).join(" / ");
+      for (const f of ["ziel", "ziele", "differenzierung", "hausaufgabe"]) if (typeof q[f] === "string" && q[f] && q[f] !== l[f]) l[f] = [l[f], q[f]].filter(Boolean).join("\n");
+      l.aus = { ...l.aus, dauer: (l.aus?.dauer || 0) + (+q.dauer || 45), hinweise: [...(l.aus?.hinweise || []), ...hinweise(q)] };
+    } else if (wahl.has("ablauf")) { for (const f of ["titel", "ziel", "ziele", "phasen", "differenzierung", "hausaufgabe", "materialVorschlaege", "komp"]) if (q[f] && (!Array.isArray(q[f]) || q[f].length)) l[f] = kopie(q[f]); if (q.ohneMaterial) l.ohneMaterial = true; }
+    if (!opt.dazu && (wahl.has("ablauf") || !l.aus)) l.aus = { lektionId: von, datum: q.datum || "", klasse: klassenName(k), titel: q.titel || "", dauer: +q.dauer || 45, hinweise: hinweise(q), ablauf: wahl.has("ablauf") };
     await speichern("lektionen", nach, l);
   } catch (e) { for (const [koll, id] of neu.reverse()) try { if (S[koll][id]) await loeschen(koll, id); } catch { /* bleibt liegen */ } throw e; }
   return aus;
@@ -241,5 +253,5 @@ aktionen["klasse-weg"] = () => {
 // Auf der Seite einer archivierten Klasse
 const banner = (id) => S.klassen[id].archiviert ? `<div class="hinweis reihe zwischen"><span><strong>Diese Klasse ist archiviert.</strong> Sie erscheint nicht in Übersicht und Woche.</span><button class="klein" data-a="ar-k-zurueck" data-id="${esc(id)}">Zurückholen</button></div>` : "";
 
-window.__AR = { ansicht, imArchiv, hinweise, knopf, herkunft, grundlage, banner, uebernehmen };
+window.__AR = { ansicht, imArchiv, hinweise, knopf, herkunft, grundlage, banner, uebernehmen, auswahl, hatInhalt, istKopie };
 }

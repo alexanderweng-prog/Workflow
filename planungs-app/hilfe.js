@@ -297,6 +297,18 @@ const KAPITEL = [
 <li>Nicht kopiert werden Abgaben, Ergebnisse, Klassencode, Freigaben und Dateien, die nur in OneDrive liegen. In der neuen Klasse ist alles gesperrt, bis du es freigibst.</li>
 <li>Eine geplante Lektion nimmst du mit ${K("Ins Archiv")} oben in der Lektion von Hand auf.</li>
 </ul>
+<h3>Ganze Klasse übernehmen</h3>
+<ol>
+<li>Neue Klasse anlegen und in ihren Einstellungen Schultage und Ferien eintragen.</li>
+<li>Archiv → ${K("Ganze Klasse übernehmen …")} (oder in der neuen Klasse ${K("Aus einer früheren Klasse übernehmen …")}), Vorlage und neue Klasse wählen, ${K("Entwurf erstellen")}.</li>
+<li>Die App verteilt Themen und Prüfungen in der alten Reihenfolge gleichmässig auf das neue Schuljahr. Freie Termine sind Puffer. Mit ${K("−")} ${K("+")} ${K("↑")} ${K("↓")} änderst du Umfang und Termine. «Was kommt auf welchen Termin?» zeigt die Zuordnung.</li>
+<li>${K("Übernehmen …")} legt Lektionen und Prüfungen an und kopiert danach Ablauf und Unterlagen. Lass die App so lange offen. Bricht es ab, geht es mit ${K("Fortsetzen")} weiter.</li>
+</ol>
+<ul>
+<li>Zwei Einzellektionen kommen zusammen in eine Doppellektion. Eine Doppellektion auf Einzellektionen: Der ganze Ablauf steht am ersten Termin, der zweite bleibt frei zum Aufteilen.</li>
+<li>Was keinen Platz hat, wird angezeigt und bleibt im Archiv. Ausgefallene Lektionen und leere Puffer kommen nicht mit.</li>
+<li>Nicht kopiert werden auch Probetests, Spitznamen, Klassenziel und Rückmeldungen zu Prüfungen. Daten in Texten (z. B. «bis 12. März») passt du selbst an.</li>
+</ul>
 <h3>Klasse archivieren</h3>
 <p>Klasse → Einstellungen → ${K("Klasse archivieren …")}. Dabei kannst du den Zugang zur Lern-App schliessen. Unten auf der Seite «Archiv» holst du die Klasse zurück. Nach dem Schliessen braucht sie einen neuen Klassencode.</p>`],
   ["live", "Live-Statistik", `
