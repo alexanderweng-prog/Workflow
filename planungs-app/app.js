@@ -324,7 +324,8 @@ function klasseThemen(id) {
       ${ts.map(t => `<label class="chip" style="color:inherit"><input type="checkbox" style="width:auto" data-a="pruefung-thema" data-id="${esc(p.id)}" data-v="${esc(t.id)}" ${(p.themen || []).includes(t.id) ? "checked" : ""}> ${esc(t.titel)}</label>`).join("") || '<span class="mut">Zuerst Themen anlegen.</span>'}</div></fieldset>
       <div class="reihe zwischen"><span class="chip ${p.status === "geschrieben" ? "besprochen" : ""}">${p.status === "geschrieben" ? "geschrieben" : "geplant"}</span>
       <div class="reihe">${p.status !== "geschrieben" ? `<button class="klein akzent" data-a="pruefung-fertig" data-id="${esc(p.id)}">Prüfung geschrieben → Themen in Repetition</button>` : ""}
-      <button class="klein ghost" data-a="pruefung-weg" data-id="${esc(p.id)}">Löschen</button></div></div></div>`).join("") : `<p class="mut">Noch keine Prüfungen.</p>`}
+      <button class="klein ghost" data-a="pruefung-weg" data-id="${esc(p.id)}">Löschen</button></div></div>${window.__PT ? window.__PT.karte(p.id) : ""}</div>`).join("") : `<p class="mut">Noch keine Prüfungen.</p>`}
+    ${window.__PT ? window.__PT.verwaist(id) : ""}
   </section>`;
 }
 
@@ -823,7 +824,7 @@ aktionen["thema-bereich"] = async (el) => {
   catch (e) { toast("Lern-App nicht erreicht: " + e.message, 7000); }
 };
 aktionen["pruefung-neu"] = async () => { const id = route().id; await speichern("pruefungen", neueId(), { klasseId: id, titel: "Prüfung", datum: heute(), themen: [], status: "geplant" }); render(); };
-aktionen["pruefung-weg"] = (el) => dialog(`<h2>Prüfung löschen?</h2>`, async () => { await loeschen("pruefungen", el.dataset.id); }, "Löschen");
+aktionen["pruefung-weg"] = (el) => dialog(`<h2>Prüfung löschen?</h2>${window.__PT?.da(el.dataset.id) ? "<p>Der Probetest dazu wird auch gelöscht, auch in der Lern-App.</p>" : ""}`, async () => { await window.__PT?.entfernen(el.dataset.id); await loeschen("pruefungen", el.dataset.id); }, "Löschen");
 aktionen["pruefung-fertig"] = (el) => {
   const pid = el.dataset.id, p = S.pruefungen[pid], k = S.klassen[p.klasseId]; const ts = liste("themen", t => (p.themen || []).includes(t.id));
   if (!ts.length) return toast("Zuerst die Themen der Prüfung ankreuzen.");
@@ -831,12 +832,13 @@ aktionen["pruefung-fertig"] = (el) => {
     <p>Diese Themen kommen in der Lern-App in den Bereich «Repetition». Alle Inhalte bleiben, die Schüler/innen wählen sie dort an oder ab:</p>
     <ul>${ts.map(t => `<li>${esc(t.titel)} (<code>${esc(t.kapitelId)}</code>)</li>`).join("")}</ul>
     ${lernapp(k) ? "" : `<p class="mut">Für diese Klasse ist keine Lern-App eingetragen; es wird nur die Prüfung als geschrieben markiert.</p>`}
+    ${window.__PT?.aktiv(pid) ? "<p>Der Probetest wird aus der Lern-App zurückgezogen.</p>" : ""}
     <div class="feld"><label for="pf-notiz">Wie lief die Prüfung? Was sass nicht? (ohne Namen, ohne Einzelnoten)</label><textarea id="pf-notiz"></textarea></div>`, async (d) => {
     const notiz = $("#pf-notiz", d).value.trim();
     await speichern("pruefungen", pid, { ...S.pruefungen[pid], status: "geschrieben", notiz });
     for (const t of ts) await speichern("themen", t.id, { ...S.themen[t.id], bereich: "repetition" });
     let online = false;
-    if (lernapp(k) && window.__LI) { try { online = await window.__LI.bereichSetzen(p.klasseId, ts.map(t => S.themen[t.id])); } catch (e) { toast("Lern-App nicht erreicht: " + e.message + ". Später unter Themen erneut umschalten.", 7000); return; } }
+    if (lernapp(k) && window.__LI) { try { await window.__PT?.zurueck(pid); online = await window.__LI.bereichSetzen(p.klasseId, ts.map(t => S.themen[t.id])); } catch (e) { toast("Lern-App nicht erreicht: " + e.message + ". Später unter Themen erneut umschalten.", 7000); return; } }
     if (notiz) await speichern("erfahrungen", neueId(), { klasseId: p.klasseId, datum: heute(), bereich: "Klassen", text: `Prüfung «${p.titel}»: ${notiz}` });
     toast(!lernapp(k) ? "Abgeschlossen." : online ? "Abgeschlossen. Die Themen sind in der Lern-App in der Repetition." : "Abgeschlossen. Die Lern-App wird angepasst, sobald die Klasse einen Klassencode hat.");
   }, "Abschliessen");

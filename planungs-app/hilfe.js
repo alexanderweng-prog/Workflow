@@ -356,6 +356,21 @@ const KAPITEL = [
 <li>Gespeichert wird im Supabase-Projekt «NuT Gaming» (Rechenzentrum in Irland). Lernende können dort nur Ergebnisse einfügen, nichts lesen. Lesen kann nur, wer Zugang zu deinem Supabase-Konto hat.</li>
 <li>Im Gratis-Plan pausiert Supabase ein Projekt nach rund einer Woche ohne Nutzung. Dann gehen keine Ergebnisse ein, bis du es im Supabase-Dashboard wieder startest.</li>
 </ul>`],
+  ["probetest", "Probetest vor der Prüfung", `
+<p>Pro Prüfung ein Übungstest in der Lern-App, mit Zeit, Punkten und Note.</p>
+<ol>
+<li>Klasse → Tab «Themen & Prüfungen»: Prüfung anlegen und die Themen ankreuzen.</li>
+<li>${K("Probetest mit Claude erstellen")}. Claude nimmt Lernziele, Lernkarten und Unterlagen der Lektionen bis zum Prüfungsdatum und stellt andere Fragen als die Übungen der Lern-App.</li>
+<li>«Ansehen und bearbeiten»: Fragen, Antworten, richtige Lösung, Punkte und Zeit ändern, Fragen entfernen.</li>
+<li>${K("Für die Lern-App freigeben")}. Die Klasse sieht den Probetest beim nächsten Öffnen auf der Startseite.</li>
+</ol>
+<ul>
+<li>Claude kennt deine richtige Prüfung nicht. Vergleiche beide, damit nicht zufällig die gleichen Fragen vorkommen.</li>
+<li>Offene Fragen bewerten die Lernenden selbst mit der Musterlösung. Die Note ist deshalb nur eine Schätzung (Formel: 1 + 5 × Punkte / Maximum, auf Viertelnoten).</li>
+<li>Die Lösungen liegen auf dem Gerät. Wer sucht, kann sie finden. Für eine echte Prüfung ist das nicht geeignet.</li>
+<li>Die Ergebnisse geschlossener Fragen erscheinen anonym in der Lern-App-Auswertung beim Thema. Die Note bleibt auf dem Gerät.</li>
+<li>«Prüfung geschrieben» zieht den Probetest zurück.</li>
+</ul>`],
   ["wiederholung", "Wiederholung", `
 <p>Aufgaben, die der Klasse schwerfielen, kommen nach einigen Wochen in der Lern-App als Kapitel «Nochmals üben» wieder.</p>
 <ol>

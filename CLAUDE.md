@@ -19,6 +19,8 @@ Einstieg: Skill `workflow` (Übersicht), Phasen in `workflow-jahresplanung`, `wo
 - Kästchen (☐) in Tabellen: `kreuzZeile`/`kreuzListe` in `design.js` (gleiche Schlüssel!). Die Kreuze liegen in `lernapp_kreuze` mit eigener Kennung; die Planungs-App fragt nur Summen ab, erst ab 5 Geräten. Nie einzelne Zeilen laden.
 - Sicherung: `planungs-app/sicherung.js` (ZIP mit `daten.json`, `inhalt.json`, `dateien/`, `Unterlagen/`). Einlesen löscht nie etwas und ändert Supabase nicht, gleicht nur den Freigabestand ab. Neue Kennungen der Dateien stehen in `einstellungen/dateiwege`. ZIP nie ins Repo legen.
 - Wiederholung: `planungs-app/wiederholung.js`, ein Dokument `lerninhalte/wh-<Klasse>` pro Klasse, Kapitel-id `nochmals` in der Lern-App (`inhalte.js` zieht die Fragen aus ihrem Kapitel dorthin um). Nie ohne Freigabe von Alex.
+- Probetest: `planungs-app/probetest.js`, ein Dokument `lerninhalte/pt-<Prüfung>` pro Prüfung mit `inhalt.probetest` (kein `inhalt.kapitel`!), in der Lern-App `M.probetests`. Nie ohne Freigabe von Alex, nie echte Prüfungsfragen.
+- Zu korrigieren: `planungs-app/korrektur.js` (Knopf im Kopf jeder Seite, `blaetter.korrBis`).
 - Wochenüberblick: `planungs-app/woche.js` (`material.druck`, `lektionen.ohneMaterial`).
 - Archiv: `planungs-app/archiv.js`. Keine zweite Ablage: zeigt vergangene Lektionen aller Klassen. `klassen.archiviert`, `klassen.nurArchiv` (gelöscht, Lektionen behalten), `lektionen.archiv`, `lektionen.aus`. Neue Übersichten immer mit `P.klassenAktiv()` und `P.lektionAktiv(x)`. Kopien nie mit Code, Freigabe oder Abgaben.
 - Lehrplan: `planungs-app/lehrplan.js`, Sammlung `lehrplan`, `themen.komp`/`lektionen.komp`. Claude nennt nur Nummern aus der geprüften Liste; Code und Wortlaut setzt immer die App ein. Lehrplantext nie ins Repo.

@@ -27,7 +27,7 @@ async function suchen(kid) {
   const k = S.klassen[kid], x = dok(kid), r = new Map(), themen = liste("themen", t => t.klasseId === kid);
   if (!CODE_RE.test(k.lernCode || "")) throw new Error("Zuerst einen Klassencode erstellen.");
   const von = tag(k.start) || tag(S.einstellungen.schuljahr?.start) || "2000-01-01", nochmals = new Map(), def = new Map();
-  for (const i of liste("lerninhalte", i => i.klasseId === kid)) for (const u of i.inhalt?.uebungen || []) if (u?.frage && !def.has(norm(u.frage))) { const { kapitel, ...rest } = u; def.set(norm(u.frage), rest); }
+  for (const i of liste("lerninhalte", i => i.klasseId === kid)) for (const u of [...(i.inhalt?.uebungen || []), ...(i.inhalt?.probetest?.fragen || [])]) if (u?.frage && !def.has(norm(u.frage))) { const { kapitel, ...rest } = u; def.set(norm(u.frage), rest); }
   for (const z of await sql(`select * from public.lernapp_auswertung(${q(k.lernCode)}, ${q(von)}::date)`)) {
     const f = norm(z.frage), n = +z.versuche || 0, e = +z.erste || 0; if (!f || !n) continue;
     if (z.kapitel === KAP) { nochmals.set(f, { n, quote: Math.round(100 * z.richtig / n), datum: tag(z.zuletzt) }); continue; }

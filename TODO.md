@@ -54,6 +54,8 @@ Tab «3 Unterricht» → «Beamer»: Material gross, daneben bis zu vier Werkzeu
 - [ ] «Mitschauen» im Schul-WLAN mit echten Geräten testen. Während dem Mitschauen fragt jedes Gerät etwa alle 2 Sekunden (sehr kleine Abfrage).
 - [x] Zu korrigieren (29.12.2026): Knopf mit der Anzahl offener Antworten im Kopf jeder Seite, Liste der Blätter, Sprung zur ersten offenen Antwort, «Nicht bewerten». Offene Antworten früherer Versionen lassen sich ebenfalls bewerten.
 - [x] Unterricht auf einer Seite (28.12.2026): Leiste mit QR-Code oben, links die Beamer-Steuerung, rechts die kleine Live-Statistik und das Freigeben mit Vorschau und Bearbeiten. Unter 1000 Pixel Breite untereinander.
+- [ ] Alex: vier alte Prüfhinweise in den Lern-App-Inhalten vom 5.1. und 15.1. entfernen («Mit Claude überarbeiten», «Änderungen freigeben»).
+- [x] OneDrive: Upload als PDF funktioniert (Alex, 29.12.2026).
 - [ ] Alex: am eigenen Mac anschauen, ob Grösse und Aufteilung passen.
 - Textfeld (23.12.2026): eigener Text als Band unten auf dem Beamer, zusätzlich zu Material und Werkzeugen.
 
@@ -103,7 +105,10 @@ Entscheid Alex 22.12.2026: alles in der Planungs-App freigeben, kein `/workflow-
 - Planungs-App: Themen-Tabelle mit Knopf «aktuell ⇄ Repetition»; «Prüfung geschrieben» setzt die Repetition direkt; neue Inhalte zu einem Thema in der Repetition machen es wieder aktuell. Ansicht «Lern-Apps» und GitHub-Archiv entfernt.
 - Lern-App: ohne Klassenlink leeres Gerüst mit Hinweis; Titel = Klassenname.
 - [ ] Erster echter Durchgang (bisher nur mit nachgebauter Gegenstelle getestet).
-- [ ] Probetest: kam bisher aus `thema.js`, lässt sich über die Planungs-App noch nicht freigeben. Ersatz vorerst: digitales Arbeitsblatt zur Repetition. Entscheiden, ob ein Probetest über Supabase gebaut werden soll.
+- [x] Probetest pro Prüfung (29.12.2026, Lern-App Version 27): Klasse → Themen & Prüfungen, Claude erstellt, Alex bearbeitet und gibt frei. «Prüfung geschrieben» zieht ihn zurück.
+- [ ] Probetest mit einer echten Prüfung ausprobieren.
+- [x] Drei neue Spiele (29.12.2026, Lern-App Version 27): Fussball-Match, Elfmeterschiessen, Hühnerjagd.
+- [ ] Spiele auf echten Handys ausprobieren: Steuerung und Schwierigkeit.
 - [ ] Alte Funktion `lernapp_inhalte_liste` löschen, wenn keine Geräte mehr Version 15 nutzen (z. B. nach den Sportferien).
 - Bekannt: Ohne Klassenlink sieht man das Platzhalter-Kapitel des Gerüsts.
 
