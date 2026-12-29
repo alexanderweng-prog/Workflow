@@ -40,10 +40,15 @@ function vorher(lid) {
   if (!P.lernapp(k)) return "";
   const kopf = `<div class="reihe zwischen"><h2>Lern-App für diese Lektion</h2>${window.__HILFE_LINK ? window.__HILFE_LINK("lerninhalt") : ""}</div>`;
   if (!t) return `<section class="karte" style="margin-bottom:18px">${kopf}<p class="mut">Zuerst ein Thema wählen (Tab «1 Planung»): Es bestimmt das Kapitel der Lern-App.</p></section>`;
-  const busy = ui.busy["li" + lid];
-  return `<section class="karte" style="margin-bottom:18px">${kopf}
+  const busy = ui.busy["li" + lid], auf = !x || !!ui.liAuf?.[lid];
+  if (!auf) { const i = x.inhalt || {}, z = (n, e, m) => n ? `${n} ${n === 1 ? e : m}` : "", kontr = window.__PR.kurz("l:" + x.id); // zugeklappt: nur Stand und Freigabe
+    return `<section class="karte" id="li-karte" style="margin-bottom:18px">${kopf}
+    <div class="reihe zwischen"><p style="margin:0"><span class="chip">${esc(status(x))}</span> <span class="klein-t mut">${[z(i.kapitel?.karten?.length, "Karte", "Karten"), z(i.uebungen?.length, "Übung", "Übungen"), z(i.sortieren?.length, "Sortieraufgabe", "Sortieraufgaben")].filter(Boolean).join(" · ") || "leer"}</span></p><button class="klein" data-a="li-auf" aria-expanded="false">Ansehen</button></div>
+    ${kontr ? `<p class="klein-t" style="margin:8px 0 0">${esc(kontr.replace(" (im Tab «2 Material» oder beim Blatt)", ""))}</p>` : ""}${busy ? `<p role="status"><span class="lade"></span> Claude arbeitet …</p>` : ""}
+    <div class="reihe" style="margin-top:10px">${freigabeKnoepfe(x, k)}</div></section>`; }
+  return `<section class="karte" id="li-karte" style="margin-bottom:18px">${kopf}
     <p class="klein-t">Lernkarten, Übungen und Sortieraufgabe für das Kapitel «${esc(t.titel)}», damit die Klasse schon in der Lektion damit arbeiten kann.</p>
-    ${x ? `<p><span class="chip">${esc(status(x))}</span></p>${window.__PR.kasten("lerninhalte", x.id, x.inhalt)}${vorschau(x, lid, true)}` : ""}
+    ${x ? `<div class="reihe zwischen"><p style="margin:0"><span class="chip">${esc(status(x))}</span></p><button class="klein" data-a="li-auf" aria-expanded="true">Zuklappen</button></div>${window.__PR.kasten("lerninhalte", x.id, x.inhalt)}${vorschau(x, lid, true)}` : ""}
     <div class="feld" style="margin-top:8px"><label for="li-wunsch">${x ? "Überarbeiten: was soll Claude ändern?" : "Wünsche an Claude (optional)"}</label><input id="li-wunsch" placeholder="${x ? "z. B. zwei Fragen einfacher, eine Zuordnung mehr" : "z. B. 8 Übungen, einfache Sprache"}"></div>
     <div class="reihe">
       <button class="${x ? "" : "pri"}" data-a="li-ki" ${busy ? "disabled" : ""}>${busy ? '<span class="lade"></span> Claude arbeitet …' : x ? "Mit Claude überarbeiten" : "Lern-App-Inhalte mit Claude erstellen"}</button>
@@ -105,6 +110,7 @@ function bereinigen(r, alt) {
   };
 }
 
+aktionen["li-auf"] = () => { const lid = lektionId(); (ui.liAuf ||= {})[lid] = !ui.liAuf[lid]; render(); document.querySelector("[data-a=li-auf]")?.focus({ preventScroll: true }); };
 aktionen["li-ki"] = () => {
   const lid = lektionId(), wunsch = document.getElementById("li-wunsch")?.value.trim() || "";
   const l = { id: lid, ...S.lektionen[lid] }, k = S.klassen[l.klasseId], t = P.themaVon(l), x = vonLektion(lid);
@@ -126,7 +132,7 @@ Regeln:
 ${FORMAT}
 - icon: ein passendes Emoji für das Kapitel.
 Antworte nur mit JSON: {"icon":"📘","karten":[{"titel":"...","text":"...","merksatz":"..."}],"uebungen":[{"typ":"auswahl","frage":"...","optionen":["..."],"richtig":0,"erklaerung":"..."}],"sortieren":[]}`);
-    const b = bereinigen(r, x?.inhalt);
+    const b = bereinigen(r, x?.inhalt); (ui.liAuf ||= {})[lid] = true; // neu erstellt: gleich zum Prüfen offen
     const inhalt = { kapitel: { id: P.kapId(t.kapitelId || t.titel), titel: t.titel, icon: b.kapitel.icon, karten: b.kapitel.karten }, uebungen: b.uebungen, sortieren: b.sortieren };
     const id = x?.id || neueId();
     await speichern("lerninhalte", id, { ...(x || { lektionId: lid, klasseId: l.klasseId, erstellt: Date.now() }), ...(x ? { vorher: x.inhalt } : {}), inhalt, pruefen: window.__PR.dazu(x?.pruefen, pruefen) });

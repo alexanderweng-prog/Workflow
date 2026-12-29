@@ -157,7 +157,7 @@ const KAPITEL = [
 <ol>
 <li>Lektion öffnen, Tab «2 Material», Karte «Lern-App für diese Lektion». Voraussetzung: Die Lektion hat ein Thema (= Kapitel der App).</li>
 <li>${K("Lern-App-Inhalte mit Claude erstellen")}: Claude macht aus Lernzielen, Ablauf und Material Lernkarten, 6 bis 10 Übungen und evtl. eine Sortieraufgabe. Wünsche (z. B. «einfache Sprache») ins Feld darüber.</li>
-<li>Vorschau prüfen. Einzelne Karten, Fragen oder Sortieraufgaben mit ✕ entfernen oder mit ${K("Mit Claude überarbeiten")} ändern lassen.</li>
+<li>Vorschau prüfen. ${K("Zuklappen")} und ${K("Ansehen")} blenden den Inhalt aus und ein. Einzelne Karten, Fragen oder Sortieraufgaben mit ✕ entfernen oder mit ${K("Mit Claude überarbeiten")} ändern lassen.</li>
 <li>${K("Für die Lern-App freigeben")}: Die Inhalte gehen direkt über Supabase in die Lern-App, ohne Claude Code.</li>
 </ol>
 <ul>
