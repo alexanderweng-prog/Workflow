@@ -153,6 +153,12 @@ function planeRender() {
   if (formularAktiv()) { renderAusstehend = true; return; }
   cancelAnimationFrame(planeRender.f); planeRender.f = requestAnimationFrame(render);
 }
+// Dateiauswahl: Baut sich die Seite neu auf, solange die Auswahl offen ist (am iPhone oft beim Zurückkehren), hängt das Feld nicht mehr
+// in der Seite und seine Auswahl ginge ohne Meldung verloren. Dann wird das Feld kurz wieder eingehängt und das Ereignis nachgeholt.
+document.addEventListener("click", (ev) => {
+  const el = ev.target; if (el?.type !== "file" || el._wacht) return; el._wacht = true;
+  el.addEventListener("change", () => { if (el.isConnected) return; el.hidden = true; document.body.append(el); el.dispatchEvent(new Event("change", { bubbles: true })); el.remove(); });
+}, true);
 document.addEventListener("focusout", () => setTimeout(() => { if (renderAusstehend && !formularAktiv() && !$("#dlg").open) { renderAusstehend = false; render(); } }, 50));
 
 const ui = { klasseTab: "plan", lektionTab: "planung", erfFilter: "", busy: {} };
