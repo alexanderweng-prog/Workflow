@@ -54,7 +54,7 @@ label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
 .chip.ausfall{background:transparent;border:1px dashed var(--line)}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:8px 0 18px;overflow-x:auto}
 .tabs button{border:0;border-radius:6px 6px 0 0;padding:10px 14px;min-height:44px;white-space:nowrap;flex-shrink:0}
-@media (max-width:640px){.tabs{flex-wrap:wrap;overflow-x:visible}.tabs button{padding:10px 10px}}
+@media (max-width:640px){header.top nav a{padding:8px 9px;font-size:15px}.tabs{flex-wrap:wrap;overflow-x:visible}.tabs button{padding:10px 10px}}
 .tabs button.on{background:var(--ink);color:var(--bg)}
 table{border-collapse:collapse;width:100%}
 th,td{text-align:start;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -95,6 +95,12 @@ pre,.scroll{overflow-x:auto}
 body.nur-beamer{overflow:hidden}body.nur-beamer>header,body.nur-beamer>main,body.nur-beamer>#sp-knopf,body.nur-beamer>#sp{display:none!important}
 #be-leer{position:fixed;inset:0;display:grid;place-items:center}
 #sp-warn{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;width:min(620px,calc(100vw - 24px));box-sizing:border-box;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:var(--bg);border:3px solid var(--schlecht);border-radius:10px;padding:10px 14px}
+.klapp{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;background:var(--bg)}.klapp>summary{cursor:pointer;padding:10px 14px;min-height:44px;box-sizing:border-box}.klapp>.klapp-i{padding:4px 14px 14px}
+.klapp-i>.karte:not(.mat-k){border:0;padding:0;margin:0!important;background:none;box-shadow:none}.klapp-i>.karte:not(.mat-k)>h2:first-child,.klapp-i>.karte:not(.mat-k)>.reihe:first-child>h2{display:none}
+.mat-t{margin:18px 0 8px}.mat-k{margin-bottom:10px;padding:10px 14px}.mat-n{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}.mat-mehr{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.mat-neu{margin-bottom:18px;border-top:6px solid var(--acc)}.mn-form>.karte{border:0;padding:0;margin:0!important;background:none;box-shadow:none}.mn-form>.karte>h2:first-child,.mn-form>.karte>.reihe:first-child>h2{display:none}
+.wahl{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 16px}.wahl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.kl-schnell{margin:0 0 14px}
+.pr-kasten{margin:8px 0 0;font-size:14px}.pr-kasten>summary{cursor:pointer;padding:4px 0;font-weight:600}.pr-kasten[open]{background:var(--plane2);border-radius:8px;padding:4px 12px 10px}
 .wo-l{margin-bottom:10px}.wo-d{padding:4px 0}.wo-kurz{margin:0 0 10px;padding:0;list-style:none}.chip.wo-fehlt{background:var(--acc);color:var(--acc-ink);font-weight:600}
 .ar-l{border-top:1px solid var(--line);padding:10px 0;margin-top:10px}.ar-mehr{padding:8px 0 2px}.ar-mehr ol,.ar-mehr ul{margin:4px 0 10px;padding-inline-start:1.3em}
 .si-wahl{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:inherit;margin:10px 0}.si-wahl input{width:22px;height:22px;flex:none;margin:0}
@@ -124,7 +130,7 @@ label.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 @media (max-width:640px){.au-balken{display:none}.au-tabelle{font-size:.86em}.au-tabelle th,.au-tabelle td{padding:5px 4px}}
 .au-ki ul{margin:6px 0 10px 18px}
 .un-zugang{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;margin-bottom:12px;border-top:4px solid var(--acc)}.un-zugang input{flex:1 1 180px;width:auto;min-width:0;font-size:14px;padding:6px 8px}
-.pult{display:grid;gap:12px;margin-bottom:12px}.pult>*{min-width:0;display:grid;gap:12px;align-content:start}.pult .karte{padding:10px 14px}@media(max-width:999px){.pult>*{display:contents}.pult>*>*{min-width:0}#un-live{order:-1}}.pult h2{font-size:19px;margin:0}
+.pult{display:grid;gap:12px;margin-bottom:12px}.pult>*{min-width:0;display:grid;gap:12px;align-content:start}.pult .karte{padding:10px 14px}@media(max-width:999px){.pult>*{display:contents}.pult>*>*{min-width:0}#un-beamer{order:1}}#un-live:has(.lv-alarm){order:-1}#un-frei .klapp{margin:6px 0}#un-frei .klapp>summary{padding:8px 10px;min-height:40px}#un-frei .klapp-i{padding:0 6px 6px}.un-qrmehr{flex:1 1 100%}.pult h2{font-size:19px;margin:0}
 .lv-w{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #un-live{font-size:14px}#un-live h3{font-size:15px;margin:4px 0 0}#un-live p{margin:2px 0 4px}#un-live .lv{margin:2px 0 6px}
 @media(min-width:1000px){main:has(.pult){max-width:1700px;padding-block:8px}main:has(.pult)>p:first-child{float:left;margin:9px 14px 0 0}main:has(.pult) h1{font-size:24px;margin:0}main:has(.pult) .l-kopf{display:none!important}main:has(.pult) .tabs{margin:2px 0 10px}
@@ -160,11 +166,9 @@ dialog:has(.un-vorschau){max-width:min(1000px,96vw)}.un-blattvor iframe{display:
   <button id="ko" data-a="ko-liste" hidden></button>
   <nav id="nav">
     <a href="#start" data-r="start">Übersicht</a>
-    <a href="#woche" data-r="woche">Woche</a>
     <a href="#archiv" data-r="archiv">Archiv</a>
-    <a href="#erfahrungen" data-r="erfahrungen">Erfahrungen</a>
     <a href="#einstellungen" data-r="einstellungen">Einstellungen</a>
-    <a href="#hilfe" data-r="hilfe">❓ Hilfe</a>
+    <a href="#hilfe" data-r="hilfe">Hilfe</a>
   </nav>
 </header>
 <main id="app"><p class="mut">Daten werden geladen …</p></main>

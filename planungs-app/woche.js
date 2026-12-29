@@ -1,4 +1,4 @@
-/* Teil 13: Wochenüberblick (#woche). Zeigt pro Lektion, was noch fehlt, was zu drucken und bereitzulegen ist. Rechnet nur mit den Daten der App.
+/* Teil 13: Wochenüberblick in der Übersicht. Zeigt pro Lektion, was noch fehlt, was zu drucken und bereitzulegen ist. Rechnet nur mit den Daten der App.
    Felder: material.druck = "ja" (gedruckt) | "nein" (nicht drucken), lektionen.ohneMaterial = true (braucht keines). */
 {
 "use strict";
@@ -36,16 +36,14 @@ function lektion({ l, ms, ablauf, digital, legen, druck, ohne, fehlt, vorbei }) 
 }
 function ansicht() {
   const m = mo(), d = daten(m), tage = [...new Set(d.ls.map(x => x.l.datum))], naechste = d.ls.length ? null : liste("lektionen", l => l.datum > d.bis && l.status !== "ausfall" && P.lektionAktiv(l)).sort((a, b) => a.datum.localeCompare(b.datum))[0];
-  const nach = liste("lektionen", l => l.datum < heute() && (l.status || "geplant") !== "besprochen" && l.status !== "ausfall" && P.lektionAktiv(l)).length;
-  const prOffen = P.pruefungenOffen(), wh = window.__WH ? P.klassenAktiv().filter(k => k.lernCode && P.lernapp(k)).map(k => ({ k, s: window.__WH.faellig(k.id) })).filter(x => !x.s || x.s.n || x.s.datum < plus(heute(), -7)) : [];
+  const wh = window.__WH && P.zusatz("wiederholung") ? P.klassenAktiv().filter(k => k.lernCode && P.lernapp(k)).map(k => ({ k, s: window.__WH.faellig(k.id) })).filter(x => !x.s || x.s.n || x.s.datum < plus(heute(), -7)) : [];
   const punkt = (n, t, gut) => `<li>${n ? `<strong>${t}</strong>` : `✓ ${gut}`}</li>`;
-  return `<div class="reihe zwischen"><h1>Woche ${P.kw(m)}</h1><div class="reihe">${window.__HILFE_LINK ? window.__HILFE_LINK("woche") : ""}<button data-a="wo-w" data-v="-7" aria-label="Woche zurück">←</button><button data-a="wo-w" data-v="0">Aktuell</button><button data-a="wo-w" data-v="7" aria-label="Woche vor">→</button></div></div>
+  return `<div class="reihe zwischen" id="woche"><h2>Woche ${P.kw(m)}</h2><div class="reihe"><button data-a="wo-w" data-v="-7" aria-label="Woche zurück">←</button><button data-a="wo-w" data-v="0">Aktuell</button><button data-a="wo-w" data-v="7" aria-label="Woche vor">→</button></div></div>
   <p class="mut">${esc(fmt(m, false))} bis ${esc(fmt(plus(m, 4), false))}${d.bis.slice(0, 4)}</p>
   ${d.ls.length ? `<section class="held"><ul class="wo-kurz"><li>${wort(d.ls.length, "Lektion", "Lektionen")}${d.pr.length ? `, ${wort(d.pr.length, "Prüfung", "Prüfungen")}` : ""}</li>${punkt(d.plan.length, `${wort(d.plan.length, "Lektion", "Lektionen")} ohne Ablauf`, "Alle Abläufe geplant")}${punkt(d.mat.length, `${wort(d.mat.length, "Lektion", "Lektionen")} ohne Material`, "Kein Material fehlt")}${punkt(d.druck.length, `${wort(d.druck.length, "Unterlage", "Unterlagen")} zu drucken`, "Nichts zu drucken")}</ul><button class="klein" data-a="wo-text">Als Text kopieren</button></section>` : `<div class="leer"><p><strong>In dieser Woche ist keine Lektion geplant.</strong></p>${naechste ? `<button class="pri" data-a="wo-w" data-v="${montag(naechste.datum)}">Zur nächsten Woche mit Unterricht (KW ${P.kw(naechste.datum)})</button>` : ""}</div>`}
-  ${tage.map(t => `<section style="margin-top:22px"><h2>${TAGE[d0(t).getUTCDay()]}, ${esc(fmt(t, false))}${t === heute() ? " · heute" : ""}</h2>${d.pr.filter(p => p.datum === t).map(pruef).join("")}${d.ls.filter(x => x.l.datum === t).map(lektion).join("")}</section>`).join("")}
+  ${tage.map(t => `<section style="margin-top:14px"><h3>${TAGE[d0(t).getUTCDay()]}, ${esc(fmt(t, false))}${t === heute() ? " · heute" : ""}</h3>${d.pr.filter(p => p.datum === t).map(pruef).join("")}${d.ls.filter(x => x.l.datum === t).map(lektion).join("")}</section>`).join("")}
   ${d.pr.filter(p => !tage.includes(p.datum)).map(pruef).join("")}
-  ${prOffen.length ? `<section style="margin-top:26px"><h2>Prüfungen noch offen</h2><p class="klein-t mut">Das Datum ist vorbei, der Stand noch «geplant».</p>${prOffen.map(P.pruefungZeile).join("")}</section>` : ""}
-  ${nach || wh.length ? `<section style="margin-top:26px"><h2>Ausserdem</h2><ul>${nach ? `<li>${wort(nach, "gehaltene Lektion wartet", "gehaltene Lektionen warten")} auf die Nachbesprechung. <a href="#start">Zur Übersicht</a></li>` : ""}${wh.map(({ k, s }) => `<li>${esc(klassenName(k))}: ${s?.n ? `<strong>${wort(s.n, "Aufgabe ist", "Aufgaben sind")} zum Wiederholen fällig.</strong>` : s ? `Wiederholung zuletzt am ${esc(fmt(s.datum, false))} gesucht.` : "Wiederholung noch nie gesucht."} <button class="klein" data-a="wo-wh" data-id="${esc(k.id)}">Ansehen</button></li>`).join("")}</ul></section>` : ""}`;
+  ${wh.length ? `<section style="margin-top:26px"><h2>Ausserdem</h2><ul>${wh.map(({ k, s }) => `<li>${esc(klassenName(k))}: ${s?.n ? `<strong>${wort(s.n, "Aufgabe ist", "Aufgaben sind")} zum Wiederholen fällig.</strong>` : s ? `Wiederholung zuletzt am ${esc(fmt(s.datum, false))} gesucht.` : "Wiederholung noch nie gesucht."} <button class="klein" data-a="wo-wh" data-id="${esc(k.id)}">Ansehen</button></li>`).join("")}</ul></section>` : ""}`;
 }
 const pruef = (p) => `<p><span class="chip besprochen">Prüfung ${esc(fmt(p.datum))}</span> ${esc(klassenName(S.klassen[p.klasseId]))}: ${esc(p.titel)}</p>`;
 function text() {
@@ -53,10 +51,10 @@ function text() {
   for (const x of d.ls) z.push("", `${fmt(x.l.datum)} ${name(x.l)}${x.l.dauer ? ` (${x.l.dauer}′)` : ""}`, ...(x.vorbei ? ["  gehalten"] : [...(x.ablauf ? [] : ["  [ ] Ablauf planen"]), ...(x.fehlt ? ["  [ ] Material erstellen"] : []), ...x.druck.map(y => `  [${y.druck === "ja" ? "x" : " "}] drucken: ${y.titel}`), ...(x.legen.length ? [`  Bereitlegen: ${x.legen.join(", ")}`] : [])]));
   if (d.pr.length) z.push("", ...d.pr.map(p => `Prüfung ${fmt(p.datum)} ${klassenName(S.klassen[p.klasseId])}: ${p.titel}`)); return z.join("\n");
 }
-aktionen["wo-w"] = (el) => { const v = el.dataset.v; ui.woche = v === "0" ? "" : /^-?7$/.test(v) ? plus(mo(), +v) : v; render(); window.scrollTo(0, 0); };
+aktionen["wo-w"] = (el) => { const v = el.dataset.v; ui.woche = v === "0" ? "" : /^-?7$/.test(v) ? plus(mo(), +v) : v; render(); };
 aktionen["wo-text"] = () => P.kopieren(text());
 aktionen["wo-zu"] = (el) => { ui.lektionTab = el.dataset.v; location.hash = "l-" + el.dataset.id; };
-aktionen["wo-wh"] = (el) => { ui.klasseTab = "ausw"; location.hash = "k-" + el.dataset.id; setTimeout(() => document.getElementById("wiederholung")?.scrollIntoView({ block: "start" }), 80); };
+aktionen["wo-wh"] = (el) => { P.oeffne("wh-" + el.dataset.id); ui.klasseTab = "ausw"; location.hash = "k-" + el.dataset.id; setTimeout(() => document.getElementById("wiederholung")?.scrollIntoView({ block: "start" }), 80); };
 aktionen["wo-ohne"] = async (el) => { const id = el.dataset.id; await speichern("lektionen", id, { ...S.lektionen[id], ohneMaterial: !S.lektionen[id].ohneMaterial }); render(); };
 aktionen["wo-druck"] = async (el) => { const id = el.dataset.id; await speichern("material", id, { ...S.material[id], druck: el.checked ? "ja" : "" }); render(); };
 aktionen["wo-nicht"] = async (el) => { const id = el.dataset.id; await speichern("material", id, { ...S.material[id], druck: S.material[id].druck === "nein" ? "" : "nein" }); render(); };

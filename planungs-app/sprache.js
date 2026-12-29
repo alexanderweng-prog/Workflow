@@ -299,7 +299,7 @@ Mögliche Änderungen («aenderungen»), nur diese Felder:
 {"op":"phasen_setzen","lektionId":"","phasen":[{"phase":"Einstieg","minuten":5,"sozialform":"Plenum|Einzelarbeit|Partnerarbeit|Gruppenarbeit|Halbklasse|Stationen|Mannschaften","methode":"","inhalt":"","material":""}]}
 {"op":"feedback_setzen","lektionId":"","erreicht":"","offen":"","phasen":[{"index":0,"bewertung":"+|~|−","zeitReal":7,"beobachtung":"","naechstes":""}]}
 {"op":"erfahrung_neu","klasseId":"oder leer für alle Klassen","bereich":"${BEREICHE.join("|")}","text":""}
-{"op":"material_erstellen","lektionId":"","art":"${Object.keys(MATERIALARTEN).join("|")}","titel":"","wunsch":""}
+{"op":"material_erstellen","lektionId":"","art":"${Object.keys(MATERIALARTEN).filter(a => a !== "praeparation").join("|")}","titel":"","wunsch":""}
 In «felder» nur angeben, was sich ändert. Bei feedback_setzen nur Phasen angeben, zu denen etwas gesagt wurde.
 
 Antwortformat: Zuerst dein Gesprächstext als normaler Text. Nur wenn du Änderungen vorschlägst, folgt danach auf einer eigenen Zeile genau ${MARKE} und dann ein JSON-Array mit den Änderungen, z. B.
@@ -408,7 +408,7 @@ function pruefe(a) {
   }
   if (op === "material_erstellen") {
     const l = S.lektionen[a.lektionId]; if (!l) throw "Material ohne gültige Lektion"; if (!(l.phasen || []).length) throw "Material: die Lektion hat noch keinen Ablauf";
-    const art = MATERIALARTEN[a.art] ? a.art : "arbeitsblatt", titel = txt(a.titel, 120); if (!titel) throw "Material ohne Titel";
+    const art = a.art === "praeparation" ? "praepph" : MATERIALARTEN[a.art] ? a.art : "arbeitsblatt", titel = txt(a.titel, 120); if (!titel) throw "Material ohne Titel";
     return { op, id: a.lektionId, art, titel, wunsch: txt(a.wunsch, 600) || "", text: `${lektionName(a.lektionId)}: ${MATERIALARTEN[art]} «${titel}» mit Claude erstellen` };
   }
   throw `unbekannte Änderung «${kurz(op, 30)}»`;

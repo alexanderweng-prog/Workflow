@@ -62,7 +62,7 @@ function ansicht(kid) {
       <div class="reihe"><label class="klein-t" for="au-von">ab</label><input id="au-von" type="date" data-b="klassen|${esc(kid)}|auswVon" value="${esc(vonDatum(k))}"><button data-a="au-laden" ${ui.busy["au-" + kid] ? "disabled" : ""}>${ui.busy["au-" + kid] ? "Lädt …" : daten ? "Aktualisieren" : "Laden"}</button></div></div>
       ${daten ? ergebnisse(kid, daten, titelVon) : `<p class="mut">Noch nicht geladen.</p>`}</div>`;
   }
-  return teil + (window.__WH ? window.__WH.karte(kid) : "") + (window.__KZ ? window.__KZ.karte(kid) : "") + (window.__PK ? window.__PK.karte(kid) : "") + arbeitsblaetter(kid);
+  return teil + arbeitsblaetter(kid) + `<div id="wh-teil">${window.__WH && P.zusatz("wiederholung") ? P.klapp("wh-" + kid, "Wiederholung", "schwache Aufgaben nochmals stellen", window.__WH.karte(kid)) : ""}</div>` + (window.__KZ && P.zusatz("klassenziel") ? P.klapp("kz-" + kid, "Klassenziel", "", window.__KZ.karte(kid)) : "") + (window.__PK ? P.klapp("pk-" + kid, "Punkte und Pokale", "Einstellung", window.__PK.karte(kid)) : "");
 }
 function arbeitsblaetter(kid) {
   const bs = liste("blaetter", b => b.klasseId === kid && b.supabaseId).map(b => ({ ...b, l: S.lektionen[b.lektionId] })).sort((a, b) => String(b.l?.datum || "").localeCompare(String(a.l?.datum || "")));

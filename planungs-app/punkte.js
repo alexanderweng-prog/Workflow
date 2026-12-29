@@ -1,4 +1,4 @@
-/* Teil 21: Punkte, Pokale und Abzeichen der Lern-App einstellen (Klasse → Lern-App-Auswertung).
+/* Teil 21: Punkte, Pokale und Abzeichen der Lern-App einstellen (Klasse → Lern-App).
    Ein Dokument pro Klasse: lerninhalte/pk-<Klasse> { punkte: true, klasseId, inhalt: { punkte: { an, bonus } } }. Ohne Dokument gilt in der Lern-App: an, 5 %.
    Weg in die Lern-App: Tabelle lernapp_inhalte wie die anderen Inhalte. */
 {

@@ -1,6 +1,6 @@
 /* Teil 7: Lern-App-Inhalte pro Lektion (Lernkarten, Übungen, Sortieraufgabe) und Bereich pro Kapitel (aktuell / Repetition).
-   Einziger Weg in die Lern-App: Supabase, nur mit Klassenlink. Vor der Lektion im Tab «2 Material» erstellen und freigeben,
-   nach der Lektion im Tab «5 Veröffentlichen» Ergänzungen aus der Nachbesprechung. */
+   Einziger Weg in die Lern-App: Supabase, nur mit Klassenlink. Im Tab «2 Material» erstellen, im Tab «3 Unterricht» freigeben,
+   nach der Lektion im Tab «4 Nachbesprechung» Ergänzungen aus der Nachbesprechung. */
 {
 "use strict";
 const P = window.__P;
@@ -34,48 +34,30 @@ function vorschau(x, lid, bearbeitbar) {
   ${ss.length ? `<h3>Sortieren</h3>${ss.map((s, n) => `<p class="klein-t"><strong>${esc(s.titel)}:</strong> ${s.kategorien.map(c => `${esc(c.name)} (${(c.begriffe || []).map(esc).join(", ")})`).join(" · ")}${weg("sortieren", n)}</p>`).join("")}` : ""}`;
 }
 
-// ---------- Tab «2 Material»: vor der Lektion ----------
-function vorher(lid) {
-  const l = S.lektionen[lid], k = S.klassen[l.klasseId] || {}, t = P.themaVon(l), x = vonLektion(lid);
-  if (!P.lernapp(k)) return "";
-  const kopf = `<div class="reihe zwischen"><h2>Lern-App für diese Lektion</h2>${window.__HILFE_LINK ? window.__HILFE_LINK("lerninhalt") : ""}</div>`;
-  if (!t) return `<section class="karte" style="margin-bottom:18px">${kopf}<p class="mut">Zuerst ein Thema wählen (Tab «1 Planung»): Es bestimmt das Kapitel der Lern-App.</p></section>`;
-  const busy = ui.busy["li" + lid], auf = !x || !!ui.liAuf?.[lid];
-  if (!auf) { const i = x.inhalt || {}, z = (n, e, m) => n ? `${n} ${n === 1 ? e : m}` : "", kontr = window.__PR.kurz("l:" + x.id); // zugeklappt: nur Stand und Freigabe
-    return `<section class="karte" id="li-karte" style="margin-bottom:18px">${kopf}
-    <div class="reihe zwischen"><p style="margin:0"><span class="chip">${esc(status(x))}</span> <span class="klein-t mut">${[z(i.kapitel?.karten?.length, "Karte", "Karten"), z(i.uebungen?.length, "Übung", "Übungen"), z(i.sortieren?.length, "Sortieraufgabe", "Sortieraufgaben")].filter(Boolean).join(" · ") || "leer"}</span></p><button class="klein" data-a="li-auf" aria-expanded="false">Ansehen</button></div>
-    ${kontr ? `<p class="klein-t" style="margin:8px 0 0">${esc(kontr.replace(" (im Tab «2 Material» oder beim Blatt)", ""))}</p>` : ""}${busy ? `<p role="status"><span class="lade"></span> Claude arbeitet …</p>` : ""}
-    <div class="reihe" style="margin-top:10px">${freigabeKnoepfe(x, k)}</div></section>`; }
-  return `<section class="karte" id="li-karte" style="margin-bottom:18px">${kopf}
-    <p class="klein-t">Lernkarten, Übungen und Sortieraufgabe für das Kapitel «${esc(t.titel)}», damit die Klasse schon in der Lektion damit arbeiten kann.</p>
-    ${x ? `<div class="reihe zwischen"><p style="margin:0"><span class="chip">${esc(status(x))}</span></p><button class="klein" data-a="li-auf" aria-expanded="true">Zuklappen</button></div>${window.__PR.kasten("lerninhalte", x.id, x.inhalt)}${vorschau(x, lid, true)}` : ""}
-    <div class="feld" style="margin-top:8px"><label for="li-wunsch">${x ? "Überarbeiten: was soll Claude ändern?" : "Wünsche an Claude (optional)"}</label><input id="li-wunsch" placeholder="${x ? "z. B. zwei Fragen einfacher, eine Zuordnung mehr" : "z. B. 8 Übungen, einfache Sprache"}"></div>
-    <div class="reihe">
-      <button class="${x ? "" : "pri"}" data-a="li-ki" ${busy ? "disabled" : ""}>${busy ? '<span class="lade"></span> Claude arbeitet …' : x ? "Mit Claude überarbeiten" : "Lern-App-Inhalte mit Claude erstellen"}</button>
-      ${x ? freigabeKnoepfe(x, k) : ""}
-    </div>
-    ${x && !k.lernCode ? `<p class="hinweis">Die Klasse hat noch keinen Klassencode. Zuerst in der Klasse → Tab «Lern-App-Auswertung» einen Code erstellen und den Link der Klasse geben.</p>` : ""}
-    ${x ? `<p class="mut klein-t">Freigegebene Inhalte erscheinen sofort in der Lern-App, aber nur auf Geräten, die den Link mit Klassencode geöffnet haben (beim nächsten Öffnen der Lern-App).</p>` : ""}
-  </section>`;
+// ---------- Tab «2 Material» ----------
+const busyText = '<span class="lade"></span> Claude arbeitet …';
+// Unter «+ Neu», solange es für die Lektion noch nichts gibt
+function neu(lid) {
+  const l = S.lektionen[lid], k = S.klassen[l.klasseId] || {}, t = P.themaVon(l), busy = ui.busy["li" + lid]; if (!P.lernapp(k) || vonLektion(lid)) return "";
+  if (!t) return `<p class="mut">Zuerst im Tab «1 Planung» ein Thema wählen: Es bestimmt das Kapitel der Lern-App.</p>`;
+  return `<p>Lernkarten, Übungen und eine Sortieraufgabe zum Kapitel «${esc(t.titel)}».</p>
+    <div class="feld"><label for="li-wunsch">Wünsche an Claude (optional)</label><input id="li-wunsch" placeholder="z. B. 8 Übungen, einfache Sprache"></div>
+    <button class="pri" data-a="li-ki" ${busy ? "disabled" : ""}>${busy ? busyText : "Mit Claude erstellen"}</button>`;
 }
-function freigabeKnoepfe(x, k) {
-  const leer = !(x.inhalt?.kapitel?.karten?.length || x.inhalt?.uebungen?.length || x.inhalt?.sortieren?.length);
-  const fertig = x.supabaseId && x.aktiv && !geaendert(x);
-  return `<button class="pri" data-a="li-frei" ${!k.lernCode || leer || fertig || ui.busy["lif" + x.id] ? "disabled" : ""}>${ui.busy["lif" + x.id] ? "Wird freigegeben …" : fertig ? "In der Lern-App ✓" : x.supabaseId && x.aktiv ? `Änderungen freigeben` : x.supabaseId ? "Wieder freigeben" : "Für die Lern-App freigeben"}</button>
-    ${x.supabaseId && x.aktiv ? `<button data-a="li-zurueck">Zurückziehen</button>` : ""}
-    <button class="ghost" data-a="li-loeschen">Löschen</button>`;
+function karte(lid) {
+  const x = vonLektion(lid); if (!x) return "";
+  const i = x.inhalt || {}, z = (n, e, m) => n ? `${n} ${n === 1 ? e : m}` : "", busy = ui.busy["li" + lid], auf = P.istAuf("li-" + lid);
+  return `<article class="karte mat-k" id="li-karte"><div class="reihe zwischen"><div class="mat-n"><strong>Üben in der Lern-App</strong><br><span class="mut klein-t">${[z(i.kapitel?.karten?.length, "Karte", "Karten"), z(i.uebungen?.length, "Übung", "Übungen"), z(i.sortieren?.length, "Sortieraufgabe", "Sortieraufgaben")].filter(Boolean).join(" · ") || "leer"}</span>${x.supabaseId && x.aktiv ? ` <span class="chip gehalten">${esc(status(x))}</span>` : ""}</div>
+    <div class="reihe"><button class="klein" data-a="li-auf" aria-expanded="${auf}">${auf ? "Zuklappen" : "Öffnen"}</button></div></div>
+    ${window.__PR.kasten("lerninhalte", x.id, x.inhalt)}${busy && !auf ? `<p role="status">${busyText}</p>` : ""}
+    ${auf ? `<div class="feld" style="margin-top:12px"><label for="li-wunsch">Was soll Claude ändern?</label><input id="li-wunsch" placeholder="z. B. zwei Fragen einfacher, eine Zuordnung mehr"></div>
+    <div class="reihe"><button data-a="li-ki" ${busy ? "disabled" : ""}>${busy ? busyText : "Überarbeiten"}</button><button class="ghost" data-a="li-loeschen">Löschen</button></div>${vorschau(x, lid, true)}` : ""}</article>`;
 }
 
-// ---------- Tab «5 Veröffentlichen»: nach der Lektion ----------
+// ---------- Tab «4 Nachbesprechung»: Ergänzungen ----------
 function nachher(lid) {
-  const l = S.lektionen[lid], k = S.klassen[l.klasseId] || {}, x = vonLektion(lid), v = ui.liVorschlag?.[lid];
-  if (!P.lernapp(k)) return `<p class="mut">Für ${esc(P.klassenName(k))} ist keine Lern-App eingetragen (Klasse → Einstellungen).</p>`;
-  if (!x) return `<p class="mut">Für diese Lektion gibt es noch keine Lern-App-Inhalte. Erstellen: Tab «2 Material» → «Lern-App für diese Lektion».</p> <button class="klein" data-a="ltab" data-v="material">Zum Material</button>`;
-  const fb = l.feedback || {};
-  const busy = ui.busy["lin" + lid];
-  return `<p><span class="chip">${esc(status(x))}</span></p>${window.__PR.kasten("lerninhalte", x.id, x.inhalt)}
-    <p class="klein-t">Nach der Lektion: Claude prüft anhand der Nachbesprechung, was fehlt oder geändert werden sollte (z. B. Stoff, der offen blieb).</p>
-    ${!fb.erreicht && !fb.offen ? `<p class="mut klein-t">Noch keine Nachbesprechung. Ergänzungen sind auch ohne möglich, werden aber ungenauer.</p>` : ""}
+  const l = S.lektionen[lid], x = vonLektion(lid), v = ui.liVorschlag?.[lid], fb = l.feedback || {}, busy = ui.busy["lin" + lid]; if (!x) return "";
+  return `<p class="klein-t">Claude prüft anhand der Nachbesprechung, was in der Lern-App fehlt oder geändert werden sollte.${!fb.erreicht && !fb.offen ? " Ohne Nachbesprechung wird das ungenauer." : ""}</p>
     <button data-a="li-ergaenzen" ${busy ? "disabled" : ""}>${busy ? '<span class="lade"></span> Claude prüft …' : "Ergänzungen vorschlagen"}</button>
     ${v ? `<div class="hinweis" style="margin-top:12px"><p><strong>Vorschlag von Claude</strong></p><p>${esc(v.begruendung)}</p>
       ${v.karten.length ? `<p class="klein-t"><strong>Neue Karten:</strong> ${v.karten.map(c => esc(c.titel)).join(", ")}</p>` : ""}
@@ -83,8 +65,7 @@ function nachher(lid) {
       ${v.sortieren.length ? `<p class="klein-t"><strong>Neue Sortieraufgabe:</strong> ${v.sortieren.map(s => esc(s.titel)).join(", ")}</p>` : ""}
       ${v.entfernen.length ? `<p class="klein-t"><strong>Entfernen:</strong> ${v.entfernen.map(i => esc(x.inhalt.uebungen[i]?.frage || "")).join("; ")}</p>` : ""}
       ${!v.karten.length && !v.uebungen.length && !v.sortieren.length && !v.entfernen.length ? `<p class="klein-t">Keine Änderungen nötig.</p>` : `<div class="reihe"><button class="pri" data-a="li-erg-ueb">Übernehmen</button><button class="ghost" data-a="li-erg-weg">Verwerfen</button></div>`}</div>` : ""}
-    <div class="reihe" style="margin-top:12px">${freigabeKnoepfe(x, k)}</div>
-`;
+    ${x.supabaseId && x.aktiv && geaendert(x) ? `<p class="hinweis">Die Lern-App zeigt noch die alte Fassung. <button class="klein" data-a="ltab" data-v="unterricht">Im Tab «3 Unterricht» freigeben</button></p>` : ""}`;
 }
 
 // ---------- Claude ----------
@@ -110,7 +91,7 @@ function bereinigen(r, alt) {
   };
 }
 
-aktionen["li-auf"] = () => { const lid = lektionId(); (ui.liAuf ||= {})[lid] = !ui.liAuf[lid]; render(); document.querySelector("[data-a=li-auf]")?.focus({ preventScroll: true }); };
+aktionen["li-auf"] = () => { const k = "li-" + P.route().id; (ui.auf ||= {})[k] = !P.istAuf(k); render(); };
 aktionen["li-ki"] = () => {
   const lid = lektionId(), wunsch = document.getElementById("li-wunsch")?.value.trim() || "";
   const l = { id: lid, ...S.lektionen[lid] }, k = S.klassen[l.klasseId], t = P.themaVon(l), x = vonLektion(lid);
@@ -132,7 +113,7 @@ Regeln:
 ${FORMAT}
 - icon: ein passendes Emoji für das Kapitel.
 Antworte nur mit JSON: {"icon":"📘","karten":[{"titel":"...","text":"...","merksatz":"..."}],"uebungen":[{"typ":"auswahl","frage":"...","optionen":["..."],"richtig":0,"erklaerung":"..."}],"sortieren":[]}`);
-    const b = bereinigen(r, x?.inhalt); (ui.liAuf ||= {})[lid] = true; // neu erstellt: gleich zum Prüfen offen
+    const b = bereinigen(r, x?.inhalt); P.oeffne("li-" + lid); // neu erstellt: gleich zum Prüfen offen
     const inhalt = { kapitel: { id: P.kapId(t.kapitelId || t.titel), titel: t.titel, icon: b.kapitel.icon, karten: b.kapitel.karten }, uebungen: b.uebungen, sortieren: b.sortieren };
     const id = x?.id || neueId();
     await speichern("lerninhalte", id, { ...(x || { lektionId: lid, klasseId: l.klasseId, erstellt: Date.now() }), ...(x ? { vorher: x.inhalt } : {}), inhalt, pruefen: window.__PR.dazu(x?.pruefen, pruefen) });
@@ -171,22 +152,10 @@ async function freigeben(lid) {
     return zurueck;
   }
 }
-aktionen["li-frei"] = async () => {
-  const lid = lektionId(), x = vonLektion(lid); if (!x) return;
-  ui.busy["lif" + x.id] = true; render();
-  try {
-    toast(await freigeben(lid) ? "Freigegeben. Das Thema ist wieder «aktuell» statt in der Repetition." : "Freigegeben. Die Lern-App zeigt die Inhalte beim nächsten Öffnen.");
-  } catch (e) { toast(e.message, 6000); }
-  finally { ui.busy["lif" + x.id] = false; render(); }
-};
 async function zurueckziehen(lid) {
   const x = vonLektion(lid); if (!x || !UUID_RE.test(String(x.supabaseId))) return;
   await sql(`update public.lernapp_inhalte set aktiv = false where id = ${q(x.supabaseId)} returning id`); await speichern("lerninhalte", x.id, { ...x, aktiv: false });
 }
-aktionen["li-zurueck"] = async () => {
-  try { await zurueckziehen(lektionId()); toast("Zurückgezogen."); render(); }
-  catch (e) { toast(e.message, 6000); }
-};
 aktionen["li-loeschen"] = () => {
   const x = vonLektion(lektionId()); if (!x) return;
   dialog(`<h2>Lern-App-Inhalte löschen?</h2><p>${x.supabaseId ? "Sie verschwinden auch aus der Lern-App (beim nächsten Öffnen)." : "Der Entwurf wird gelöscht."}</p>`, async () => {
@@ -268,5 +237,5 @@ aktionen["si-schluessel"] = () => {
   }, "Erstellen");
 };
 
-window.__LI = { status, richtigText, stand, geaendert, freigeben, zurueck: zurueckziehen, vorher, nachher, bereichSetzen, alleBereiche, sicherungKarte };
+window.__LI = { status, richtigText, stand, geaendert, freigeben, zurueck: zurueckziehen, neu, karte, vonLektion, nachher, bereichSetzen, alleBereiche, sicherungKarte };
 }

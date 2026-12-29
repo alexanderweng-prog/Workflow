@@ -107,7 +107,7 @@ aktionen["wh-frei"] = async () => { const kid = kidAkt(); try { await K.beschaef
 async function sperren(kid) { const { id, ...x } = dok(kid); if (UUID_RE.test(String(x.supabaseId))) await sql(`update public.lernapp_inhalte set aktiv = false where id = ${q(x.supabaseId)} returning id`); await speichern("lerninhalte", id, { ...x, aktiv: false }); }
 aktionen["wh-zurueck"] = async () => { try { await sperren(kidAkt()); toast("Zurückgezogen. «Nochmals üben» verschwindet beim nächsten Öffnen."); } catch (e) { toast(P.fehlerText(e), 6000); } render(); };
 
-// ---------- Ansicht (Klasse → Lern-App-Auswertung) ----------
+// ---------- Ansicht (Klasse → Lern-App) ----------
 function karte(kid) {
   const k = S.klassen[kid], d = ui.wh?.[kid], x = dok(kid), sucht = ui.busy["wh-" + kid], ki = ui.busy["whk-" + kid], frei = ui.busy["whf-" + kid]; if (!k.lernCode) return "";
   const zeile = (c) => `<label class="si-wahl"><input type="checkbox" data-a="wh-wahl" data-v="${esc(c.key)}" ${d.wahl.has(c.key) ? "checked" : ""}><span>${esc(c.frage)}<br><span class="mut klein-t">${c.quote} % richtig bei ${c.n} Antworten · ${esc([c.thema, c.quelle].filter(Boolean).join(" · "))} · ${c.ab > heute() ? "fällig ab" : "zuletzt"} ${esc(P.fmt(c.ab > heute() ? c.ab : c.datum, false))}${c.mal ? ` · schon ${c.mal}× wiederholt` : ""}${c.ueb ? "" : " · nur mit Claude"}</span></span></label>`;

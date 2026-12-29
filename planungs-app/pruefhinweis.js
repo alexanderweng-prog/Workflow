@@ -48,9 +48,10 @@ const dazu = (alt, neu) => liste([...(neu || []), ...(alt || [])]);
 
 // ---------- Anzeige, nur in der Planungs-App ----------
 function kasten(koll, id, inhalt) {
-  const p = liste(S[koll]?.[id]?.pruefen), f = funde(inhalt); if (!p.length && !f.length) return "";
-  return `<div class="hinweis pr-kasten">${f.length ? `<p><strong>Im Text für die Klasse steht vielleicht noch ein Vermerk für dich:</strong></p><ul>${f.map(s => `<li>«${esc(s)}»</li>`).join("")}</ul>` : ""}
-    ${p.length ? `<p><strong>Bitte kontrollieren</strong> <span class="mut klein-t">(nur für dich, die Klasse sieht das nicht)</span></p><ul>${p.map(s => `<li>${esc(s)}</li>`).join("")}</ul><button class="klein" data-a="pr-ok" data-v="${esc(koll)}" data-id="${esc(id)}">Kontrolliert</button>` : ""}</div>`;
+  const p = liste(S[koll]?.[id]?.pruefen), f = funde(inhalt), n = p.length + f.length; if (!n) return "";
+  const k = "pr-" + koll + id, wort = f.length ? "Im Text steht vielleicht noch ein Vermerk für dich" : `${n} ${n === 1 ? "Punkt" : "Punkte"} kontrollieren`;
+  return `<details class="pr-kasten" data-klapp="${esc(k)}" ${window.__P.istAuf(k) ? 'open data-war="1"' : ""}><summary>${wort}</summary>${f.length ? `<p><strong>Vermerk im Text für die Klasse:</strong></p><ul>${f.map(s => `<li>«${esc(s)}»</li>`).join("")}</ul>` : ""}
+    ${p.length ? `<p><strong>Bitte kontrollieren</strong> <span class="mut klein-t">(nur für dich, die Klasse sieht das nicht)</span></p><ul>${p.map(s => `<li>${esc(s)}</li>`).join("")}</ul><button class="klein" data-a="pr-ok" data-v="${esc(koll)}" data-id="${esc(id)}">Kontrolliert</button>` : ""}</details>`;
 }
 aktionen["pr-ok"] = async (el) => { const k = el.dataset.v, id = el.dataset.id, x = S[k]?.[id]; if (!x) return; await speichern(k, id, { ...x, pruefen: [] }); render(); };
 // Kurzer Hinweis in der Freigabeliste

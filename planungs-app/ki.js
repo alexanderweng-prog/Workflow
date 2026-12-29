@@ -133,20 +133,6 @@ function standardAuftrag(art, l) {
   if (art === "dossier") return "Ein Dossier mit mehreren Teilen: Theorie, Beispiele, Aufgaben, Merksätze. 3 bis 6 Seiten.";
   if (art === "postenblatt") return "Pro Posten ein Abschnitt (Überschrift «Posten 1: …») mit klarem Auftrag und Material.";
   if (art === "merkblatt") return "Eine Seite: das Wichtigste zum Nachschlagen, mit Merksätzen.";
-  if (art === "praeparation") {
-    const sport = /sport|bewegung/i.test(S.klassen[l.klasseId]?.fach || "");
-    return `Eine Präparation (Lektionsplanung) für die Lehrperson, wie sie in der Schweizer Lehrpersonenbildung üblich ist. Abschnitte in dieser Reihenfolge:
-1. typ "liste", Überschrift «Rahmen»: Klasse, Fach, Datum, Dauer, Thema, Raum/Anlage (wenn nicht bekannt: «prüfen»).
-2. typ "liste", Überschrift «Lernziele»: die Lernziele der Lektion, überprüfbar formuliert («Die Schülerinnen und Schüler können …»)${window.__LP?.kompVon(l).length ? "" : ", mit LP21-Kompetenz, falls sicher, sonst «prüfen»"}.
-3. typ "text", Überschrift «Voraussetzungen»: Vorwissen aus früheren Lektionen, ohne Namen.
-4. typ "tabelle", Überschrift «Verlaufsplanung», kopf genau ["Zeit","Phase","Tätigkeit Lehrperson","Tätigkeit Schülerinnen und Schüler","Sozialform / Methode","Material"]. Eine Zeile pro Phase des Ablaufs, Zeit als Minutenbereich (z. B. «0–5'»). Konkret: Was sagt/zeigt die Lehrperson, welcher Auftrag genau, was tun die Lernenden.
-5. typ "liste", Überschrift «Differenzierung»: für Schnelle und für Lernende mit Unterstützungsbedarf.
-6. typ "liste", Überschrift «Vorbereitung und Material»: Checkliste, was vor der Lektion bereit sein muss (Kopien, Geräte, Aufbau).
-${sport ? '7. typ "liste", Überschrift «Sicherheit»: Gefahren und Massnahmen (Aufbau, Hilfestellung, Abstände).\n' : ""}8. typ "liste", Überschrift «Reserve / Plan B»: was tun, wenn Zeit übrig bleibt oder etwas nicht funktioniert.
-9. typ "text", Überschrift «Hausaufgabe» (oder «keine»).
-10. typ "liste", Überschrift «Beobachtungsschwerpunkte für die Nachbesprechung»: woran erkenne ich, ob die Ziele erreicht wurden.
-Keine Aufgaben mit Schreiblinien.`;
-  }
   if (art === "methoden") {
     const kat = methodenKatalog(), ms = [...new Set((l.phasen || []).map(p => (p.methode || "").trim()).filter(Boolean))];
     const info = ms.map(n => { const e = kat.find(x => x.name.toLowerCase() === n.toLowerCase()); return `- ${n}${e ? `: ${e.text}` : ""}`; }).join("\n");
@@ -165,19 +151,19 @@ Zum Schluss typ "merke" mit dem wichtigsten Punkt für das Gelingen. Beschreibe 
 }
 const VOLLSTAENDIG = `Vollständigkeit: Steht in den Wünschen ein Umfang (Seiten, Folien, Anzahl Fragen, Karten oder Fälle), gilt dieser und nicht die Angabe oben. Alles, was das Dokument braucht, steht ausformuliert darin: Karten als Tabelle mit einer Zeile pro Karte, Quizfragen, Kurzfälle, Wortlisten und Texte ganz ausgeschrieben, nie nur angekündigt. Jede Aufgabe hat eine Lösung. Du kannst keine Bilder erstellen: Verweise nie auf Grafiken, Abbildungen oder Bildserien, die nicht da sind, sondern nimm eine Tabelle, einen Ablauf oder eine Beschreibung.`;
 const andereUnterlagen = (id, titel) => { const l = S.lektionen[id], t = [...new Set([...liste("material", m => m.lektionId === id && !NUR_LP.has(m.art)).map(m => m.titel), ...(l.materialVorschlaege || []).map(v => v.titel)])].filter(x => x && x !== titel); return t.length ? `\nAndere Unterlagen dieser Lektion (nur darauf darfst du verweisen, ihren Inhalt nicht wiederholen): ${t.map(x => "«" + x + "»").join(", ")}. Lösungsblätter entstehen automatisch aus dem Feld "loesung".` : ""; };
-// Erstellt ein Dokument und speichert es. Präparation und Methodenerklärung gibt es pro Lektion nur einmal: eine neue ersetzt die alte (die alte bleibt als «vorher» erhalten).
+// Erstellt ein Dokument und speichert es. Eine Methodenerklärung gibt es pro Lektion nur einmal: eine neue ersetzt die alte (die alte bleibt als «vorher» erhalten).
 async function erstelleMaterial(id, art, titel, wunsch, { vorschlag = "", kurz = false } = {}) {
+  if (/^praep/.test(art)) return window.__PH.erstelle(id, wunsch); // nur noch das PH-Format
   if (art === "praepph" && window.__PH) return window.__PH.erstelle(id, wunsch);
   const l = S.lektionen[id], praes = art === "praesentation";
   const prompt = `Erstelle ${NUR_LP.has(art) ? "ein Dokument für die Lehrperson" : "Unterrichtsmaterial"}: ${MATERIALARTEN[art]} «${titel}». ${NUR_LP.has(art) ? REGELN : window.__PR.REGELN_KLASSE}
 ${materialKontext(l)}
 Wünsche: ${wunsch || "(keine)"}
-${materialAuftrag(art, l, NUR_LP.has(art) ? "" : wunsch)}${NUR_LP.has(art) ? "" : "\n" + VOLLSTAENDIG + andereUnterlagen(id, titel)}${kurz ? "\nDie letzte Antwort war zu lang. Bleib vollständig, aber fasse dich deutlich kürzer." : ""}${art === "praeparation" && window.__LP ? "\n" + window.__LP.vorgabe(l) : ""}
+${materialAuftrag(art, l, NUR_LP.has(art) ? "" : wunsch)}${NUR_LP.has(art) ? "" : "\n" + VOLLSTAENDIG + andereUnterlagen(id, titel)}${kurz ? "\nDie letzte Antwort war zu lang. Bleib vollständig, aber fasse dich deutlich kürzer." : ""}
 Antworte nur mit JSON nach diesem Muster (Abschnitt-Typen nach Bedarf):
 ${praes ? SCHEMA_PRAES : SCHEMA_DOK}`;
   const tier = art === "dossier" || NUR_LP.has(art) ? "complex" : "default";
   const { r, pruefen } = NUR_LP.has(art) ? { r: await frage(prompt, { tier }) } : await window.__PR.frage(prompt, { tier });
-  if (art === "praeparation" && window.__LP) window.__LP.einsetzen(l, r);
   const alt = NUR_LP.has(art) ? liste("material", m => m.lektionId === id && m.art === art)[0] : null;
   if (alt) { await speichern("material", alt.id, { ...S.material[alt.id], inhalt: r, vorher: S.material[alt.id].inhalt, geaendertInhalt: Date.now(), wunsch }); return alt.id; }
   const mid = neueId(), kontrolle = NUR_LP.has(art) || !window.__KP ? pruefen : window.__PR.dazu(pruefen, [...zuWenig(wunsch, r), ...window.__KP.luecken(r)]);
@@ -186,10 +172,11 @@ ${praes ? SCHEMA_PRAES : SCHEMA_DOK}`;
 }
 aktionen["mat-ki"] = () => {
   const art = $("#m-art").value, titel = $("#m-titel").value.trim(), wunsch = $("#m-wunsch").value.trim();
+  if (art === "digital") return aktionen["bl-ki"]();
   if (!titel) { $("#m-titel").focus(); return toast("Bitte einen Titel eingeben."); }
   return beschaeftigt("mat" + location.hash.slice(3), async () => {
-    ui.offen = await erstelleMaterial(location.hash.slice(3), art, titel, wunsch);
-    toast("Material erstellt.");
+    const id = location.hash.slice(3); ui.offen = await erstelleMaterial(id, art, titel, wunsch);
+    P.neuFertig(id); toast("Material erstellt.");
   });
 };
 // «Alles erstellen»: siehe komplett.js
@@ -203,7 +190,7 @@ Bisheriges Material (JSON):
 ${JSON.stringify(ph ? window.__PH.ohneFest(m.inhalt) : m.inhalt)}${ph ? "\nIn Tabellen bleibt der Aufbau: «⏎» trennt Zeilen in einer Zelle, **1. Titel (5′)** ist der Titel einer Phase mit ihrer Dauer. Überschriften nicht ändern." : ""}
 Abschnitte und Felder zu Bildern, Links und Videos (typ bild, link, video; Felder bild, url, video) unverändert an ihrem Platz lassen.
 Antworte nur mit dem vollständigen überarbeiteten JSON im gleichen Aufbau.`);
-  window.__MED.retten(m.inhalt, r); if (window.__LP && m.art === "praeparation") window.__LP.bewahren(m.inhalt, r); if (ph) window.__PH.mischen(m.inhalt, r);
+  window.__MED.retten(m.inhalt, r); if (ph) window.__PH.mischen(m.inhalt, r);
   await speichern("material", el.dataset.id, { ...S.material[el.dataset.id], inhalt: r, ...(lp ? {} : { pruefen: window.__PR.dazu(m.pruefen, pruefen) }), vorher: m.inhalt, ueberarbeitet: Date.now(), geaendertInhalt: Date.now() });
   toast("Überarbeitet.");
 }); };
@@ -214,7 +201,7 @@ ${materialKontext(l)}
 Material (JSON):
 ${JSON.stringify(m.inhalt)}
 Antworte nur mit JSON.`);
-  window.__MED.retten(m.inhalt, r); if (window.__LP && m.art === "praeparation") window.__LP.bewahren(m.inhalt, r);
+  window.__MED.retten(m.inhalt, r);
   const mid = neueId();
   await speichern("material", mid, { lektionId: m.lektionId, klasseId: m.klasseId, art: "loesung", titel: "Lösung " + m.titel, inhalt: r, ...(pruefen.length ? { pruefen } : {}), zu, erstellt: Date.now() });
   return mid;
@@ -345,7 +332,7 @@ aktionen["zus-ok"] = async () => {
   }
   ui.zusammenfassung = null;
   toast(`${n} Erfahrung${n === 1 ? "" : "en"} gespeichert, ${m} Lektion${m === 1 ? "" : "en"} angepasst. Die Lektion steht im Archiv.`);
-  ui.lektionTab = "publ"; render();
+  render();
 };
 
 // ---------- Prüfung von Lern-App-Fragen (für lerninhalt.js) ----------

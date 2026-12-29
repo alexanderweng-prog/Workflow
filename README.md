@@ -19,7 +19,7 @@ https://claude.ai/artifact/Cuqo7FyJoG79q1PDTy5g4r – Quellcode in `planungs-app
 - Jahresplanung pro Klasse (Themen = Lern-App-Kapitel, Prüfungen), mit Claude erstellt und anpassbar.
 - Lektion: Ablauf mit Phasen, Zeit, Sozialform, Methode, Material; Material (Arbeitsblatt, Dossier, Präsentation, Lösung) als Word, PowerPoint, PDF.
 - Nachbesprechung als Gespräch (auch diktiert), Bewertung pro Phase, Übernahme in «Erfahrungen» und in die folgenden Lektionen.
-- Veröffentlichen: Upload in OneDrive (`Workflow Unterricht/<Fach Klasse>/<Thema>`), Text für OneNote; Lern-App-Inhalte und digitale Arbeitsblätter mit Freigabe direkt über Supabase.
+- Material: Upload in OneDrive (`Workflow Unterricht/<Fach Klasse>/<Thema>`), Text für OneNote; Lern-App-Inhalte und Arbeitsblätter mit Freigabe im Tab «3 Unterricht», direkt über Supabase.
 - Die Datenbank der App ist die Quelle der Wahrheit. Was die Lernenden sehen, liegt in Supabase und wird jede Nacht in ein privates Repo gesichert.
 
 ## Verbundene Lern-App

@@ -29,7 +29,7 @@ Wenn Alex kurz angebunden ist: alle Phasen in einer Nachricht abfragen.
 - Eintrag im Änderungsprotokoll. Änderungen Alex kurz zeigen.
 
 ## 5. Lern-App ergänzen
-Lern-App-Inhalte werden vor der Lektion in der Planungs-App erstellt und über Supabase freigegeben (Tab «2 Material»). Nach der Lektion: in der Planungs-App, Tab «4 Veröffentlichen» → «Ergänzungen vorschlagen». In Claude Code ohne Planungs-App nur einen Vorschlag zeigen (Karten, Übungen, was entfernt werden soll) und Alex auf die Planungs-App verweisen. Nie `inhalt/thema.js` des Gerüsts ändern.
+Lern-App-Inhalte werden vor der Lektion in der Planungs-App erstellt (Tab «2 Material») und freigegeben (Tab «3 Unterricht»). Nach der Lektion: in der Planungs-App, Tab «4 Nachbesprechung» → «Ergänzungen vorschlagen». In Claude Code ohne Planungs-App nur einen Vorschlag zeigen (Karten, Übungen, was entfernt werden soll) und Alex auf die Planungs-App verweisen. Nie `inhalt/thema.js` des Gerüsts ändern.
 
 ## 6. Freigabe (Pflicht)
 Alex in einer Nachricht zeigen:

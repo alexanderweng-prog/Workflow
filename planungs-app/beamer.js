@@ -77,7 +77,7 @@ function auswahl() {
   }
   for (const t of S.unterricht[lid]?.teile || []) if (t.text || t.titel) r.push(["e:" + t.id, t.titel || "Auftrag"]);
   if (window.__UN.link(lid)) r.push(["qr", "QR-Code"]);
-  if (G) r.push(["gruppen", "Gruppen"]);
+  if (G && P.zusatz("gruppen")) r.push(["gruppen", "Gruppen"]);
   r.push(["text", "Eigener Text"]); return r;
 }
 const matVon = () => z.mat.startsWith("m:") ? S.material[z.mat.slice(2)] : null;
@@ -146,10 +146,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #steuer button{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#steuer .z>.z{flex:1 1 0}#steuer .z>span.breit{flex:0 1 auto}
 .fern #steuer{padding:8px 12px;gap:5px 18px;font-size:14px;display:flex;flex-wrap:wrap}.fern #steuer>.z{flex:1 1 100%}.fern #steuer>.unten{flex:0 1 auto}.fern #steuer>.unten>b{width:auto;min-width:78px}.fern #feld-ein{height:40px!important}.fern #steuer .z{gap:5px}.fern #steuer .z>b{width:78px}.fern #steuer button,.fern #steuer select,.fern #steuer input,.fern #steuer textarea,.fern #steuer a.kn{min-height:40px;padding:3px 10px}.fern #s-mehr{column-gap:18px!important}.fern #s-mehr>.kurz{flex:0 1 auto!important}.fern #s-mehr>.kurz>b{width:auto;min-width:78px}
 @media(pointer:fine){.fern #steuer button,.fern #steuer select,.fern #steuer input,.fern #steuer a.kn{min-height:32px}}
-@media(max-width:640px){.fern #steuer .z>b,.fern #s-mehr>.kurz>b,.fern #steuer>.unten>b{width:62px;min-width:62px;font-size:12px}.fern #steuer .z>b:empty{display:none}}`;
+@media(max-width:640px){.fern #steuer .z>b,.fern #s-mehr>.kurz>b,.fern #steuer>.unten>b{width:62px;min-width:62px;font-size:12px}.fern #steuer .z>b:empty{display:none}}
+#steuer:not(.auf) .nurmehr{display:none}#steuer .mehrzeile button{background:none;border-style:dashed}`;
 const FERTIG = `<div id="be"><div id="schirm"><header><h1 id="titel"></h1><ol id="ablauf"></ol><img id="logo" alt="Sekundarschule Halingen"></header><main id="mat" aria-live="polite"></main><section id="rail" aria-label="Werkzeuge"></section><div id="feld" aria-live="polite" hidden></div></div>
-<section id="steuer" aria-label="Steuerung der Lehrperson"><div class="z" id="z-phase"><b>Phase</b><span class="z" id="s-phase"></span></div><div class="z"><b>Zeigen</b><span class="z" id="s-mat"></span></div><div class="z"><b>Textfeld</b><span class="z"><textarea id="feld-ein" placeholder="Text für die Klasse, erscheint unten auf dem Beamer" aria-label="Textfeld auf dem Beamer" style="height:66px"></textarea><span class="z breit" id="s-feld"></span></span></div><div class="z" id="z-blatt"><b></b><span class="z" id="s-blatt"></span></div><div class="z"><b>Werkzeuge</b><span class="z" id="s-wz"></span></div><div class="z" id="s-mehr"></div>
-<div class="z unten"><b>Vorlagen</b><span class="z" id="s-vor"></span></div>
+<section id="steuer" aria-label="Steuerung der Lehrperson"><div class="z" id="z-phase"><b>Phase</b><span class="z" id="s-phase"></span></div><div class="z"><b>Zeigen</b><span class="z" id="s-mat"></span></div><div class="z" id="s-mehr"></div><div class="z mehrzeile"><button id="mehr-auf" aria-expanded="false">Mehr: Textfeld, Werkzeuge, Vorlagen</button></div><div class="z nurmehr"><b>Textfeld</b><span class="z"><textarea id="feld-ein" placeholder="Text für die Klasse, erscheint unten auf dem Beamer" aria-label="Textfeld auf dem Beamer" style="height:66px"></textarea><span class="z breit" id="s-feld"></span></span></div><div class="z" id="z-blatt"><b></b><span class="z" id="s-blatt"></span></div><div class="z nurmehr"><b>Werkzeuge</b><span class="z" id="s-wz"></span></div>
+<div class="z unten nurmehr"><b>Vorlagen</b><span class="z" id="s-vor"></span></div>
 <div class="z unten"><b>Ansicht</b><span class="z"><button id="voll">Vollbild</button><button id="weg">Steuerung ausblenden (H)</button><a class="kn" id="heim">Zurück zur Planung</a><span id="sagt" role="status">Wird automatisch gespeichert.</span></span></div></section><button id="zeigen">Steuerung zeigen (H)</button></div>`;
 const host = document.createElement("div"); host.id = "beamer-host";
 const wurzel = host.attachShadow({ mode: "open" }); wurzel.innerHTML = `<style>${CSS}</style>${FERTIG}`;
@@ -261,7 +262,7 @@ function alles() {
   $("s-mat").innerHTML = m.map(([v, n]) => kn("mat", v, n, z.mat === v)).join("");
   const ls = links(), b = s === "folien" || s === "pdf" ? kn("tu", "zurueck", s === "pdf" ? "← Seite" : "← Folie") + `<span>${z.folie + 1} von ${seitenZahl()}</span>` + kn("tu", "vor", s === "pdf" ? "Seite →" : "Folie →") : "", y = s === "blatt" || (s === "pdf" || s === "bild") && z.zoom > 1 ? kn("tu", "hoch", "↑ Hinauf") + kn("tu", "runter", "↓ Hinunter") : "", g = ["blatt", "pdf", "bild"].includes(s) ? kn("tu", "gross", "Grösser") + kn("tu", "klein", "Kleiner") : "";
   $("z-blatt").hidden = !(b || y || g || s === "video" || ls.length); $("s-blatt").innerHTML = b + y + g + (s === "video" ? kn("tu", "film", z.spielt ? "Pause" : "Abspielen") : "") + ls.map(([u, n]) => `<a class="kn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">↗ ${esc(n)}</a>`).join("");
-  $("s-wz").innerHTML = Object.entries(WZ).map(([v, n]) => kn("wz", v, n, z.wz.includes(v))).join("");
+  $("s-wz").innerHTML = Object.entries(WZ).filter(([v]) => v !== "ziel" || z.wz.includes(v) || P.zusatz("klassenziel")).map(([v, n]) => kn("wz", v, n, z.wz.includes(v))).join("");
   $("s-vor").innerHTML = vorlagen().map(([i, v]) => kn("vor", i, v.name || "Vorlage")).join("") + kn("tu", "vorlage", "Als Vorlage speichern") + (vorlagen().length ? kn("tu", "vorlagen", "Vorlagen löschen") : "");
   const fe = $("feld-ein"); if (wurzel.activeElement !== fe) fe.value = z.feld; $("s-feld").innerHTML = kn("tu", "feldan", z.feldAn ? "Sichtbar" : "Verborgen", z.feldAn) + kn("tu", "feldklein", "Schrift kleiner") + kn("tu", "feldgross", "Schrift grösser") + kn("tu", "feldleer", "Leeren");
   if (!tippt()) mehr();
@@ -299,6 +300,8 @@ $("steuer").addEventListener("click", (ev) => {
   alles(); merke();
 });
 $("steuer").addEventListener("input", (ev) => { const i = ev.target.id; if (i === "feld-ein") { z.feld = ev.target.value.slice(0, 2000); feld(); merke(true); } else if (["brauchst", "notiz", "text"].includes(i)) { z[i] = ev.target.value; if (i === "text") { if (ganz) material(); } else werkzeug(i); merke(true); } else if (i === "anz" || i === "gr") { const n = Math.round(+ev.target.value); if (n >= 2 && n <= (i === "anz" ? 40 : 10)) { z[i] = n; merke(true); } } });
+const mehrAuf = (an) => { $("steuer").classList.toggle("auf", an); $("mehr-auf").setAttribute("aria-expanded", an); $("mehr-auf").textContent = an ? "Weniger" : "Mehr: Textfeld, Werkzeuge, Vorlagen"; };
+$("mehr-auf").onclick = () => mehrAuf(!$("steuer").classList.contains("auf")); if (window.__allesAuf) mehrAuf(true);
 const leiste = (an) => { $("steuer").hidden = !an; $("zeigen").hidden = an; };
 $("weg").onclick = () => { try { ac ||= new AudioContext(); } catch { /* ohne Ton */ } leiste(false); }; $("zeigen").onclick = () => leiste(true);
 $("voll").onclick = async () => { try { ac ||= new AudioContext(); } catch { /* ohne Ton */ } try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { status("Vollbild ist hier nicht möglich. Nimm das Vollbild des Browsers."); } };

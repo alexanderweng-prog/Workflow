@@ -1,4 +1,4 @@
-/* Teil 16: Lehrplanbezug. Lehrplan-PDF pro Fach einlesen, Liste prüfen, Kompetenzen pro Thema und Lektion wählen, Abschnitt in der Präparation.
+/* Teil 16: Lehrplanbezug. Lehrplan-PDF pro Fach einlesen, Liste prüfen, Kompetenzen pro Thema und Lektion wählen. In die Unterlagen kommen sie über die PH-Präparation.
    Sammlung lehrplan/<id>: {fach, name, erstellt, geprueft, eintraege:[{code, bereich, kompetenz, ok, geprueft, stufen:[{b, text, zyklus, ok, geprueft}]}]}
      geprueft (App) = Code bzw. Wortlaut steht so im PDF. ok (Lehrperson) = darf verwendet werden.
    themen.komp / lektionen.komp: [{lp, code, bezug}]. Lektion ohne eigene Auswahl nimmt die des Themas.
@@ -142,10 +142,10 @@ aktionen["lp-text"] = (el) => { const id = route().id, [i, j] = el.dataset.v.spl
 
 // ---------- Kompetenzen wählen ----------
 function boxLektion(id) {
-  const l = S.lektionen[id], ks = kompVon(l), da = bereit(l.klasseId).length, prae = liste("material", m => m.lektionId === id && m.art === "praeparation" && m.inhalt)[0], weg = gewaehlt(l).length - ks.length;
+  const l = S.lektionen[id], ks = kompVon(l), da = bereit(l.klasseId).length, weg = gewaehlt(l).length - ks.length;
   return `<section class="karte" style="margin:0 0 18px" id="lp-box"><div class="reihe zwischen"><h2 style="margin:0">Lehrplanbezug</h2>${window.__HILFE_LINK ? window.__HILFE_LINK("lehrplan") : ""}</div>
   ${!da ? `<p class="mut klein-t" style="margin-top:8px">Noch kein geprüfter Lehrplan. <a href="#einstellungen">In den Einstellungen</a> lädst du ihn als PDF hoch.</p>` : `${ks.length ? `<ul style="margin:10px 0">${ks.map(k => `<li><strong>${esc(k.code)}</strong> ${esc(k.s ? k.s.text : k.e.kompetenz)}${k.bezug ? `<br><span class="mut klein-t">Bezug: ${esc(k.bezug)}</span>` : ""}</li>`).join("")}</ul>${eigene(l) ? "" : `<p class="mut klein-t">Vom Thema übernommen.</p>`}` : `<p class="mut klein-t" style="margin-top:8px">Noch keine Kompetenz gewählt.</p>`}${weg > 0 ? `<p class="klein-t"><strong>${wort(weg, "gewählte Kompetenz ist", "gewählte Kompetenzen sind")} nicht mehr in der freigegebenen Liste.</strong></p>` : ""}
-  <div class="reihe"><button data-a="lp-wahl" data-v="lektionen|${esc(id)}">Kompetenzen wählen</button>${ks.length && prae ? `<button data-a="lp-prae" data-id="${esc(prae.id)}">In die Präparation einsetzen</button>` : ""}</div>`}</section>`;
+  <div class="reihe"><button data-a="lp-wahl" data-v="lektionen|${esc(id)}">Kompetenzen wählen</button></div>`}</section>`;
 }
 const knopfThema = (tid) => bereit(S.themen[tid].klasseId).length ? `<button class="klein" data-a="lp-wahl" data-v="themen|${esc(tid)}">Aus Lehrplan (${(S.themen[tid].komp || []).map(finde).filter(Boolean).length})</button>` : "";
 aktionen["lp-wahl"] = (el) => {
@@ -173,20 +173,5 @@ Antworte nur mit JSON: {"wahl":[{"nr":1,"bezug":"${lekt ? "ein kurzer Satz: welc
   };
 };
 
-// ---------- Präparation ----------
-const IST = (a) => /^lehrplanbezug/i.test(a?.ueberschrift || "");
-function abschnitte(l) {
-  const ks = kompVon(l); if (!ks.length) return [];
-  const q = [...new Set(ks.map(k => `${k.quelle.fach}: ${k.quelle.name}`))].join("; ");
-  return [{ typ: "tabelle", ueberschrift: "Lehrplanbezug", kopf: ["Code", "Kompetenzbereich", "Kompetenz", "Kompetenzstufe", "Bezug zu den Lernzielen"], zeilen: ks.map(k => [k.code, k.e.bereich || "–", k.e.kompetenz, k.s ? k.s.text : "–", k.bezug || "–"]) },
-    { typ: "text", ueberschrift: "Lehrplanbezug: Quelle", text: `${q}. Codes und Wortlaut unverändert aus dem Lehrplan.` }];
-}
-// Setzt den Abschnitt nach den Lernzielen ein und ersetzt einen alten
-function einsetzen(l, r) { const neu = abschnitte(l); if (!neu.length || !Array.isArray(r?.abschnitte)) return r; const a = r.abschnitte.filter(x => !IST(x)), i = a.findIndex(x => /lernziel/i.test(x.ueberschrift || "")); a.splice(i < 0 ? Math.min(1, a.length) : i + 1, 0, ...neu); r.abschnitte = a; return r; }
-// Claude hat das Dokument überarbeitet: Der Abschnitt bleibt, wie er war
-function bewahren(alt, neu) { const fest = (alt?.abschnitte || []).filter(IST); if (!fest.length || !Array.isArray(neu?.abschnitte)) return; const a = neu.abschnitte.filter(x => !IST(x)), i = a.findIndex(x => /lernziel/i.test(x.ueberschrift || "")); a.splice(i < 0 ? Math.min(1, a.length) : i + 1, 0, ...structuredClone(fest)); neu.abschnitte = a; }
-const vorgabe = (l) => kompVon(l).length ? `Den Lehrplanbezug fügt die App selbst ein: Schreibe keinen eigenen Abschnitt dazu und nenne keine Codes. Richte Lernziele und Verlauf auf diese Kompetenzen aus:\n${textVon(l)}` : "";
-aktionen["lp-prae"] = async (el) => { const m = S.material[el.dataset.id], i = einsetzen(S.lektionen[m.lektionId], structuredClone(m.inhalt)); await speichern("material", m.id || el.dataset.id, { ...m, inhalt: i, vorher: m.inhalt, geaendertInhalt: Date.now() }); toast("Der Lehrplanbezug steht in der Präparation."); render(); };
-
-window.__LP = { karte, ansicht, boxLektion, knopfThema, einsetzen, bewahren, vorgabe, textVon, kompVon };
+window.__LP = { karte, ansicht, boxLektion, knopfThema, textVon, kompVon };
 }

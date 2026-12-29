@@ -41,3 +41,11 @@ Einstieg: Skill `workflow` (Übersicht), Phasen in `workflow-jahresplanung`, `wo
 - Vor einem Claude-Aufruf gelesene Daten nie zurückschreiben: nach dem Aufruf `S…` frisch lesen.
 - Ersetzt Claude eine Planung, liegt die alte in `lektionen.planVorher`. Phasennummern in `unterricht`, `beamer` und `feedback.phasen` ziehen über `phasenNummern` mit.
 - Sperren (`ui.busy`) immer mit Lektions- oder Dokument-ID.
+
+## Oberfläche einfach halten (seit 29.12.2026)
+- Ein Ort zum Erstellen: Tab «2 Material» → «+ Neu» (`neuesMaterial` in `app.js`). Ein Ort zum Freigeben: Tab «3 Unterricht». Keine weiteren Freigabeknöpfe anderswo einbauen (Ausnahmen: Wiederholung und Probetest, sie gehören zu keiner Lektion).
+- Pro Dokument sichtbar nur «Öffnen» und «Mehr», pro Zeile im Unterricht nur «Mehr» und der Schalter.
+- Seltenes kommt in `klapp(schlüssel, titel, stand, inhalt)`. Der Stand steht in der Titelzeile. Offen/zu merkt sich `ui.auf`.
+- Zusatzfunktionen (`ZUSATZ` in `app.js`): Gruppen, Wiederholung, Probetest, Klassenziel. Zuerst ausgeblendet, sichtbar sobald eingeschaltet oder benutzt.
+- Neue Präparationen nur im PH-Format (`ph.js`). Die Art `praeparation` bleibt nur für alte Dokumente.
+- Hilfe: rund 1500 Wörter. Neues ersetzt Altes, statt dazuzukommen. Alte Abschnittsnamen leitet `JETZT` in `hilfe.js` um.

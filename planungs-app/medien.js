@@ -300,21 +300,17 @@ function ansehen(x) {
 }
 
 // ---------- Karten im Tab «2 Material» ----------
-function karteHoch(lid) {
+function karteHoch() {
   const b = ui.busy.datei;
-  return `<section class="karte datei-zone" style="margin-bottom:18px"><h2>Eigene Dateien hochladen</h2>
+  return `<section class="datei-zone">
     <div class="reihe"><label class="btn pri" style="margin:0;color:var(--bg);background:var(--ink)${b ? ";opacity:.45;pointer-events:none" : ""}">${b ? '<span class="lade"></span> ' : ""}Dateien wählen<input type="file" data-a="datei-hoch" multiple hidden accept=".pdf,.docx,.pptx,.mp4,.webm,image/*"></label><span class="mut klein-t" id="datei-status" role="status">${esc(ui.dateiStatus || "oder hierher ziehen")}</span></div>
-    <ul class="klein-t" style="margin:10px 0 0;padding-left:1.2em"><li><strong>Word und PowerPoint:</strong> werden bearbeitbar übernommen, im Design deiner Unterlagen.</li><li><strong>PDF:</strong> bleibt genau, wie es ist. Mit Claude kannst du daraus ein bearbeitbares Dokument machen.</li><li><strong>Bilder und Videos (MP4):</strong> für Beamer und Unterlagen.</li></ul>
-    <p class="mut klein-t" style="margin:8px 0 0">Höchstens 32 MB pro Datei. Die Dateien liegen privat in dieser App. Keine Fotos von Schülerinnen und Schülern und keine Namen hochladen.</p></section>`;
+    <p class="klein-t" style="margin:10px 0 0">Word und PowerPoint werden bearbeitbar übernommen. PDF, Bilder und Videos (MP4) bleiben, wie sie sind. Höchstens 32 MB pro Datei.</p>
+    <p class="mut klein-t" style="margin:6px 0 0">Keine Fotos und keine Namen von Schülerinnen und Schülern hochladen.</p></section>`;
 }
-function karteDatei(m) {
-  const d = m.datei, n = d.seiten?.length || 0, offen = ui.offen === m.id, bs = ui.busy["pdfki" + m.id];
-  return `<article class="karte" style="margin-bottom:14px"><div class="reihe zwischen"><div><span class="chip">${d.typ === "pdf" ? `PDF, ${n} ${n === 1 ? "Seite" : "Seiten"}` : d.typ === "video" ? "Video" : "Bild"}</span> <strong>${esc(m.titel)}</strong>${/^https:\/\//.test(m.onedriveUrl || "") ? ` · <a href="${esc(m.onedriveUrl)}" class="klein-t">in OneDrive</a>` : ""}</div>
-    <div class="reihe">${d.typ === "pdf" ? `<button class="klein" data-a="pdf-ki" data-id="${esc(m.id)}" ${bs ? "disabled" : ""}>${bs ? '<span class="lade"></span> Claude liest …' : "Bearbeitbar machen (Claude)"}</button>` : ""}
-      <button class="klein" data-a="mat-original" data-id="${esc(m.id)}">Herunterladen</button><button class="klein" data-a="mat-name" data-id="${esc(m.id)}">Umbenennen</button><button class="klein" data-a="mat-zeigen" data-id="${esc(m.id)}">${offen ? "Zuklappen" : "Ansehen"}</button>
-      <button class="klein ghost" data-a="mat-weg" data-id="${esc(m.id)}" aria-label="Datei löschen">✕</button></div></div>
-    ${offen ? `<div class="med-seiten">${d.typ === "video" ? vorschauVideo(d.video).replace("med-klein", "med-gross") : (d.seiten || []).map((s, i) => ID_RE.test(s.id) ? `<img src="${url(s.id)}" loading="lazy" width="${+s.w || 100}" height="${+s.h || 100}" alt="Seite ${i + 1}">` : "").join("")}</div>` : ""}</article>`;
-}
+// Teile der Materialkarte (app.js) für hochgeladene Dateien
+const dateiArt = (m) => { const d = m.datei, n = d.seiten?.length || 0; return d.typ === "pdf" ? `PDF, ${n} ${n === 1 ? "Seite" : "Seiten"}` : d.typ === "video" ? "Video" : "Bild"; };
+const dateiKnoepfe = (m) => { const bs = ui.busy["pdfki" + m.id], id = esc(m.id); return `${m.datei.typ === "pdf" ? `<button class="klein" data-a="pdf-ki" data-id="${id}" ${bs ? "disabled" : ""}>${bs ? '<span class="lade"></span> Claude liest …' : "Bearbeitbar machen (Claude)"}</button>` : ""}<button class="klein" data-a="mat-original" data-id="${id}">Herunterladen</button><button class="klein" data-a="mat-name" data-id="${id}">Umbenennen</button>`; };
+const dateiAnsicht = (m) => { const d = m.datei; return `<div class="med-seiten">${d.typ === "video" ? vorschauVideo(d.video).replace("med-klein", "med-gross") : (d.seiten || []).map((s, i) => ID_RE.test(s.id) ? `<img src="${url(s.id)}" loading="lazy" width="${+s.w || 100}" height="${+s.h || 100}" alt="Seite ${i + 1}">` : "").join("")}</div>`; };
 async function original(m) { return m.original ? originalHolen(m) : m.datei?.seiten?.[0] ? holen(m.datei.seiten[0].id) : Promise.reject(new Error("Keine Datei gespeichert.")); }
 const originalName = (m) => m.original?.name || `${String(m.titel).replace(/[\\/:*?"<>|]+/g, "-")}.jpg`;
 aktionen["mat-original"] = async (el) => {
@@ -355,5 +351,5 @@ aktionen["sp-pruefen"] = async () => {
   dialog(`<h2>Speicher</h2><p>${MB(usage.bytes)} von ${MB(usage.maxBytes)} belegt, ${usage.files} Dateien.</p>${alt.length ? `<p>${alt.length} Dateien (${MB(g)}) werden in keiner Unterlage mehr verwendet. Beim Löschen sind sie endgültig weg.</p>` : "<p>Es gibt keine ungenutzten Dateien.</p>"}`, alt.length ? async () => { let n = 0; for (const a of alt) { await P.assets.delete(a.id); n++; } toast(`${n} Dateien gelöscht.`); } : null, "Ungenutzte löschen");
 };
 
-window.__MED = { bildVerkleinern, kennungen, holen, originalHolen, ablegen, alsDaten, url, ID_RE, urlOk, bilderVon, mitBildern, bildDaten, fuerGeraet, retten, editorFelder, pruefen, ansehen, karteHoch, karteDatei, dateiNetz, original, originalName, nachLoeschen, speicherKarte, hochladen, wordEinlesen, pptxEinlesen };
+window.__MED = { bildVerkleinern, kennungen, holen, originalHolen, ablegen, alsDaten, url, ID_RE, urlOk, bilderVon, mitBildern, bildDaten, fuerGeraet, retten, editorFelder, pruefen, ansehen, karteHoch, dateiArt, dateiKnoepfe, dateiAnsicht, dateiNetz, original, originalName, nachLoeschen, speicherKarte, hochladen, wordEinlesen, pptxEinlesen };
 }

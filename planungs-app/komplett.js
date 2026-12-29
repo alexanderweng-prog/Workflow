@@ -84,18 +84,17 @@ async function lauf(id) {
       if (stopp || !S.lektionen[id]) break;
     }
   } finally { delete ui.allesStatus?.[id]; try { await wach?.release(); } catch { /* egal */ } }
-  const l = S.lektionen[id]?.matAuftrag?.liste; if (!l) return; const gut = l.filter(j => j.st === "fertig").length;
-  toast(gut === l.length ? `Alles da: ${wort(gut, "Dokument", "Dokumente")}.` : `${gut} von ${l.length} erstellt. Was fehlt, steht im Kasten «Alles für die Lektion erstellen».`, 8000);
+  const l = S.lektionen[id]?.matAuftrag?.liste; if (!l) return; P.neuFertig(id); const gut = l.filter(j => j.st === "fertig").length;
+  toast(gut === l.length ? `Alles da: ${wort(gut, "Dokument", "Dokumente")}.` : `${gut} von ${l.length} erstellt. Was fehlt, steht oben im Tab «2 Material».`, 8000);
 }
 aktionen["alles-ki"] = () => {
-  const id = route().id, l = S.lektionen[id]; if (!(l.phasen || []).length) return toast("Zuerst im Tab «Planung» den Ablauf erstellen.");
-  const an = (x) => !!$("#alles-" + x)?.checked, wunsch = $("#alles-wunsch")?.value.trim() || "", mat = an("mat"), prae = an("prae"), meth = an("meth"), loes = an("loes");
-  if (!mat && !prae && !meth && !loes) return toast("Bitte mindestens etwas ankreuzen.");
+  const id = route().id, l = S.lektionen[id]; if (!(l.phasen || []).length) return toast("Zuerst im Tab «1 Planung» den Ablauf erstellen.");
+  const an = (x) => !!$("#alles-" + x)?.checked, wunsch = $("#alles-wunsch")?.value.trim() || "", loes = an("loes");
   return K.beschaeftigt("alles" + id, async () => {
     let hinweis = "";
-    if (mat) { stand(id, "Claude prüft, ob für jede Phase etwas geplant ist …"); try { const neu = await ergaenzen(id); if (neu.length) hinweis = `Im Ablauf gebraucht, aber nicht geplant. Darum ergänzt: ${neu.map(v => "«" + v.titel + "»").join(", ")}.`; } catch (e) { if (STOPP.has(e?.code)) throw e; console.warn(e); hinweis = "Ob im Ablauf noch etwas fehlt, liess sich nicht prüfen."; } }
-    const j = (art, titel, zusatz = "") => ({ id: neueId(), art, titel, zusatz, st: "offen" }), titel = l.titel || "Lektion";
-    const auf = [...(mat ? offene(id).map(v => j(MATERIALARTEN[v.art] ? v.art : "arbeitsblatt", v.titel, v.zweck || "")) : []), ...(prae ? [j("praeparation", "Präparation: " + titel)] : []), ...(meth ? [j("methoden", "Methoden: " + titel)] : [])];
+    { stand(id, "Claude prüft, ob für jede Phase etwas geplant ist …"); try { const neu = await ergaenzen(id); if (neu.length) hinweis = `Im Ablauf gebraucht, aber nicht geplant. Darum ergänzt: ${neu.map(v => "«" + v.titel + "»").join(", ")}.`; } catch (e) { if (STOPP.has(e?.code)) throw e; console.warn(e); hinweis = "Ob im Ablauf noch etwas fehlt, liess sich nicht prüfen."; } }
+    const j = (art, titel, zusatz = "") => ({ id: neueId(), art, titel, zusatz, st: "offen" });
+    const auf = [...offene(id).map(v => j(MATERIALARTEN[v.art] ? v.art : "arbeitsblatt", v.titel, v.zweck || ""))];
     if (!auf.length && !(loes && ohneLoesung(id).length)) return toast("Es fehlt nichts.");
     await speichern("lektionen", id, { ...S.lektionen[id], matAuftrag: { erstellt: Date.now(), wunsch, loesungen: loes, liste: auf, hinweis } });
     await lauf(id);

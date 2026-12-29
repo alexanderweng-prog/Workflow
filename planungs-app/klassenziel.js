@@ -1,4 +1,4 @@
-/* Teil 22: Klassenziel. Die ganze Klasse sammelt richtige Antworten in der Lern-App (Klasse → Lern-App-Auswertung, Beamer-Werkzeug «Klassenziel»).
+/* Teil 22: Klassenziel. Die ganze Klasse sammelt richtige Antworten in der Lern-App (Klasse → Lern-App, Beamer-Werkzeug «Klassenziel»).
    Ein Dokument pro Klasse: lerninhalte/kz-<Klasse> { ziel: true, klasseId, inhalt: { ziel: { anzahl, belohnung, ab, bis } } }, gesendet über __PK.senden.
    Stand: Supabase-Funktion lernapp_ziel(code), eine Zahl; jede Aufgabe zählt höchstens 25-mal pro Tag. */
 {
@@ -43,7 +43,7 @@ const nachCode = async (kid) => { if (ziel(kid)) await window.__PK.senden(kid, "
 // Beamer: Inhalt des Werkzeugs; holt den Stand höchstens alle 30 Sekunden und meldet sich danach
 let laeuft = false, versucht = 0;
 function beamer(kid) {
-  const z = ziel(kid), s = stand(kid); if (!z) return `<p class="klein">Zuerst ein Klassenziel starten (Klasse → Lern-App-Auswertung)</p>`;
+  const z = ziel(kid), s = stand(kid); if (!z) return `<p class="klein">Zuerst ein Klassenziel starten (Klasse → Lern-App)</p>`;
   if (!s) return `<p class="klein">Klassenziel wird geladen …</p>`;
   const kl = 'class="klein" style="font-size:max(13px,min(5.6cqw,12cqh));line-height:1.15;margin:0"';
   return `<p ${kl}><b>${s.n >= z.anzahl ? "🎉 Klassenziel erreicht!" : "Klassenziel"}</b></p><p class="gross" style="font-size:max(18px,min(10cqw,24cqh));line-height:1.05;margin:0">${zahl(s.n)} <span style="font-size:.55em">von ${zahl(z.anzahl)}</span></p><div class="kz-balken" style="flex:none;width:86%;height:max(9px,9cqh);border-radius:99px;background:#fff;overflow:hidden"><div style="height:100%;width:${Math.min(100, 100 * s.n / z.anzahl)}%;background:var(--d)"></div></div>${z.belohnung ? `<p ${kl}>🎁 ${esc(z.belohnung)}</p>` : ""}`;

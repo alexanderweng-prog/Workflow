@@ -37,7 +37,7 @@ function mischen(alt, neu) {
 // ---------- Mit Claude erstellen ----------
 async function erstelle(id, wunsch = "") {
   const l = S.lektionen[id], ph = l.phasen || [], dauer = dauerVon(l), vorgabe = window.__LP?.kompVon(l).length ? window.__LP.textVon(l) : "", sport = /sport|bewegung/i.test(S.klassen[l.klasseId]?.fach || "");
-  if (!ph.length) throw new Error("Zuerst im Tab «Planung» den Ablauf erstellen.");
+  if (!ph.length) throw new Error("Zuerst im Tab «1 Planung» den Ablauf erstellen.");
   const mat = liste("material", m => m.lektionId === id && !P.NUR_LP.has(m.art)).map(m => `${P.MATERIALARTEN[m.art] || "Datei"} «${m.titel}»`).join(", ");
   const r = await K.frage(`Schreibe Lernziele und Verlauf einer Lektionspräparation für die Pädagogische Hochschule. Eine Praktikumsleitung muss die Lektion allein daraus nachvollziehen können. ${K.REGELN}
 ${K.materialKontext(l)}
@@ -108,7 +108,7 @@ function box(id) {
   ${m ? (off.length ? `<div class="hinweis"><strong>Noch offen:</strong><ul style="margin:6px 0 0">${off.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : `<div class="hinweis"><strong>Alle prüfbaren Punkte sind erfüllt.</strong> Ob der Inhalt stimmt, prüfst du selbst.</div>`) : ""}
   <div class="reihe" style="margin-top:10px"><button data-a="ph-angaben" data-id="${esc(id)}">Angaben fürs Deckblatt</button><button class="${m ? "" : "pri"}" data-a="ph-ki" data-id="${esc(id)}" ${ui.busy["ph" + id] ? "disabled" : ""}>${ui.busy["ph" + id] ? '<span class="lade"></span> Claude schreibt …' : m ? "Neu erstellen (ersetzt)" : "PH-Präparation erstellen"}</button>${m ? `<button data-a="ph-frisch" data-id="${esc(id)}">Deckblatt auffrischen</button>` : ""}</div></section>`;
 }
-aktionen["ph-ki"] = (el) => K.beschaeftigt("ph" + el.dataset.id, async () => { ui.offen = await erstelle(el.dataset.id); toast("PH-Präparation erstellt. Lies sie durch, bevor du sie abgibst.", 6000); });
+aktionen["ph-ki"] = (el) => K.beschaeftigt("ph" + el.dataset.id, async () => { ui.offen = await erstelle(el.dataset.id); P.neuFertig(el.dataset.id); P.oeffne("dich-" + el.dataset.id); toast("PH-Präparation erstellt. Lies sie durch, bevor du sie abgibst.", 6000); });
 aktionen["ph-frisch"] = async (el) => { const m = dok(el.dataset.id); await speichern("material", m.id, { ...S.material[m.id], inhalt: auffrischen(el.dataset.id, structuredClone(m.inhalt)), vorher: m.inhalt, geaendertInhalt: Date.now() }); render(); toast("Angaben, Kompetenzen, Zielsetzungen und Beilagen sind auf dem neusten Stand."); };
 aktionen["ph-angaben"] = (el) => {
   const id = el.dataset.id, a = allg(), p = S.lektionen[id].ph || {}, f = (n, label, wert, x = "") => `<div class="feld"><label for="ph-${n}">${label}</label><input id="ph-${n}" value="${esc(wert ?? "")}" ${x}></div>`;

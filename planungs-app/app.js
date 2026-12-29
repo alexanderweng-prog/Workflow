@@ -163,6 +163,17 @@ const liste = (koll, filter = () => true) => Object.entries(S[koll]).map(([id, v
 const einst = () => S.einstellungen.allgemein || {};
 const methodenKatalog = () => (einst().methoden ?? METHODEN_START).split("\n").map(z => z.trim()).filter(z => z && /\s[–-]\s/.test(z)).map(z => { const [name, ...rest] = z.split(/\s+[–-]\s+/); return { name: name.trim(), text: rest.join(" – ").trim() }; });
 
+// ---------- Zugeklappte Teile ----------
+// Selten Gebrauchtes steht hinter einer Zeile. Offen oder zu merkt sich die App bis zum Schliessen. __allesAuf: nur für Tests
+const istAuf = (k, start = false) => !!window.__allesAuf || (ui.auf?.[k] ?? start);
+const klapp = (k, titel, kurz, inhalt, start) => inhalt ? `<details class="klapp" data-klapp="${esc(k)}" ${istAuf(k, start) ? 'open data-war="1"' : ""}><summary><strong>${esc(titel)}</strong>${kurz ? ` <span class="mut klein-t">${esc(kurz)}</span>` : ""}</summary><div class="klapp-i">${inhalt}</div></details>` : "";
+document.addEventListener("toggle", (ev) => { const d = ev.target, k = d.dataset?.klapp; if (!k || d.open === !!d.dataset.war) return; (ui.auf ||= {})[k] = d.open; if (d.open) d.dataset.war = "1"; else delete d.dataset.war; }, true);
+const oeffne = (k) => { (ui.auf ||= {})[k] = true; };
+// Zusatzfunktionen: sichtbar, wenn eingeschaltet oder schon benutzt
+const ZUSATZ = { gruppen: ["Gruppen einteilen", "Gruppen und Teams auslosen, auch auf dem Beamer"], wiederholung: ["Wiederholung", "schwache Aufgaben nach einigen Tagen nochmals stellen"], probetest: ["Probetest", "Übungstest vor einer Prüfung in der Lern-App"], klassenziel: ["Klassenziel", "die Klasse sammelt gemeinsam richtige Antworten"] };
+const benutzt = { gruppen: () => Object.keys(S.einstellungen).some(k => k.startsWith("gr-")), wiederholung: () => liste("lerninhalte", x => x.wiederholung).length > 0, probetest: () => liste("lerninhalte", x => x.pruefungId).length > 0, klassenziel: () => Object.keys(S.lerninhalte).some(k => k.startsWith("kz-")) };
+const zusatz = (k) => !!window.__allesAuf || (einst().zusatz?.[k] ?? benutzt[k]());
+
 // ---------- Rendern ----------
 let renderAusstehend = false;
 function formularAktiv() { const a = document.activeElement; return a && $("#app").contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
@@ -179,7 +190,7 @@ document.addEventListener("click", (ev) => {
 document.addEventListener("focusout", () => setTimeout(() => { if (renderAusstehend && !formularAktiv() && !$("#dlg").open) { renderAusstehend = false; render(); } }, 50));
 
 const ui = { klasseTab: "plan", lektionTab: "planung", erfFilter: "", busy: {} };
-function route() { const h = location.hash.slice(1) || "start"; const m = h.match(/^([a-z]+)-(.+)$/); return m ? { r: m[1], id: m[2] } : { r: h }; }
+function route() { let h = location.hash.slice(1) || "start"; if (h === "woche") h = "start"; const m = h.match(/^([a-z]+)-(.+)$/); return m ? { r: m[1], id: m[2] } : { r: h }; }
 
 function render() {
   const { r, id } = route();
@@ -192,7 +203,6 @@ function render() {
     else if (r === "k" && S.klassen[id] && !S.klassen[id].nurArchiv) html = ansichtKlasse(id);
     else if (r === "l" && S.lektionen[id]) html = ansichtLektion(id);
     else if (r === "b" && S.blaetter[id] && window.__BLATT) html = window.__BLATT.ansicht(id);
-    else if (r === "woche" && window.__WO) html = window.__WO.ansicht();
     else if ((r === "archiv" || r === "k" && S.klassen[id]) && window.__AR) html = window.__AR.ansicht();
     else if (r === "lehrplan" && S.lehrplan[id] && window.__LP) html = window.__LP.ansicht(id);
     else if (r === "erfahrungen") html = ansichtErfahrungen();
@@ -200,8 +210,13 @@ function render() {
     else if (r === "hilfe" || r === "hilfe-") html = window.__HILFE ? window.__HILFE(id) : "";
     else html = ansichtStart();
   } catch (e) { console.error(e); html = `<div class="hinweis fehler">Anzeigefehler: ${esc(e.message)}</div>`; }
-  const scroll = window.scrollY;
+  // Fokus und angefangene Eingaben unter «+ Neu» überstehen das Neuzeichnen
+  const scroll = window.scrollY, ak = document.activeElement, gleich = app.contains(ak) && ak.dataset.a ? { ...ak.dataset } : null;
+  const entwurf = app.dataset.ort === location.hash ? $$("#m-art, #m-titel, #m-wunsch, #alles-wunsch").map(e => [e.id, e.value]) : [];
+  app.dataset.ort = location.hash;
   app.innerHTML = (dbFehler ? `<div class="hinweis fehler">${esc(dbFehler)}</div>` : "") + html;
+  for (const [i, v] of entwurf) { const e = document.getElementById(i); if (e && v) e.value = v; }
+  if (gleich) $$("[data-a]").find(e => app.contains(e) && ["a", "id", "v"].every(k => e.dataset[k] === gleich[k]))?.focus({ preventScroll: true });
   window.scrollTo(0, scroll);
   nachRender(); if (window.__BE) window.__BE.nachRender(); if (window.__LV) window.__LV.nachRender(); if (window.__KO) window.__KO.zeichne();
 }
@@ -225,23 +240,17 @@ function lektionZeile(l, mitKlasse) {
 
 function ansichtStart() {
   const klassen = klassenAktiv().sort((a, b) => klassenName(a).localeCompare(klassenName(b)));
-  const h = heute(), bis = plusTage(h, 7);
-  const woche = liste("lektionen", l => l.datum >= h && l.datum <= bis && l.status !== "ausfall" && lektionAktiv(l)).sort((a, b) => a.datum.localeCompare(b.datum));
+  const h = heute();
   const offen = liste("lektionen", l => l.datum < h && (l.status || "geplant") !== "besprochen" && l.status !== "ausfall" && lektionAktiv(l)).sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 8);
-  const ohnePlan = woche.filter(l => !(l.phasen || []).length), prOffen = pruefungenOffen();
+  const prOffen = pruefungenOffen();
   return `
-  <section class="held">
-    <h1>${esc(fmtLang(h))}</h1>
-    <p>${woche.length ? `${woche.length} Lektion${woche.length > 1 ? "en" : ""} in den nächsten 7 Tagen${ohnePlan.length ? `, ${ohnePlan.length} davon noch ohne Ablauf` : ""}.` : "Keine Lektionen in den nächsten 7 Tagen geplant."}
-    ${offen.length ? ` ${offen.length} gehaltene Lektion${offen.length > 1 ? "en warten" : " wartet"} auf die Nachbesprechung.` : ""}</p>
-  </section>
-  ${prOffen.length ? `<div class="hinweis" id="pr-offen" style="margin-top:16px"><strong>${prOffen.length === 1 ? "Eine Prüfung ist" : prOffen.length + " Prüfungen sind"} vorbei, aber noch auf «geplant»:</strong>${prOffen.map(pruefungZeile).join("")}</div>` : ""}
-  <div class="zwei" style="margin-top:20px">
-    <section><div class="reihe zwischen"><h2>Nächste 7 Tage</h2><a class="btn klein" href="#woche">Wochenüberblick</a></div>${woche.length ? woche.map(l => lektionZeile(l, true)).join("") : `<p class="mut">Nichts geplant.</p>`}</section>
-    <section><h2>Nachbesprechung offen</h2>${offen.length ? offen.map(l => lektionZeile(l, true)).join("") : `<p class="mut">Alles besprochen.</p>`}</section>
-  </div>
+  <div class="reihe zwischen"><h1>${esc(fmtLang(h))}</h1>${hl("start")}</div>
+  ${klassen.length ? `<nav class="reihe kl-schnell" aria-label="Klassen">${klassen.map(k => `<a class="btn klein" href="#k-${esc(k.id)}" style="border-inline-start:6px solid ${esc(farbe(k))}">${esc(klassenName(k))}</a>`).join("")}</nav>` : ""}
+  ${prOffen.length ? `<div class="hinweis" id="pr-offen"><strong>${prOffen.length === 1 ? "Eine Prüfung ist" : prOffen.length + " Prüfungen sind"} vorbei, aber noch auf «geplant»:</strong>${prOffen.map(pruefungZeile).join("")}</div>` : ""}
+  ${offen.length ? klapp("nb-offen", "Nachbesprechung offen", anz(offen.length, "Lektion", "Lektionen"), offen.map(l => lektionZeile(l, true)).join(""), offen.length < 4) : ""}
+  ${klassen.length && window.__WO ? window.__WO.ansicht() : ""}
   <section style="margin-top:28px">
-    <div class="reihe zwischen"><h2>Klassen und Fächer</h2><div class="reihe">${hl("start")}<button class="pri" data-a="klasse-neu">+ Klasse / Fach</button></div></div>
+    <div class="reihe zwischen"><h2>Klassen und Fächer</h2><div class="reihe"><button class="pri" data-a="klasse-neu">+ Klasse / Fach</button></div></div>
     ${klassen.length ? `<div class="raster">${klassen.map(klassenKarte).join("")}</div>` :
       `<div class="leer"><p><strong>Noch keine Klasse.</strong></p><p class="mut">Lege für jede Kombination aus Fach und Klasse einen Eintrag an, z. B. «MuI 7a» und «Sport 7a». Danach erstellst du die Jahresplanung.</p><button class="pri" data-a="klasse-neu">Erste Klasse anlegen</button></div>`}
     ${Object.values(S.klassen).some(k => k.archiviert && !k.nurArchiv) ? `<p style="margin-top:14px"><a href="#archiv">Archivierte Klassen ansehen</a></p>` : ""}
@@ -268,7 +277,8 @@ function klassenKarte(k) {
 // ---------- Ansicht: Klasse ----------
 function ansichtKlasse(id) {
   const k = S.klassen[id];
-  const tabs = [["plan", "Jahresplanung"], ["themen", "Themen & Prüfungen"], ...(lernapp(k) && window.__AUSW ? [["ausw", "Lern-App-Auswertung"]] : []), ...(window.__GR ? [["gruppen", "Gruppen"]] : []), ["einst", "Einstellungen"]];
+  const tabs = [["plan", "Jahresplanung"], ["themen", "Themen & Prüfungen"], ...(lernapp(k) && window.__AUSW ? [["ausw", "Lern-App"]] : []), ...(window.__GR && zusatz("gruppen") ? [["gruppen", "Gruppen"]] : []), ["einst", "Einstellungen"]];
+  if (ui.klasseTab === "gruppen" && !zusatz("gruppen")) ui.klasseTab = "plan";
   if (ui.klasseTab === "ausw" && !(lernapp(k) && window.__AUSW)) ui.klasseTab = "plan";
   let inhalt = "";
   if (ui.klasseTab === "themen") inhalt = klasseThemen(id);
@@ -349,7 +359,7 @@ function klasseThemen(id) {
       ${ts.map(t => `<label class="chip" style="color:inherit"><input type="checkbox" style="width:auto" data-a="pruefung-thema" data-id="${esc(p.id)}" data-v="${esc(t.id)}" ${(p.themen || []).includes(t.id) ? "checked" : ""}> ${esc(t.titel)}</label>`).join("") || '<span class="mut">Zuerst Themen anlegen.</span>'}</div></fieldset>
       <div class="reihe zwischen"><span class="chip ${p.status === "geschrieben" ? "besprochen" : ""}">${p.status === "geschrieben" ? "geschrieben" : "geplant"}</span>
       <div class="reihe">${p.status !== "geschrieben" ? `<button class="klein akzent" data-a="pruefung-fertig" data-id="${esc(p.id)}">Prüfung geschrieben → Themen in Repetition</button>` : ""}
-      <button class="klein ghost" data-a="pruefung-weg" data-id="${esc(p.id)}">Löschen</button></div></div>${window.__PT ? window.__PT.karte(p.id) : ""}</div>`).join("") : `<p class="mut">Noch keine Prüfungen.</p>`}
+      <button class="klein ghost" data-a="pruefung-weg" data-id="${esc(p.id)}">Löschen</button></div></div>${window.__PT && zusatz("probetest") ? window.__PT.karte(p.id) : ""}</div>`).join("") : `<p class="mut">Noch keine Prüfungen.</p>`}
     ${window.__PT ? window.__PT.verwaist(id) : ""}
   </section>`;
 }
@@ -387,31 +397,30 @@ function klasseEinstellungen(id) {
 function ansichtLektion(id) {
   const l = S.lektionen[id], k = S.klassen[l.klasseId] || {}, t = themaVon(l);
   const ts = liste("themen", x => x.klasseId === l.klasseId).sort((a, b) => (a.reihe || 0) - (b.reihe || 0));
-  const tabs = [["planung", "1 Planung"], ["material", "2 Material"], ...(window.__UN ? [["unterricht", "3 Unterricht"]] : []), ["nach", "4 Nachbesprechung"], ["publ", "5 Veröffentlichen"]];
+  const tabs = [["planung", "1 Planung"], ["material", "2 Material"], ...(window.__UN ? [["unterricht", "3 Unterricht"]] : []), ["nach", "4 Nachbesprechung"]];
   let inhalt;
   if (ui.lektionTab === "material") inhalt = lektionMaterial(id);
   else if (ui.lektionTab === "unterricht" && window.__UN) inhalt = window.__UN.ansicht(id);
   else if (ui.lektionTab === "nach") inhalt = lektionNach(id);
-  else if (ui.lektionTab === "publ") inhalt = lektionPubl(id);
   else inhalt = lektionPlanung(id);
   const ls = lektionenVon(l.klasseId), i = ls.findIndex(x => x.id === id);
   return `<p class="klein-t"><a href="#k-${esc(l.klasseId)}">← ${esc(klassenName(k))}</a></p>
   <div class="reihe zwischen"><h1>${esc(l.titel || t?.titel || "Lektion")}</h1>
-    <div class="reihe">${i > 0 ? `<a class="btn klein" href="#l-${esc(ls[i - 1].id)}" aria-label="Vorherige Lektion">←</a>` : ""}${i < ls.length - 1 ? `<a class="btn klein" href="#l-${esc(ls[i + 1].id)}" aria-label="Nächste Lektion">→</a>` : ""}${window.__AR ? window.__AR.knopf(id) : ""}<button class="klein ghost" data-a="lektion-weg" aria-label="Lektion löschen" title="Lektion löschen">🗑 Löschen</button></div></div>
-  <div class="reihe l-kopf" style="margin-bottom:6px">
+    <div class="reihe">${i > 0 ? `<a class="btn klein" href="#l-${esc(ls[i - 1].id)}" aria-label="Vorherige Lektion">←</a>` : ""}${i < ls.length - 1 ? `<a class="btn klein" href="#l-${esc(ls[i + 1].id)}" aria-label="Nächste Lektion">→</a>` : ""}${window.__AR ? window.__AR.knopf(id) : ""}${ui.lektionTab === "planung" || window.__allesAuf ? `<button class="klein ghost" data-a="lektion-weg" aria-label="Lektion löschen" title="Lektion löschen">🗑 Löschen</button>` : ""}</div></div>
+  ${ui.lektionTab === "planung" || window.__allesAuf ? `<div class="reihe l-kopf" style="margin-bottom:6px">
     <input type="date" data-b="lektionen|${esc(id)}|datum" value="${esc(l.datum || "")}" style="width:auto" aria-label="Datum">
     <select data-b="lektionen|${esc(id)}|dauer" style="width:auto" aria-label="Dauer"><option value="45" ${+l.dauer !== 90 ? "selected" : ""}>45′</option><option value="90" ${+l.dauer === 90 ? "selected" : ""}>90′</option></select>
     <select data-b="lektionen|${esc(id)}|themaId" style="width:auto;max-width:260px" aria-label="Thema"><option value="">– Thema –</option>${ts.map(x => `<option value="${esc(x.id)}" ${x.id === l.themaId ? "selected" : ""}>${esc(x.titel)}</option>`).join("")}</select>
     <select data-b="lektionen|${esc(id)}|status" style="width:auto" aria-label="Status">${Object.entries(STATUS).map(([v, n]) => `<option value="${v}" ${(l.status || "geplant") === v ? "selected" : ""}>${n}</option>`).join("")}</select>
     <span class="mut">${esc(fmtLang(l.datum))}</span>${t?.buch ? `<span class="chip" title="Lehrmittel zum Thema">📖 ${esc(t.buch)}</span>` : ""}
-  </div>
-  <div class="tabs" role="tablist">${tabs.map(([v, n]) => `<button role="tab" aria-selected="${ui.lektionTab === v}" class="${ui.lektionTab === v ? "on" : ""}" data-a="ltab" data-v="${v}">${n}</button>`).join("")}${hl({ planung: "planung", material: "material", unterricht: "unterricht", nach: "nach", publ: "publ" }[ui.lektionTab] || "planung")}</div>
+  </div>` : `<p class="mut l-kopf">${[esc(fmtLang(l.datum)), +l.dauer === 90 ? "90′" : "45′", esc(t?.titel || "ohne Thema"), esc(STATUS[l.status || "geplant"])].join(" · ")}</p>`}
+  <div class="tabs" role="tablist">${tabs.map(([v, n]) => `<button role="tab" aria-selected="${ui.lektionTab === v}" class="${ui.lektionTab === v ? "on" : ""}" data-a="ltab" data-v="${v}">${n}</button>`).join("")}${hl({ planung: "planung", material: "material", unterricht: "unterricht", nach: "nach" }[ui.lektionTab] || "planung")}</div>
   ${inhalt}`;
 }
 
 function methodenBox(id) {
   const l = S.lektionen[id], vs = l.methodenVorschlaege || [], ph = l.phasen || [];
-  return `<section class="karte flach" style="margin:0 0 18px">
+  return `<section class="karte">
     <div class="reihe zwischen"><h2 style="margin:0">Methoden-Vorschläge</h2>
     <button data-a="meth-ki" ${ui.busy["meth" + id] ? "disabled" : ""}>${ui.busy["meth" + id] ? '<span class="lade"></span> Claude wählt …' : vs.length ? "Neue Vorschläge" : "3–5 Methoden vorschlagen"}</button></div>
     <p class="mut klein-t">Aus deinem Methodenkatalog (Einstellungen), passend zu Zielen, Phasen und Erfahrungen.</p>
@@ -444,7 +453,7 @@ function lektionPlanung(id) {
     <div class="feld"><label for="pl-ziel">Ziel in einem Satz (für die Jahresplanung)</label><input id="pl-ziel" data-b="lektionen|${esc(id)}|ziel" value="${esc(l.ziel || "")}"></div>
   </div>
   <div class="feld"><label for="pl-ziele">Lernziele (eine Zeile pro Ziel: Die SuS können …)</label><textarea id="pl-ziele" rows="3" data-b="lektionen|${esc(id)}|ziele">${esc(l.ziele || "")}</textarea></div>
-  ${window.__LP ? window.__LP.boxLektion(id) : ""}
+  ${window.__LP ? klapp("lp-" + id, "Lehrplanbezug", ((n) => n ? anz(n, "Kompetenz", "Kompetenzen") : "keine Kompetenz gewählt")(window.__LP.kompVon(l).length), window.__LP.boxLektion(id)) : ""}
   <div class="reihe zwischen"><h2>Ablauf</h2><span class="${summe === dauer ? "mut" : ""}" ${summe !== dauer ? 'style="color:var(--schlecht)"' : ""}>${summe}′ von ${dauer}′</span></div>
   <div class="scroll"><table class="phasen stack"><thead><tr><th style="width:130px">Phase</th><th style="width:70px">Min.</th><th>Inhalt / Auftrag</th><th style="width:150px">Sozialform</th><th style="width:160px">Methode</th><th style="width:150px">Material</th><th style="width:90px"></th></tr></thead><tbody>
   ${ph.map((p, i) => `<tr>
@@ -460,76 +469,74 @@ function lektionPlanung(id) {
   <datalist id="phasenliste">${PHASEN.map(p => `<option>${p}</option>`).join("")}</datalist>
   <datalist id="sozialliste">${SOZIALFORMEN.map(p => `<option>${p}</option>`).join("")}</datalist>
   <button class="klein" data-a="ph-neu" style="margin:8px 0 18px">+ Phase</button>
-  ${methodenBox(id)}
-  <div class="zwei">
+  ${klapp("meth-" + id, "Methoden-Vorschläge", (l.methodenVorschlaege || []).length ? anz(l.methodenVorschlaege.length, "Vorschlag", "Vorschläge") : "aus deinem Katalog", methodenBox(id))}
+  ${klapp("diff-" + id, "Differenzierung und Hausaufgabe", [l.differenzierung && "Differenzierung", l.hausaufgabe && "Hausaufgabe"].filter(Boolean).join(" und ") ? [l.differenzierung && "Differenzierung", l.hausaufgabe && "Hausaufgabe"].filter(Boolean).join(" und ") + " eingetragen" : "leer", `<div class="zwei">
     <div class="feld"><label for="pl-diff">Differenzierung</label><textarea id="pl-diff" data-b="lektionen|${esc(id)}|differenzierung">${esc(l.differenzierung || "")}</textarea></div>
     <div class="feld"><label for="pl-ha">Hausaufgabe / Sicherheit und Organisation</label><textarea id="pl-ha" data-b="lektionen|${esc(id)}|hausaufgabe">${esc(l.hausaufgabe || "")}</textarea></div>
-  </div>
+  </div>`)}
   ${l.materialVorschlaege?.length ? `<div class="hinweis"><strong>Material laut Planung:</strong> ${l.materialVorschlaege.map(m => esc(MATERIALARTEN[m.art] || m.art) + " «" + esc(m.titel) + "»").join(", ")}. <button class="klein" data-a="ltab" data-v="material">Zum Material</button></div>` : ""}`;
 }
 
 function lektionMaterial(id) {
-  const l = S.lektionen[id];
-  const rang = (m) => { const i = ART_REIHE.indexOf(m.art); return i < 0 ? 9 : i; };
-  const ms = liste("material", m => m.lektionId === id).sort((a, b) => rang(a) - rang(b) || (a.erstellt || 0) - (b.erstellt || 0));
-  const vorschlaege = window.__KP.offene(id);
-  const hatPrae = ms.some(m => m.art === "praeparation"), hatMeth = ms.some(m => m.art === "methoden");
-  const methoden = [...new Set((l.phasen || []).map(p => (p.methode || "").trim()).filter(Boolean))];
+  const l = S.lektionen[id], nach = (a, b) => (a.erstellt || 0) - (b.erstellt || 0), rang = (m) => { const i = ART_REIHE.indexOf(m.art); return i < 0 ? 9 : i; };
+  const ms = liste("material", m => m.lektionId === id), fuerDich = (m) => NUR_LP.has(m.art) || m.art === "loesung";
+  const klasse = ms.filter(m => !fuerDich(m)).sort(nach), dich = ms.filter(fuerDich).sort((a, b) => rang(a) - rang(b) || nach(a, b));
+  const blaetter = window.__BLATT ? window.__BLATT.zeilen(id) : "", app = window.__LI ? window.__LI.karte(id) : "", eig = eigeneDateien(id);
+  const hoch = klasse.filter(m => m.onedriveUrl).length;
   return `
-  <section class="karte" style="margin-bottom:18px;border-top:6px solid var(--acc)">
-    <h2>Alles für die Lektion erstellen</h2>
-    ${(l.phasen || []).length ? `
-    ${window.__KP.status(id)}
-    ${vorschlaege.length && !ui.busy["alles" + id] ? `<p><strong>${vorschlaege.length === 1 ? "1 geplante Unterlage ist" : vorschlaege.length + " geplante Unterlagen sind"} noch nicht erstellt.</strong></p>` : ""}
-    <p class="klein-t">Claude erstellt aus der Planung, was du ankreuzt. Danach kannst du jedes Dokument ansehen, mit Claude überarbeiten oder von Hand bearbeiten.</p>
-    <label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" id="alles-mat" ${vorschlaege.length ? "checked" : "disabled"}> Unterlagen für die Klasse${vorschlaege.length ? `: ${vorschlaege.map(v => esc((MATERIALARTEN[v.art] || v.art) + " «" + v.titel + "»")).join(", ")}` : " (alle Vorschläge aus der Planung sind schon erstellt)"}</label>
-    <label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" id="alles-prae" ${hatPrae ? "" : "checked"}> Präparationsplanung (Verlauf mit Lehrperson- und Schülertätigkeit, Vorbereitung, Reserve)${hatPrae ? " – ersetzt die bestehende" : ""}</label>
-    <label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" id="alles-meth" ${hatMeth || !methoden.length ? "" : "checked"} ${methoden.length ? "" : "disabled"}> Erklärung der Methoden${methoden.length ? `: ${esc(methoden.join(", "))}` : " (keine Methoden im Ablauf)"}${hatMeth ? " – ersetzt die bestehende" : ""}</label>
-    ${window.__KP.loesFeld(id)}
-    <div class="feld" style="margin-top:8px"><label for="alles-wunsch">Wünsche für alle Dokumente (optional)</label><input id="alles-wunsch" placeholder="z. B. einfache Sprache, 2 Niveaus, Bezug zum Lehrmittel"></div>
-    <div class="reihe"><button class="pri" data-a="alles-ki" ${ui.busy["alles" + id] ? "disabled" : ""}>${ui.busy["alles" + id] ? '<span class="lade"></span> ' + esc(ui.allesStatus?.[id] || "Claude erstellt …") : "Alles erstellen"}</button>${window.__KP.fehltKnopf(id)}</div>
-    <p class="mut klein-t">Präparation und Methodenerklärung sind nur für dich: Sie gehen nicht in OneDrive der Klasse und nicht in die Lern-App.</p>` : `<p class="mut">Zuerst im Tab «Planung» den Ablauf erstellen. Daraus entstehen Unterlagen, Präparation und Methodenerklärung.</p>`}
-  </section>
-  ${window.__PH ? window.__PH.box(id) : ""}
-  ${window.__LI ? window.__LI.vorher(id) : ""}
-  ${window.__BLATT ? window.__BLATT.karte(id) : ""}
-  ${window.__MED ? window.__MED.karteHoch(id) : ""}
-  <div class="karte flach" style="margin-bottom:18px">
-    <h2>Einzelnes Dokument erstellen</h2>
-    ${vorschlaege.length ? `<p class="klein-t">Vorschläge aus der Planung: ${vorschlaege.map((v, i) => `<button class="klein" data-a="mat-vorschlag" data-v="${i}">${esc(MATERIALARTEN[v.art] || v.art)}: ${esc(v.titel)}</button>`).join(" ")}</p>` : ""}
-    <div class="zwei"><div class="feld"><label for="m-art">Art</label><select id="m-art">${Object.entries(MATERIALARTEN).map(([v, n]) => `<option value="${v}" ${v === "arbeitsblatt" ? "selected" : ""}>${n}</option>`).join("")}</select></div>
-    <div class="feld"><label for="m-titel">Titel</label><input id="m-titel" placeholder="z. B. Phishing-Mails erkennen"></div></div>
-    <div class="feld"><label for="m-wunsch">Wünsche (Umfang, Niveau, Aufgabentypen, Bezug zu Lehrmittel)</label><textarea id="m-wunsch" rows="2"></textarea></div>
-    <div class="reihe"><button class="pri" data-a="mat-ki" ${ui.busy["mat" + id] ? "disabled" : ""}>${ui.busy["mat" + id] ? '<span class="lade"></span> Claude erstellt …' : "Mit Claude erstellen"}</button>
-    <button data-a="mat-leer">Leer beginnen und selber schreiben</button></div>
-    <p class="klein-t" style="margin:12px 0 0"><label class="btn klein ghost" style="margin:0;color:inherit">Andere Datei nur für OneDrive<input type="file" data-a="mat-datei" multiple hidden></label> <span class="mut">bleibt bis zum Veröffentlichen nur in diesem Fenster</span></p>
-  </div>
-  ${window.__D ? window.__D.karte(id) : ""}
-  ${ms.length ? ms.map(m => materialKarte(m)).join("") : `<p class="mut">Noch kein Material.</p>`}
-  ${eigeneDateien(id).length ? `<h3>Eigene Dateien (noch nicht hochgeladen)</h3><ul>${eigeneDateien(id).map(f => `<li>${esc(f.name)} (${Math.round(f.size / 1024)} KB)</li>`).join("")}</ul>` : ""}`;
+  ${window.__KP.status(id)}
+  ${neuesMaterial(id, !ms.length && !blaetter && !app)}
+  <h2 class="mat-t">Für die Klasse</h2>
+  ${klasse.length || blaetter || app ? klasse.map(materialKarte).join("") + blaetter + app + `<p class="mut klein-t">Freigeben für die Klasse: Tab «3 Unterricht».</p>` : `<p class="mut">Noch kein Material.</p>`}
+  ${dich.length ? klapp("dich-" + id, "Nur für dich", dich.map(m => m.art === "loesung" ? "Lösung" : MATERIALARTEN[m.art]).filter((x, i, a) => a.indexOf(x) === i).join(", ") + ` (${dich.length})`, (window.__PH && dich.some(m => m.art === "praepph") ? window.__PH.box(id) : "") + dich.map(materialKarte).join("")) : ""}
+  ${klasse.length || eig.length || dich.length ? klapp("od-" + id, "In OneDrive hochladen", eig.length ? `${anz(eig.length, "Datei", "Dateien")} noch nicht hochgeladen` : hoch ? `${hoch} von ${klasse.length} hochgeladen` : "", oneDrive(id)) : ""}
+  ${window.__D ? klapp("stil", "Aussehen der Unterlagen", "Stil, Farbe und Schrift für das Thema", window.__D.karte(id)) : ""}`;
 }
+// Ein einziger Ort zum Erstellen: «+ Neu», dann die Art wählen
+function neuesMaterial(id, leer) {
+  const l = S.lektionen[id], ph = (l.phasen || []).length, vs = window.__KP.offene(id), busy = ui.busy["alles" + id];
+  const arten = [["plan", "Alles aus der Planung"], ["dok", "Einzelnes Dokument"], ...(window.__LI?.neu(id) ? [["app", "Üben in der Lern-App"]] : []), ...(window.__PH && ph && !liste("material", m => m.lektionId === id && m.art === "praepph").length ? [["ph", "PH-Präparation"]] : []), ...(window.__MED ? [["datei", "Eigene Datei"]] : [])];
+  const wahl = ui.matNeu?.[id] ?? (leer ? "plan" : ""), an = arten.some(([v]) => v === wahl) ? wahl : "", zeig = (v) => window.__allesAuf || an === v;
+  const FORM = {
+    plan: () => !ph ? `<p class="mut">Zuerst im Tab «1 Planung» den Ablauf erstellen. Daraus entstehen die Unterlagen.</p>` : `
+      <p>${vs.length ? `Noch nicht erstellt: ${vs.map(v => esc((MATERIALARTEN[v.art] || v.art) + " «" + v.titel + "»")).join(", ")}.` : "Alles, was in der Planung steht, ist erstellt."}</p>
+      ${window.__KP.loesFeld(id)}
+      <div class="feld" style="margin-top:8px"><label for="alles-wunsch">Wünsche für alle Dokumente (optional)</label><input id="alles-wunsch" placeholder="z. B. einfache Sprache, 2 Niveaus, Bezug zum Lehrmittel"></div>
+      <div class="reihe"><button class="pri" data-a="alles-ki" ${busy ? "disabled" : ""}>${busy ? '<span class="lade"></span> ' + esc(ui.allesStatus?.[id] || "Claude erstellt …") : "Alles erstellen"}</button>${window.__KP.fehltKnopf(id)}</div>`,
+    dok: () => { const b = ui.busy["mat" + id] || ui.busy["blatt" + id]; return `
+      ${vs.length ? `<p class="klein-t">Aus der Planung: ${vs.map((v, i) => `<button class="klein" data-a="mat-vorschlag" data-v="${i}">${esc(MATERIALARTEN[v.art] || v.art)}: ${esc(v.titel)}</button>`).join(" ")}</p>` : ""}
+      <div class="zwei"><div class="feld"><label for="m-art">Art</label><select id="m-art">${Object.entries(MATERIALARTEN).filter(([v]) => !/^praep/.test(v)).flatMap(([v, n]) => v === "arbeitsblatt" ? [[v, n], ["digital", "Arbeitsblatt nur am Gerät (Lernkontrolle)"]] : v === "methoden" ? [] : [[v, n]]).concat([["methoden", "Methodenerklärung (nur für dich)"]]).map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select></div>
+      <div class="feld"><label for="m-titel">Titel</label><input id="m-titel" placeholder="z. B. Phishing-Mails erkennen"></div></div>
+      <div class="feld"><label for="m-wunsch">Wünsche (Umfang, Niveau, Aufgabentypen, Bezug zu Lehrmittel)</label><textarea id="m-wunsch" rows="2"></textarea></div>
+      <div class="reihe"><button class="pri" data-a="mat-ki" ${b ? "disabled" : ""}>${b ? '<span class="lade"></span> Claude erstellt …' : "Mit Claude erstellen"}</button><button data-a="mat-leer">Leer beginnen</button></div>
+      <p class="mut klein-t" style="margin:8px 0 0">Ein Arbeitsblatt lässt sich drucken und am Gerät ausfüllen. «Nur am Gerät» korrigiert sich ganz selbst.</p>`; },
+    app: () => window.__LI.neu(id), ph: () => window.__PH.box(id), datei: () => window.__MED.karteHoch(id)
+  };
+  if (!an && !window.__allesAuf) return `<div class="reihe" style="margin-bottom:14px"><button class="pri" data-a="mn" data-v="${vs.length && ph ? "plan" : "dok"}">+ Neu</button>${vs.length ? `<span class="klein-t">${anz(vs.length, "Unterlage aus der Planung fehlt", "Unterlagen aus der Planung fehlen")} noch</span>` : ""}</div>`;
+  return `<section class="karte mat-neu" id="mat-neu"><div class="reihe zwischen"><h2>Neues Material</h2>${leer ? "" : `<button class="klein ghost" data-a="mn" data-v="">Schliessen</button>`}</div>
+    <div class="wahl" role="group" aria-label="Was erstellen?">${arten.map(([v, n]) => `<button data-a="mn" data-v="${v}" aria-pressed="${an === v}">${n}</button>`).join("")}</div>
+    ${arten.map(([v]) => zeig(v) ? `<div class="mn-form">${FORM[v]()}</div>` : "").join("")}</section>`;
+}
+const neuFertig = (id) => { if (ui.matNeu) ui.matNeu[id] = ""; };
 const eigene = new Map(); // lektionId -> File[]
 const eigeneDateien = (id) => eigene.get(id) || [];
 
 function materialKarte(m) {
-  if (m.datei && window.__MED) return window.__MED.karteDatei(m);
-  const praes = m.art === "praesentation";
-  const i = m.inhalt || {};
-  return `<article class="karte" style="margin-bottom:14px">
-    <div class="reihe zwischen"><div><span class="chip ${NUR_LP.has(m.art) ? "besprochen" : ""}">${esc(MATERIALARTEN[m.art] || m.art || "Datei")}</span> <strong>${esc(m.titel)}</strong>${NUR_LP.has(m.art) ? ` <span class="mut klein-t">nur für dich</span>` : ""}${m.onedriveUrl && /^https:\/\//.test(m.onedriveUrl) ? ` · <a href="${esc(m.onedriveUrl)}" class="klein-t">in OneDrive</a>` : ""}</div>
-    <div class="reihe">${praes ? `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="pptx">PowerPoint</button><button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="html">HTML</button>` : `<button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="docx">Word</button><button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="html">HTML</button>`}
-      <button class="klein" data-a="dl" data-id="${esc(m.id)}" data-v="pdf">PDF</button>
-      <button class="klein" data-a="mat-zeigen" data-id="${esc(m.id)}">${ui.offen === m.id ? "Zuklappen" : "Ansehen"}</button>
-      ${m.inhalt ? `<button class="klein" data-a="mat-edit" data-id="${esc(m.id)}">Bearbeiten</button>` : ""}${m.original ? `<button class="klein ghost" data-a="mat-original" data-id="${esc(m.id)}">Original</button>` : ""}
-      <button class="klein ghost" data-a="mat-weg" data-id="${esc(m.id)}" aria-label="Material löschen">✕</button></div></div>
-    ${m.inhalt && !NUR_LP.has(m.art) ? window.__PR.kasten("material", m.id, m.inhalt) : ""}
-    ${window.__BLATT && ui.bearbeiten !== m.id ? window.__BLATT.materialZeile(m.id) : ""}
-    ${ui.bearbeiten === m.id ? editor(m) : ui.offen === m.id ? `<div style="margin-top:12px">${praes ? folienVorschau(i) : dokVorschau(i)}
-      ${m.vorher ? `<p class="klein-t" style="margin-top:10px">Zuletzt geändert ${esc(fmtZeit(m.geaendertInhalt))}. <button class="klein ghost" data-a="mat-undo" data-id="${esc(m.id)}">Letzte Änderung rückgängig</button></p>` : ""}
-      <div class="feld" style="margin-top:12px"><label for="rev-${esc(m.id)}">Überarbeiten: was soll Claude ändern?</label><textarea id="rev-${esc(m.id)}" rows="2" placeholder="z. B. Aufgabe 3 einfacher, eine Zuordnungsaufgabe ergänzen"></textarea></div>
-      <button data-a="mat-rev" data-id="${esc(m.id)}" ${ui.busy["rev" + m.id] ? "disabled" : ""}>${ui.busy["rev" + m.id] ? '<span class="lade"></span> Claude überarbeitet …' : "Überarbeiten"}</button>
-      ${m.art !== "loesung" && !praes && !NUR_LP.has(m.art) ? `<button data-a="mat-loesung" data-id="${esc(m.id)}" ${ui.busy["loe" + m.id] ? "disabled" : ""}>${ui.busy["loe" + m.id] ? '<span class="lade"></span> …' : "Lösung dazu erstellen"}</button>` : ""}
-    </div>` : ""}
+  const praes = m.art === "praesentation", i = m.inhalt || {}, offen = ui.offen === m.id, bearb = ui.bearbeiten === m.id, id = esc(m.id), lp = NUR_LP.has(m.art), d = m.datei;
+  const frei = S.unterricht[m.lektionId]?.frei?.["m:" + m.id]?.an, dl = (v, n) => `<button class="klein" data-a="dl" data-id="${id}" data-v="${v}">${n}</button>`;
+  const mehr = `<div class="reihe mat-mehr">${d ? window.__MED.dateiKnoepfe(m) : `${praes ? dl("pptx", "PowerPoint") : dl("docx", "Word")}${dl("pdf", "PDF")}${dl("html", "HTML")}${m.original ? `<button class="klein ghost" data-a="mat-original" data-id="${id}">Original</button>` : ""}`}
+      <button class="klein ghost" data-a="mat-weg" data-id="${id}" aria-label="${esc(m.titel)} löschen">Löschen</button></div>${window.__BLATT && !bearb && !d ? window.__BLATT.materialZeile(m.id) : ""}`;
+  return `<article class="karte mat-k" ${offen || bearb ? 'data-offen="1"' : ""}>
+    <div class="reihe zwischen"><div class="mat-n"><strong>${esc(m.titel)}</strong><br><span class="mut klein-t">${esc(d ? window.__MED.dateiArt(m) : MATERIALARTEN[m.art] || m.art || "Datei")}${m.onedriveUrl && /^https:\/\//.test(m.onedriveUrl) ? ` · <a href="${esc(m.onedriveUrl)}">in OneDrive</a>` : ""}</span>${frei ? ` <span class="chip gehalten">freigegeben</span>` : ""}</div>
+    <div class="reihe">${m.inhalt || d ? `<button class="klein" data-a="mat-zeigen" data-id="${id}" aria-expanded="${offen}">${offen ? "Zuklappen" : "Öffnen"}</button>` : ""}<button class="klein ghost" data-a="mat-mehr" data-id="${id}" aria-expanded="${istAuf("mm-" + m.id)}">Mehr</button></div></div>
+    ${istAuf("mm-" + m.id) ? mehr : ""}
+    ${m.inhalt && !lp ? window.__PR.kasten("material", m.id, m.inhalt) : ""}
+    ${bearb ? editor(m) : m.inhalt && (offen || window.__allesAuf) ? `<div class="reihe" style="margin-top:12px"><button data-a="mat-edit" data-id="${id}">Bearbeiten</button>${m.vorher ? `<button class="ghost" data-a="mat-undo" data-id="${id}">Letzte Änderung rückgängig</button><span class="mut klein-t">geändert ${esc(fmtZeit(m.geaendertInhalt))}</span>` : ""}</div>` : ""}
+    ${!bearb && offen ? d ? window.__MED.dateiAnsicht(m) : `<div style="margin-top:12px">
+      <div class="feld"><label for="rev-${id}">Was soll Claude ändern?</label><textarea id="rev-${id}" rows="2" placeholder="z. B. Aufgabe 3 einfacher, eine Zuordnungsaufgabe ergänzen"></textarea></div>
+      <div class="reihe" style="margin-bottom:14px"><button data-a="mat-rev" data-id="${id}" ${ui.busy["rev" + m.id] ? "disabled" : ""}>${ui.busy["rev" + m.id] ? '<span class="lade"></span> Claude überarbeitet …' : "Überarbeiten"}</button>
+      ${m.art !== "loesung" && !praes && !lp ? `<button data-a="mat-loesung" data-id="${id}" ${ui.busy["loe" + m.id] ? "disabled" : ""}>${ui.busy["loe" + m.id] ? '<span class="lade"></span> …' : "Lösung dazu erstellen"}</button>` : ""}</div>
+      ${praes ? folienVorschau(i) : dokVorschau(i)}</div>` : ""}
   </article>`;
 }
 const fmtZeit = (t) => t ? new Date(t).toLocaleString("de-CH", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
@@ -607,7 +614,10 @@ function lektionNach(id) {
     <div class="feld"><label for="fb-off">Offen für die nächste Lektion</label><textarea id="fb-off" data-b="lektionen|${esc(id)}|feedback.offen">${esc(fb.offen || "")}</textarea></div>
     <button class="pri" data-a="fb-zus" ${ui.busy["zus" + id] || !chat.length && !(fb.phasen || []).length ? "disabled" : ""}>${ui.busy["zus" + id] ? '<span class="lade"></span> Claude fasst zusammen …' : "Zusammenfassen und Planung anpassen"}</button>
   </section></div>
-  ${z ? zusammenfassungsVorschlag(id, z) : ""}`;
+  ${z ? zusammenfassungsVorschlag(id, z) : ""}
+  <div style="margin-top:20px">${window.__LI?.vonLektion(id) ? klapp("lin-" + id, "Lern-App ergänzen", "Claude schlägt vor, was noch fehlt", window.__LI.nachher(id), !!ui.liVorschlag?.[id]) : ""}
+  ${klapp("on-" + id, "Text für OneNote", "", oneNote())}
+  <p class="klein-t"><a href="#erfahrungen">Alle gesammelten Erfahrungen ansehen (${Object.keys(S.erfahrungen).length})</a></p></div>`;
 }
 
 function zusammenfassungsVorschlag(id, z) {
@@ -624,39 +634,25 @@ function zusammenfassungsVorschlag(id, z) {
   </section>`;
 }
 
-function lektionPubl(id) {
-  const l = S.lektionen[id], k = S.klassen[l.klasseId] || {}, t = themaVon(l);
+function oneDrive(id) {
+  const l = S.lektionen[id], k = S.klassen[l.klasseId] || {}, t = themaVon(l), eig = eigeneDateien(id);
   const ms = liste("material", m => m.lektionId === id && !NUR_LP.has(m.art) && (m.inhalt || m.datei));
-  const eig = eigeneDateien(id);
-  const e = einst();
-  const ordner = `${e.hauptordner || "Workflow Unterricht"} / ${klassenName(k)} / ${t?.titel || "ohne Thema"}`;
-  const links = ms.filter(m => m.onedriveUrl);
-  return `<div class="zwei">
-  <section class="karte">
-    <h2>OneDrive</h2>
-    <p class="klein-t mut">Ordner: ${esc(ordner)}</p>
+  const ordner = `${einst().hauptordner || "Workflow Unterricht"} / ${klassenName(k)} / ${t?.titel || "ohne Thema"}`;
+  return `<p class="klein-t mut">Ordner: ${esc(ordner)}. Den Link für die Klasse (nur Ansehen) setzt du einmal in OneDrive auf dem Ordner.</p>
     ${!t ? `<div class="hinweis">Die Lektion hat kein Thema. Der Ordner wird nach dem Thema benannt.</div>` : ""}
-    ${ms.length || eig.length ? `<fieldset style="border:0;padding:0">
-      <legend class="klein-t mut">Was soll für die Klasse in OneDrive?</legend>
+    <fieldset style="border:0;padding:0;margin:0"><legend class="klein-t mut">Was soll für die Klasse in OneDrive?</legend>
       ${ms.map(m => `<div class="reihe" style="margin:6px 0"><label class="reihe" style="color:inherit;margin:0;flex:1"><input type="checkbox" style="width:auto" data-pub="${esc(m.id)}" ${m.art !== "loesung" ? "checked" : ""}> ${esc(MATERIALARTEN[m.art] || m.art)}: ${esc(m.titel)}</label>
         <select data-pubfmt="${esc(m.id)}" style="width:auto" aria-label="Format">${m.datei ? `<option value="original">Originaldatei</option>` : m.art === "praesentation" ? `<option value="pdf">PDF</option><option value="pptx">PowerPoint</option><option value="html">HTML (Browser)</option>${m.original ? `<option value="original">Mein Original</option>` : ""}` : `<option value="pdf">PDF</option><option value="docx">Word</option><option value="html">HTML (Browser)</option>${m.original ? `<option value="original">Mein Original</option>` : ""}`}</select>
         ${m.onedriveUrl ? `<span class="chip gehalten">hochgeladen</span>` : ""}</div>`).join("")}
       ${eig.map((f, i) => `<label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" data-pubeigen="${i}" checked> ${esc(f.name)}</label>`).join("")}
       <label class="reihe" style="color:inherit;margin:10px 0"><input type="checkbox" style="width:auto" id="pub-ersetzen"> Vorhandene Dateien mit gleichem Namen ersetzen</label>
     </fieldset>
-    <button class="pri" data-a="pub-od" ${ui.busy.od ? "disabled" : ""}>${ui.busy.od ? '<span class="lade"></span> ' + esc(ui.odStatus || "lädt hoch …") : "In OneDrive hochladen"}</button>` : `<p class="mut">Noch kein Material.</p>`}
-    <p class="mut klein-t">Die Freigabe für die Klasse (Link, nur Ansehen) setzt du einmal in OneDrive auf dem Klassen- oder Themenordner.</p>
-    <h3 style="margin-top:18px">Für OneNote</h3>
-    <p class="klein-t mut">OneNote lässt sich nicht direkt beschreiben. Diesen Text in die Seite der Lektion einfügen:</p>
-    <textarea id="onenote" rows="8" readonly>${esc(oneNoteText(id))}</textarea>
-    <button class="klein" data-a="kopieren" data-v="onenote">Kopieren</button>
-  </section>
-  <section class="karte">
-    <h2>Lern-App</h2>
-    ${!lernapp(k) ? `<p class="mut">Für ${esc(klassenName(k))} ist keine Lern-App eingetragen (Klasse → Einstellungen).</p>` : !t ? `<p class="mut">Zuerst ein Thema wählen: Es bestimmt das Kapitel der Lern-App.</p>` : `
-      ${window.__LI ? window.__LI.nachher(id) : ""}`}
-  </section></div>`;
+    <div class="reihe"><button class="pri" data-a="pub-od" ${ui.busy.od ? "disabled" : ""}>${ui.busy.od ? '<span class="lade"></span> ' + esc(ui.odStatus || "lädt hoch …") : "In OneDrive hochladen"}</button>
+    <label class="btn klein ghost" style="margin:0;color:inherit">Andere Datei dazulegen<input type="file" data-a="mat-datei" multiple hidden></label></div>`;
 }
+const oneNote = () => { const id = route().id; return `<p class="klein-t mut">In die OneNote-Seite der Lektion einfügen. Die App kann OneNote nicht selbst beschreiben.</p>
+    <textarea id="onenote" rows="8" readonly aria-label="Text für OneNote">${esc(oneNoteText(id))}</textarea>
+    <button class="klein" data-a="kopieren" data-v="onenote">Kopieren</button>`; };
 function oneNoteText(id) {
   const l = S.lektionen[id], k = S.klassen[l.klasseId] || {}, t = themaVon(l);
   const ms = liste("material", m => m.lektionId === id && m.onedriveUrl);
@@ -682,33 +678,26 @@ function ansichtErfahrungen() {
 }
 
 function ansichtEinstellungen() {
-  const e = einst();
+  const e = einst(), sj = S.einstellungen.schuljahr || {}, wann = e.sicherungZuletzt;
   return `<div class="reihe zwischen"><h1>Einstellungen</h1>${hl("einstellungen")}</div>
-  <div class="zwei">
-  <section class="karte"><h2>OneDrive</h2>
-    <div class="feld"><label for="e-haupt">Hauptordner</label><input id="e-haupt" data-b="einstellungen|allgemein|hauptordner" value="${esc(e.hauptordner || "Workflow Unterricht")}"></div>
+  ${window.__JAHR ? klapp("e-sj", "Schuljahr und Ferienplan", sj.start ? `${fmt(sj.start, false)}${sj.start.slice(0, 4)} bis ${fmt(sj.ende, false)}${String(sj.ende || "").slice(0, 4)}` : "noch nicht eingetragen", window.__JAHR.karte(), !sj.start) : ""}
+  ${klapp("e-zu", "Zusatzfunktionen", "ein- und ausblenden", `<p class="klein-t">Ausgeschaltet verschwinden sie nur aus der Ansicht. Es wird nichts gelöscht.</p>${Object.entries(ZUSATZ).map(([k, [n, t]]) => `<label class="si-wahl"><input type="checkbox" data-zusatz="${k}" ${zusatz(k) ? "checked" : ""}><span><strong>${n}</strong><br><span class="mut klein-t">${t}</span></span></label>`).join("")}`)}
+  ${klapp("e-od", "OneDrive", e.hauptordnerId ? "verbunden" : "noch nicht verbunden", `<div class="feld"><label for="e-haupt">Hauptordner</label><input id="e-haupt" data-b="einstellungen|allgemein|hauptordner" value="${esc(e.hauptordner || "Workflow Unterricht")}"></div>
     <p class="klein-t">Aufbau: Hauptordner / Fach Klasse / Thema / Dateien mit Datum im Namen.</p>
     <p class="klein-t">${e.hauptordnerId ? `Verbunden${e.hauptordnerUrl && /^https:\/\//.test(e.hauptordnerUrl) ? ` · <a href="${esc(e.hauptordnerUrl)}">Ordner öffnen</a>` : ""}` : "Noch nicht verbunden: Der Ordner wird beim ersten Hochladen angelegt."}</p>
     <button data-a="od-test" ${ui.busy.odtest ? "disabled" : ""}>${ui.busy.odtest ? '<span class="lade"></span> prüft …' : "Verbindung prüfen"}</button>
-    <p class="mut klein-t">Es gilt das Microsoft-Konto, das in claude.ai unter Einstellungen → Connectors mit «Microsoft 365» verbunden ist.</p>
-  </section>
-  ${window.__JAHR ? window.__JAHR.karte() : ""}
-  ${window.__LP ? window.__LP.karte() : ""}
-  <section class="karte" style="grid-column:1/-1"><h2>Methodenkatalog</h2>
-    <div class="zwei"><div class="feld"><label for="m-neu-name">Neue Methode</label><input id="m-neu-name" placeholder="z. B. Kugellager mit Bildkarten"></div>
+    <p class="mut klein-t">Es gilt das Microsoft-Konto, das in claude.ai unter Einstellungen → Connectors mit «Microsoft 365» verbunden ist.</p>`)}
+  ${window.__LP ? klapp("e-lp", "Lehrplan", anz(Object.keys(S.lehrplan).length, "Liste", "Listen"), window.__LP.karte(), !!ui.busy.lp) : ""}
+  ${klapp("e-meth", "Methodenkatalog", `${methodenKatalog().length} Methoden`, `<div class="zwei"><div class="feld"><label for="m-neu-name">Neue Methode</label><input id="m-neu-name" placeholder="z. B. Kugellager mit Bildkarten"></div>
     <div class="feld"><label for="m-neu-text">Kurzbeschreibung</label><input id="m-neu-text" placeholder="Wie läuft sie ab?"></div></div>
     <div class="reihe" style="margin-bottom:12px"><button class="pri" data-a="meth-neu">Methode ergänzen</button><button data-a="meth-std">Fehlende Standardmethoden ergänzen</button></div>
-    <p class="klein-t">Eine Methode pro Zeile: <code>Name – Kurzbeschreibung</code>. Zeilen ohne «–» sind Überschriften. Claude schlägt nur Methoden aus dieser Liste vor und bevorzugt sie beim Planen. Die Startliste enthält verbreitete Methoden (allgemein, NuT, Sport). Sie ist nicht Zeile für Zeile mit der Methodenkartei Oldenburg abgeglichen.</p>
-    <div class="feld"><label for="e-meth">Methoden</label><textarea id="e-meth" rows="12" data-b="einstellungen|allgemein|methoden">${esc(e.methoden ?? METHODEN_START)}</textarea></div>
-    <p class="mut klein-t">${methodenKatalog().length} Methoden · <a href="https://www.methodenkartei.uni-oldenburg.de/methoden/">Methodenkartei Oldenburg</a></p>
-  </section>
-  <section class="karte"><h2>Sicherung</h2>
-    ${window.__SI ? window.__SI.karte() : ""}
+    <p class="klein-t">Eine Methode pro Zeile: <code>Name – Kurzbeschreibung</code>. Zeilen ohne «–» sind Überschriften. Claude bevorzugt beim Planen diese Liste. Die Startliste ist nicht Zeile für Zeile mit der <a href="https://www.methodenkartei.uni-oldenburg.de/methoden/">Methodenkartei Oldenburg</a> abgeglichen.</p>
+    <div class="feld"><label for="e-meth">Methoden</label><textarea id="e-meth" rows="12" data-b="einstellungen|allgemein|methoden">${esc(e.methoden ?? METHODEN_START)}</textarea></div>`)}
+  ${klapp("e-si", "Sicherung und Daten", wann ? "zuletzt " + fmt(wann, false) + String(wann).slice(0, 4) : "noch keine Sicherung", `${window.__SI ? window.__SI.karte() : ""}
     ${window.__MED ? window.__MED.speicherKarte() : ""}
-    ${window.__LI ? window.__LI.sicherungKarte() : ""}
-    <p class="mut klein-t" style="margin-top:14px">Daten: ${KOLL.map(k => `${Object.keys(S[k]).length} ${k}`).join(" · ")}</p>
-  </section></div>`;
+    ${window.__LI ? window.__LI.sicherungKarte() : ""}`, !!ui.busy.sicher)}`;
 }
+document.addEventListener("change", (ev) => { const k = ev.target.dataset?.zusatz; if (!k) return; speichern("einstellungen", "allgemein", { ...einst(), zusatz: { ...(einst().zusatz || {}), [k]: ev.target.checked } }).catch(() => {}); });
 
 // ---------- Nach dem Rendern ----------
 function nachRender() {
@@ -958,12 +947,15 @@ aktionen["mat-undo"] = async (el) => {
   await speichern("material", id, { ...m, inhalt: m.vorher, vorher: m.inhalt, geaendertInhalt: Date.now(), titel: m.vorher.titel || m.titel });
   toast("Rückgängig gemacht. Nochmals klicken stellt die Änderung wieder her."); render();
 };
-aktionen["mat-leer"] = () => { const art = $("#m-art").value, titel = $("#m-titel").value.trim() || MATERIALARTEN[art]; return ohneVerlust(() => matLeer(route().id, art, titel)); };
+aktionen["mat-leer"] = () => { const art = $("#m-art").value; if (art === "digital") return aktionen["bl-neu"](); const titel = $("#m-titel").value.trim() || MATERIALARTEN[art]; return ohneVerlust(() => matLeer(route().id, art, titel)); };
 async function matLeer(id, art, titel) {
+  neuFertig(id);
   const mid = neueId(), praes = art === "praesentation";
   await speichern("material", mid, { lektionId: id, klasseId: S.lektionen[id].klasseId, art, titel, inhalt: { titel, untertitel: "", ...(praes ? { folien: [{ titel: "Neue Folie", punkte: [] }] } : { abschnitte: [{ typ: "text", ueberschrift: "", text: "" }] }) }, eigenes: true, erstellt: Date.now() });
   ui.bearbeiten = ui.offen = mid; ui.entwurf = structuredClone(S.material[mid].inhalt); render(); $(".editor")?.scrollIntoView({ block: "start" });
 }
+aktionen["mn"] = (el) => { (ui.matNeu ||= {})[route().id] = el.dataset.v; render(); };
+aktionen["mat-mehr"] = (el) => { const k = "mm-" + el.dataset.id; (ui.auf ||= {})[k] = !istAuf(k); render(); };
 aktionen["mat-zeigen"] = (el) => { ui.offen = ui.offen === el.dataset.id ? null : el.dataset.id; render(); };
 aktionen["mat-weg"] = (el) => dialog(`<h2>Material löschen?</h2><p>Eine Kopie in OneDrive bleibt bestehen.${S.blaetter[window.__BLATT.bidVon(el.dataset.id)]?.supabaseId ? " Die Abgaben der Klasse zu diesem Arbeitsblatt werden auch gelöscht." : ""}</p>`, async () => { await loeschen("material", el.dataset.id); }, "Löschen");
 aktionen["mat-vorschlag"] = (el) => { const v = window.__KP.offene(route().id)[+el.dataset.v]; $("#m-art").value = v.art in MATERIALARTEN ? v.art : "arbeitsblatt"; $("#m-titel").value = v.titel; $("#m-wunsch").value = v.zweck || ""; $("#m-wunsch").focus(); };
@@ -1001,7 +993,7 @@ function dialog(html, ok, okText = "Speichern") {
 }
 
 // Weitere Aktionen (KI, Dateien, OneDrive) folgen in Teil 2.
-window.__P = { S, KOLL, ui, editor, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, kapId, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, planStand, phasenNummern, nachNamen, pruefungenOffen, pruefungZeile, klassenAktiv, lektionAktiv, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
+window.__P = { S, KOLL, ui, editor, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, klapp, istAuf, oeffne, zusatz, neuFertig, slug, kapId, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, planStand, phasenNummern, nachNamen, pruefungenOffen, pruefungZeile, klassenAktiv, lektionAktiv, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
 
 // ---------- Start ----------
 async function start() {

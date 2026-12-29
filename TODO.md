@@ -54,11 +54,11 @@ Menü «Archiv»: vergangene Lektionen stehen von selbst dort, Suche, Übernahme
 - Bekannt: Der Speicher ist auf 100 MB Daten begrenzt; Bilder und Videos zählen beim Kopieren nicht doppelt.
 
 ### Wochenüberblick (gebaut 23.12.2026)
-Menü «Woche»: pro Lektion Ablauf, Material, Drucken, Bereitlegen; dazu Prüfungen, offene Nachbesprechungen, fällige Wiederholungen. Rechnet nur mit den Daten der App, schickt keine Erinnerung.
+In der Übersicht (bis 29.12. eigenes Menü): pro Lektion Ablauf, Material, Drucken, Bereitlegen; dazu Prüfungen, offene Nachbesprechungen, fällige Wiederholungen. Rechnet nur mit den Daten der App, schickt keine Erinnerung.
 - [ ] Mit einer echten Woche ausprobieren.
 
 ### Wiederholung in der Lern-App (gebaut 23.12.2026, Lern-App Version 20)
-Klasse → «Lern-App-Auswertung» → «Wiederholung»: Aufgaben unter 60 % (mindestens 5 Antworten, Lern-App und digitale Arbeitsblätter) kommen nach 2 bis 6 Wochen als Kapitel «Nochmals üben» wieder, gleich oder von Claude neu gestellt. Nur mit Freigabe von Alex. Nutzt `lernapp_inhalte`, keine Änderung an Supabase.
+Klasse → «Lern-App» → «Wiederholung» (Zusatzfunktion): Aufgaben unter 60 % (mindestens 5 Antworten, Lern-App und digitale Arbeitsblätter) kommen nach 2 bis 6 Wochen als Kapitel «Nochmals üben» wieder, gleich oder von Claude neu gestellt. Nur mit Freigabe von Alex. Nutzt `lernapp_inhalte`, keine Änderung an Supabase.
 - [ ] Mit echten Ergebnissen einer Klasse prüfen (bisher nur mit nachgebauter Gegenstelle getestet).
 - Bekannt: Alle bekommen dieselben Aufgaben, weil die Daten anonym sind.
 
@@ -220,3 +220,8 @@ Lektion → «3 Unterricht»: ein QR-Code und Link pro Lektion (Entscheid Alex),
 ## Aufräumen (Entscheid offen)
 - Repos «Workflow» und «Lernapp-Geruest» sind öffentlich (GitHub Pages braucht beim Gratis-Konto ein öffentliches Repo).
 - Alter Branch `claude/nur-planungsapp` in der MuI-App (Klasse-Wartmann) löschen.
+
+### Vereinfachung der Planungs-App (gebaut 29.12.2026)
+Vier statt fünf Tabs, «+ Neu» statt fünf Kästen, Freigabe nur im Unterricht, Phasen und Seltenes zugeklappt, Woche in der Übersicht, Zusatzfunktionen ausblendbar, nur noch PH-Präparation, kurze Hilfe. Nichts gelöscht.
+Offen: auf iPhone, Mac und mit echtem Claude ausprobieren.
+Bekannte Lücken: Die Planungs-App sichert ihre Daten nicht von selbst (nur ZIP von Hand). Zwei offene Tabs der Lern-App können Punkte überschreiben.

@@ -66,7 +66,7 @@ function fehler(x) {
   if (!f.length) return "Der Probetest hat keine Fragen."; if (i >= 0) return `Frage ${i + 1} ist unvollständig.`; if (!(+t.minuten >= 1 && +t.minuten <= 180)) return "Die Zeit muss zwischen 1 und 180 Minuten liegen."; return "";
 }
 async function freigeben(pid) {
-  const x = dok(pid), p = S.pruefungen[pid], k = S.klassen[x.klasseId]; if (!CODE_RE.test(k?.lernCode || "")) throw new Error("Zuerst einen Klassencode erstellen (Tab «Lern-App-Auswertung»).");
+  const x = dok(pid), p = S.pruefungen[pid], k = S.klassen[x.klasseId]; if (!CODE_RE.test(k?.lernCode || "")) throw new Error("Zuerst einen Klassencode erstellen (Tab «Lern-App»).");
   const f = fehler(x); if (f) throw new Error(f);
   const json = q(JSON.stringify({ probetest: { ...x.inhalt.probetest, id: pid, minuten: Math.round(+x.inhalt.probetest.minuten), fragen: fragen(x).map(a => ({ ...a, punkte: Math.max(1, Math.round(punkte(a))) })) } })) + "::jsonb", datum = q(TAG_RE.test(p?.datum || "") ? p.datum : heute());
   let id = x.supabaseId, version = x.version || 1, z = [];
@@ -111,7 +111,7 @@ function karte(pid) {
     <div class="feld"><label for="pt-w-${esc(pid)}">${x ? "Überarbeiten: was soll Claude ändern?" : "Wünsche an Claude (optional)"}</label><input id="pt-w-${esc(pid)}" placeholder="${x ? "z. B. mehr Anwendung, Frage 3 einfacher" : "z. B. 12 Fragen, keine offenen"}"></div>
     <div class="reihe"><button class="klein ${x ? "" : "pri"}" data-a="pt-ki" data-id="${esc(pid)}" ${busy ? "disabled" : ""}>${busy ? '<span class="lade"></span> Claude arbeitet …' : x ? "Mit Claude überarbeiten" : "Probetest mit Claude erstellen"}</button>
       ${x ? `<button class="klein pri" data-a="pt-frei" data-id="${esc(pid)}" ${fertig || frei || busy || !k.lernCode ? "disabled" : ""}>${frei ? "Wird freigegeben …" : fertig ? "In der Lern-App ✓" : x.supabaseId && x.aktiv ? "Änderungen freigeben" : "Für die Lern-App freigeben"}</button>${x.aktiv ? `<button class="klein" data-a="pt-zurueck" data-id="${esc(pid)}">Zurückziehen</button>` : ""}<button class="klein ghost" data-a="pt-loeschen" data-id="${esc(pid)}">Probetest löschen</button>` : ""}</div>
-    ${x && !k.lernCode ? `<p class="hinweis">Die Klasse hat noch keinen Klassencode (Tab «Lern-App-Auswertung»).</p>` : ""}`}</div>`;
+    ${x && !k.lernCode ? `<p class="hinweis">Die Klasse hat noch keinen Klassencode (Tab «Lern-App»).</p>` : ""}`}</div>`;
 }
 document.addEventListener("toggle", (ev) => { const pid = ev.target.dataset?.ptAuf; if (pid) (ui.ptAuf ||= {})[pid] = ev.target.open; }, true);
 // Probetests, deren Prüfung es nicht mehr gibt (z. B. nach einer neuen Jahresplanung)

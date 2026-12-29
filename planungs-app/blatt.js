@@ -1,4 +1,4 @@
-/* Teil 6: Digitale Arbeitsblätter (Lernkontrolle). Erstellen im Tab «2 Material», Freigabe über Supabase,
+/* Teil 6: Digitale Arbeitsblätter (Lernkontrolle). Erstellen im Tab «2 Material», freigeben im Tab «3 Unterricht» über Supabase,
    Bearbeitung in der Lern-App (Bereich «Arbeitsblätter», nur mit Klassencode), Auswertung und Anpassung hier.
    Lösungen bleiben hier und in Supabase (für Lernende nicht lesbar). */
 {
@@ -118,16 +118,8 @@ const stand = (b) => { const f = window.__FO.stand(b, kanon); return kanon([b.ti
 const kernGleich = (b) => { try { return kanon(JSON.parse(b.freigabeStand).slice(0, 4)) === kanon(JSON.parse(stand(b)).slice(0, 4)); } catch { return false; } };
 const geaendert = (b) => { if (!b.supabaseId) return false; try { return kanon(JSON.parse(b.freigabeStand)) !== stand(b); } catch { return true; } };
 
-function karte(lid) {
-  const bs = blaetterVon(lid);
-  return `<section class="karte" style="margin-bottom:18px">
-    <div class="reihe zwischen"><h2>Digitales Arbeitsblatt (Lernkontrolle)</h2>${window.__HILFE_LINK ? window.__HILFE_LINK("arbeitsblatt") : ""}</div>
-    <p class="klein-t">Die Klasse löst es in der Lern-App. Geschlossene Aufgaben korrigiert die App, offene korrigierst du hier (Claude kann vorkorrigieren).</p>
-    ${bs.map(b => `<p><a href="#b-${esc(b.id)}"><strong>${esc(b.titel || "Arbeitsblatt")}</strong></a> · ${(b.aufgaben || []).length} Aufgaben · <span class="chip">${esc(status(b))}</span></p>`).join("")}
-    <div class="feld"><label for="bl-wunsch">Wünsche an Claude (optional)</label><input id="bl-wunsch" placeholder="z. B. 8 Aufgaben, 2 offene, eine Zahlenaufgabe"></div>
-    <div class="reihe"><button class="pri" data-a="bl-ki" ${ui.busy["blatt" + lid] ? "disabled" : ""}>${ui.busy["blatt" + lid] ? '<span class="lade"></span> Claude erstellt …' : "Arbeitsblatt mit Claude erstellen"}</button><button data-a="bl-neu">Leer anlegen</button></div>
-  </section>`;
-}
+// Blätter, die es nur am Gerät gibt. Ausfüllbare Unterlagen stehen bei ihrem Dokument
+const zeilen = (lid) => blaetterVon(lid).map(b => `<article class="karte mat-k"><div class="reihe zwischen"><div class="mat-n"><strong>${esc(b.titel || "Arbeitsblatt")}</strong><br><span class="mut klein-t">Arbeitsblatt nur am Gerät · ${(b.aufgaben || []).length} Aufgaben</span>${b.supabaseId && b.aktiv ? ` <span class="chip gehalten">${esc(status(b))}</span>` : ""}</div><a class="btn klein" href="#b-${esc(b.id)}">Öffnen</a></div></article>`).join("");
 
 // ---------- Ansicht Arbeitsblatt (#b-<id>) ----------
 function ansicht(bid) {
@@ -156,14 +148,9 @@ function editor(bid, k) {
   ${au.map((a, i) => aufgabeKarte(bid, a, i, fehler[i], au.length)).join("")}
   <div class="reihe" style="margin:10px 0 18px">${Object.entries(TYPEN).filter(([t]) => t !== "papier").map(([t, n]) => `<button class="klein" data-a="bl-auf-neu" data-v="${t}">+ ${esc(n)}</button>`).join("")}</div>
   ${b.stufe ? window.__FO.unten(bid, b, fehler) : `<div class="karte flach">
-    <h2>Freigeben</h2>
-    ${!k.lernCode ? `<p class="hinweis">Die Klasse hat noch keinen Klassencode. Zuerst in der Klasse → Tab «Lern-App-Auswertung» einen Code erstellen und den Link der Klasse geben.</p>` : `<p class="klein-t">Nach der Freigabe sehen die Lernenden das Blatt in der Lern-App unter «Arbeitsblätter» (nur Geräte, die den Link mit Klassencode geöffnet haben).</p>`}
     ${!ok && au.length ? `<p class="hinweis fehler">Vor der Freigabe ergänzen: ${fehler.map((f, i) => f ? `Aufgabe ${i + 1}: ${esc(f)}` : "").filter(Boolean).join("; ")}.</p>` : ""}
-    <div class="reihe">
-      <button class="pri" data-a="bl-freigeben" ${!ok || !k.lernCode || ui.busy["blf" + bid] || (b.supabaseId && b.aktiv && !geaendert(b)) ? "disabled" : ""}>${ui.busy["blf" + bid] ? "Wird freigegeben …" : b.supabaseId && b.aktiv ? (geaendert(b) ? (kernGleich(b) ? "Folgeblätter freigeben" : `Änderungen freigeben (Version ${(b.version || 1) + 1})`) : "Freigegeben ✓") : b.supabaseId ? "Wieder freigeben" : "Freigeben"}</button>
-      ${b.supabaseId && b.aktiv ? `<button data-a="bl-zurueck">Zurückziehen</button>` : ""}
-      <button class="ghost" data-a="bl-weg">Arbeitsblatt löschen</button></div>
-    ${b.supabaseId && b.aktiv && geaendert(b) ? `<p class="mut klein-t">Bereits abgegebene Antworten werden mit der Version ausgewertet, für die sie abgegeben wurden.</p>` : ""}
+    <div class="reihe"><button class="pri" data-a="bl-m-unterricht">Freigeben im Tab «3 Unterricht»</button><button class="ghost" data-a="bl-weg">Arbeitsblatt löschen</button></div>
+    ${b.supabaseId && b.aktiv && geaendert(b) ? `<p class="mut klein-t">Die Klasse sieht noch die alte Fassung. Schon abgegebene Antworten werden mit der Fassung ausgewertet, für die sie abgegeben wurden.</p>` : ""}
   </div>`}`;
 }
 
@@ -174,7 +161,7 @@ function editorMaterial(bid, b, au, fehler) {
     <p>Diese Aufgaben gehören zum Arbeitsblatt «${esc(m?.titel || b.titel)}». Hier legst du fest, wie die Klasse antwortet und was richtig ist. Freigeben im Tab «3 Unterricht».</p>
     <p class="klein-t">${esc(zusammenfassung(au))}</p>
     <label class="reihe" style="color:inherit"><input type="checkbox" style="width:auto" data-a="bl-feedback" ${b.feedback ? "checked" : ""}> Nach der Abgabe Lösungen und Punkte zeigen</label>
-    <div class="reihe" style="margin-top:10px"><button class="pri" data-a="bl-m-ki" data-id="${esc(mid)}" ${ui.busy["blm" + mid] ? "disabled" : ""}>${ui.busy["blm" + mid] ? '<span class="lade"></span> Claude wandelt um …' : "Mit Claude umwandeln"}</button><button data-a="bl-m-unterricht">Zum Tab «3 Unterricht»</button></div>
+    <div class="reihe" style="margin-top:10px"><button class="pri" data-a="bl-m-ki" data-id="${esc(mid)}" ${ui.busy["blm" + mid] ? "disabled" : ""}>${ui.busy["blm" + mid] ? '<span class="lade"></span> Claude wandelt um …' : "Mit Claude umwandeln"}</button><button data-a="bl-m-unterricht">Freigeben im Tab «3 Unterricht»</button></div>
     <p class="mut klein-t">Claude macht aus Lückentexten, Reihenfolgen und Zuordnungen Aufgaben, die sich selbst korrigieren. Prüfe danach die Lösungen. Änderst du eine Aufgabe im Arbeitsblatt selbst, wird sie hier neu angelegt.</p>
   </div>
   ${window.__PR.kasten("blaetter", bid, b.aufgaben)}${window.__FO.karte(bid, b)}
@@ -298,10 +285,10 @@ const FORMAT = `Aufgabenformat (JSON), Felder je nach typ:
 aktionen["bl-neu"] = async () => {
   const lid = bidAkt(), l = S.lektionen[lid]; const id = neueId();
   await speichern("blaetter", id, { lektionId: lid, klasseId: l.klasseId, titel: "Arbeitsblatt " + P.fmt(l.datum, false), modus: "anonym", feedback: true, aufgaben: [], erstellt: Date.now() });
-  ui.blTab = "aufgaben"; location.hash = "b-" + id;
+  P.neuFertig(lid); ui.blTab = "aufgaben"; location.hash = "b-" + id;
 };
 aktionen["bl-ki"] = () => {
-  const wunsch = document.getElementById("bl-wunsch")?.value.trim() || "";
+  const titel = P.$("#m-titel")?.value.trim(), wunsch = [titel && `Titel «${titel}»`, P.$("#m-wunsch")?.value.trim()].filter(Boolean).join(". ");
   return window.__K.beschaeftigt("blatt" + bidAkt(), async () => {
   const lid = bidAkt(), l = S.lektionen[lid], k = S.klassen[l.klasseId], K = window.__K;
   const { r, pruefen } = await window.__PR.frage(`Erstelle ein digitales Arbeitsblatt zur Lernkontrolle für diese Lektion. Die Lernenden lösen es am Gerät; geschlossene Aufgaben werden automatisch korrigiert.
@@ -316,7 +303,7 @@ Antworte nur mit JSON: {"titel":"...","aufgaben":[...]}`);
   if (!aufgaben.length) throw new Error("Claude hat keine Aufgaben geliefert.");
   const id = neueId();
   await speichern("blaetter", id, { lektionId: lid, klasseId: l.klasseId, titel: String(r.titel || "Arbeitsblatt").slice(0, 120), modus: "anonym", feedback: true, aufgaben, ...(pruefen.length ? { pruefen } : {}), erstellt: Date.now() });
-  ui.blTab = "aufgaben"; location.hash = "b-" + id;
+  P.neuFertig(lid); ui.blTab = "aufgaben"; location.hash = "b-" + id;
   toast("Arbeitsblatt erstellt. Bitte alle Aufgaben und Lösungen prüfen.");
   });
 };
@@ -464,22 +451,12 @@ async function folgenFrei(b, sid) {
   if (an) for (const x of FO.von(b)) if (!x.b.aktiv || !x.b.supabaseId || geaendert(x.b) || x.b.code !== S.klassen[b.klasseId].lernCode) await freigeben(x.id, sid);
   await sql(`update public.lernapp_blaetter set zuteilung = ${an ? q(JSON.stringify(FO.zuteilung(b))) + "::jsonb" : "null"} where id = ${q(sid)} returning id`);
 }
-aktionen["bl-freigeben"] = async () => {
-  const bid = bidAkt(); ui.busy["blf" + bid] = true; render();
-  try { await freigeben(bid); toast("Freigegeben. Die Klasse sieht das Blatt in der Lern-App."); }
-  catch (e) { toast(e.message, 6000); }
-  finally { ui.busy["blf" + bid] = false; render(); }
-};
 async function zurueck(bid) {
   const b = S.blaetter[bid]; if (!UUID_RE.test(String(b.supabaseId))) return;
   await sql(`update public.lernapp_blaetter set aktiv = false where id = ${q(b.supabaseId)}${b.folge ? ` or haupt = ${q(b.supabaseId)}` : ""} returning id`);
   for (const x of window.__FO.von(b)) if (x.b.aktiv) await aendern(x.id, y => { y.aktiv = false; });
   await aendern(bid, x => { x.aktiv = false; });
 }
-aktionen["bl-zurueck"] = async () => {
-  try { await zurueck(bidAkt()); toast("Zurückgezogen. Abgaben bleiben erhalten."); }
-  catch (e) { toast(e.message, 6000); }
-};
 aktionen["bl-weg"] = () => {
   const bid = bidAkt(), b = S.blaetter[bid];
   dialog(`<h2>Arbeitsblatt löschen?</h2><p>${b.folge ? "Auch beide Folgeblätter. " : ""}${b.supabaseId ? "Das Blatt und alle Abgaben werden auch in Supabase gelöscht." : "Der Entwurf wird gelöscht."}</p>`, async () => {
@@ -561,5 +538,5 @@ aktionen["bl-anp-ueb"] = async () => {
 };
 aktionen["bl-anp-weg"] = () => { delete ui.blAnp[bidAkt()]; render(); };
 
-window.__BLATT = { laden, FORMAT, gespeichert, antwortText, berechnen, loesungText, digital, ausMaterial, bidVon, materialZeile, zusammenfassung, bereit, freigeben, zurueck, stand, geaendert, karte, ansicht, teilen, bewerte, normal };
+window.__BLATT = { laden, FORMAT, gespeichert, antwortText, berechnen, loesungText, digital, ausMaterial, bidVon, materialZeile, zusammenfassung, bereit, freigeben, zurueck, stand, geaendert, zeilen, ansicht, teilen, bewerte, normal };
 }
