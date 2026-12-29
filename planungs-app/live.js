@@ -51,7 +51,8 @@ function zaehlen(b, zeilen) {
 // Wie viele Abgaben welchen Vorschlag bekommen haben
 function verteilung(x) {
   const v = x.z.filter(z => z.abgegeben).map(z => window.__FO.vorschlag(x.b, z.antworten)), N = window.__FO.NAME;
-  return `Vorgeschlagen: ${v.filter(s => s === "leicht").length}× ${N.leicht}, ${v.filter(s => s === "schwer").length}× ${N.schwer}`;
+  const o = window.__FO.zaehlendOffen(x.b).length; if (o && !window.__FO.zaehlend(x.b).length) return "Der Vorschlag richtet sich nach den Freitexten.";
+  return `Vorgeschlagen${o ? " (ohne Freitexte)" : ""}: ${v.filter(s => s === "leicht").length}× ${N.leicht}, ${v.filter(s => s === "schwer").length}× ${N.schwer}`;
 }
 
 // ---------- Anzeige ----------

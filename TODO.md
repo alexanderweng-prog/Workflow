@@ -4,6 +4,8 @@
 
 ### Differenzierte Folgeblätter (gebaut 28.12.2026, Lern-App Version 23)
 Nach der Abgabe schlägt die App «Nochmals üben» oder «Weiterdenken» vor. Entscheide Alex 28.12.2026: Vorschlag mit Wahl, Grenze 60 % (pro Blatt änderbar).
+- [x] Freitexte zählen für den Vorschlag (29.12.2026, Lern-App Version 30), sobald sie bewertet sind. Bis dahin vorläufiger Vorschlag.
+- [ ] In der Klasse messen, wie lange es bis zum endgültigen Vorschlag dauert.
 - [ ] Mit einem echten Arbeitsblatt ausprobieren: Taugen die beiden Blätter von Claude, passt die Grenze?
 - [ ] Mit ein paar Geräten in der Klasse testen.
 - [ ] Später: Differenzieren im Blatt selbst (Tipp oder leichtere Zwischenaufgabe nach einer falschen Antwort). Verrät während dem Ausfüllen, was falsch ist.

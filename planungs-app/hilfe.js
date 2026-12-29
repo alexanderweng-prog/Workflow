@@ -210,8 +210,10 @@ const KAPITEL = [
 </ol>
 <ul>
 <li><strong>Grenze:</strong> ab 60 % der Punkte «Weiterdenken», sonst «Nochmals üben». Du kannst sie pro Blatt auf 40 bis 80 % stellen. 60 % ist ein Startwert, kein geprüfter Richtwert.</li>
-<li><strong>Was zählt:</strong> alle Aufgaben, die sich selbst korrigieren. Mit dem Häkchen ${K("Zählt für das Folgeblatt")} nimmst du einzelne heraus. Offene Antworten zählen nie. Bei weniger als 4 Aufgaben entscheidet schnell der Zufall, bei Auswahlaufgaben auch das Raten.</li>
-<li><strong>Live-Statistik:</strong> zeigt, wie oft welches Blatt vorgeschlagen wurde, wie viele Geräte es geöffnet haben und wie die Aufgaben darin gehen. Du siehst nicht, wer welches Blatt hat.</li>
+<li><strong>Was zählt:</strong> alle Aufgaben, die sich selbst korrigieren, und Freitexte mit Musterlösung. Mit dem Häkchen ${K("Zählt für das Folgeblatt")} nimmst du einzelne heraus. Bei weniger als 4 Aufgaben entscheidet schnell der Zufall, bei Auswahlaufgaben auch das Raten.</li>
+<li><strong>Freitexte</strong> zählen, sobald sie bewertet sind, von dir oder von Claude (Klasse → «Einstellungen» → «Freitexte automatisch von Claude korrigieren»). Bis dahin sieht die Klasse einen vorläufigen Vorschlag aus den übrigen Aufgaben, mit dem Hinweis, dass er sich noch ändern kann. Ist die Lektion von heute, schaut die App dafür alle 20 Sekunden nach neuen Abgaben. Sie muss geöffnet und sichtbar sein; das Beamer-Fenster allein genügt nicht.</li>
+<li>Unsichere Freitexte zählen erst, wenn du die Punkte einträgst. Leere zählen als 0 Punkte. Wer schon ein Folgeblatt geöffnet hat, bleibt darin.</li>
+<li><strong>Live-Statistik:</strong> rechnet die Vorschläge ohne Freitexte. Sie zeigt, wie oft welches Blatt vorgeschlagen wurde, wie viele Geräte es geöffnet haben und wie die Aufgaben darin gehen. Du siehst nicht, wer welches Blatt hat.</li>
 <li><strong>Sperren</strong> des Arbeitsblatts sperrt auch die Folgeblätter. Lass es offen, solange noch jemand daran arbeitet.</li>
 <li>Beim Übernehmen aus dem Archiv kommen die Folgeblätter mit.</li>
 </ul>`],

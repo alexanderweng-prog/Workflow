@@ -20,14 +20,14 @@ async function holen(neu) {
     if (neu || key !== schluessel) { zeilen.clear(); letzte = 0; schluessel = key; }
     if (ids.length && P.mcp) {
       for (let n = 0; n < 5; n++) {
-        const r = await window.__AUSW.sql(`select id, blatt, version, antworten from public.lernapp_abgaben where blatt in (${ids.map(i => `'${i}'`).join(", ")}) and id > ${letzte} order by id limit 1000`);
-        for (const z of r) { const e = { id: Number(z.id), version: Number(z.version) || 1, antworten: lesen(z.antworten) }; if (!zeilen.has(z.blatt)) zeilen.set(z.blatt, []); zeilen.get(z.blatt).push(e); letzte = Math.max(letzte, e.id); }
+        const r = await window.__AUSW.sql(`select id, blatt, version, antworten, offen from public.lernapp_abgaben where blatt in (${ids.map(i => `'${i}'`).join(", ")}) and id > ${letzte} order by id limit 1000`);
+        for (const z of r) { const e = { id: Number(z.id), version: Number(z.version) || 1, antworten: lesen(z.antworten), offen: typeof z.offen === "string" ? z.offen : z.offen ? JSON.stringify(z.offen) : "" }; if (!zeilen.has(z.blatt)) zeilen.set(z.blatt, []); zeilen.get(z.blatt).push(e); letzte = Math.max(letzte, e.id); }
         if (r.length < 1000) break;
       }
     }
     wann = Date.now(); stoerung = "";
   })();
-  try { await laeuft; } catch (e) { console.warn(e); wann = Date.now(); stoerung = P.fehlerText(e); } finally { laeuft = null; zeichne(); auto(); }
+  try { await laeuft; } catch (e) { console.warn(e); wann = Date.now(); stoerung = P.fehlerText(e); } finally { laeuft = null; zeichne(); abgleichen(); auto(); }
 }
 
 // Offene Antworten ohne Punkte; Leeres zählt nicht
@@ -106,16 +106,36 @@ Antworte nur mit JSON: {"bewertungen":[{"id":123,"punkte":1.5,"sicher":true,"gru
 }
 async function auto() {
   if (autoLaeuft || !P.sample || Date.now() < pauseBis) return; autoLaeuft = true; let n = 0;
-  try { for (let a; n < RUNDEN && !document.hidden && (a = naechste()); n++) { await korrigiere(a); autoFehler = ""; zeichne(); } }
+  try { for (let a; n < RUNDEN && !document.hidden && (a = naechste()); n++) { await korrigiere(a); autoFehler = ""; zeichne(); await abgleichen(); } }
   catch (e) { console.warn(e); autoFehler = P.fehlerText(e); pauseBis = Date.now() + 600000; } // nach einem Fehler 10 Minuten Ruhe
   finally { autoLaeuft = false; zeichne(); if (n && P.route().r === "b" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) P.render(); const i = $("#ko-inhalt"); if (i && $("#dlg").open) i.innerHTML = listeHtml(); }
 }
 document.addEventListener("change", (ev) => { const el = ev.target; if (el.dataset?.a !== "k-autokorr") return; const id = P.route().id; if (!S.klassen[id]) return; if (el.checked) { pauseBis = 0; versucht.clear(); } Promise.resolve(speichern("klassen", id, { ...S.klassen[id], autoKorr: el.checked })).then(auto); });
 
+// ---------- Freitexte für den Vorschlag der Folgeblätter ----------
+// Die Punkte gehen zur Abgabe nach Supabase (lernapp_abgaben.offen). Dort rechnet lernapp_folge damit.
+const mitFolge = (b) => !!b.aktiv && !!b.folge && window.__FO.bereit(b) && window.__FO.zaehlendOffen(b).length > 0;
+const gesehen = new Map(); let gleicht = false, abgleichPause = 0;
+async function abgleichen() {
+  if (gleicht || !P.mcp || Date.now() < abgleichPause) return; gleicht = true;
+  try {
+    for (const [bid, b] of quellen()) {
+      const zs = zeilen.get(b.supabaseId), alt = gesehen.get(bid); if (!zs?.length || !mitFolge(b) || alt && alt.b === b && alt.n === zs.length) continue;
+      const neu = [];
+      for (const a of B.berechnen(b, { zeilen: zs }).abg) { const o = {}; a.pkt.forEach((r, i) => { if (r.offen && r.p != null) o[i] = r.p; }); const z = zs.find(y => y.id === a.id), t = Object.keys(o).length || z.offen ? JSON.stringify(o) : ""; if (t !== norm(z.offen)) neu.push([z, t]); }
+      for (let k = 0; k < neu.length; k += 100) { const teil = neu.slice(k, k + 100); await window.__AUSW.sql(`update public.lernapp_abgaben x set offen = v.o::jsonb from (values ${teil.map(([z, t]) => `(${Number(z.id)}::bigint, '${t}')`).join(", ")}) as v(id, o) where x.id = v.id and x.blatt = '${b.supabaseId}' returning x.id`); for (const [z, t] of teil) z.offen = t; }
+      gesehen.set(bid, { b, n: zs.length });
+    }
+  } catch (e) { console.warn(e); abgleichPause = Date.now() + 60000; } finally { gleicht = false; }
+}
+const norm = (t) => { if (!t) return ""; try { const o = JSON.parse(t); return JSON.stringify(Object.fromEntries(Object.keys(o).map(Number).sort((x, y) => x - y).map(i => [i, Number(o[i])]))); } catch { return t; } };
+// Während der Lektion warten die Geräte auf den Vorschlag: dann alle 20 Sekunden nachschauen statt alle 3 Minuten
+const takt = () => quellen().some(([, b]) => S.klassen[b.klasseId].autoKorr && S.lektionen[b.lektionId]?.datum === P.heute() && mitFolge(b)) ? 20000 : TAKT;
+
 // ---------- Auslösen ----------
-const faellig = () => { if (!document.hidden && P.db && P.mcp && !document.body.classList.contains("nur-beamer") && (Date.now() - wann > TAKT || quellen().map(([, b]) => b.supabaseId).sort().join() !== schluessel)) holen(); };
-setInterval(faellig, 5000);
+const faellig = () => { if (!document.hidden && P.db && P.mcp && !document.body.classList.contains("nur-beamer") && (Date.now() - wann > takt() || quellen().map(([, b]) => b.supabaseId).sort().join() !== schluessel)) holen(); };
+setInterval(() => { faellig(); if (!document.hidden && !laeuft) abgleichen(); }, 5000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - wann > 20000) { wann = 0; faellig(); } });
 let t = 0; document.addEventListener("input", (ev) => { if (ev.target.dataset?.b?.startsWith("blaetter|")) { clearTimeout(t); t = setTimeout(zeichne, 400); } });
-window.__KO = { zeichne, holen, stand, auto };
+window.__KO = { zeichne, holen, stand, auto, abgleichen };
 }

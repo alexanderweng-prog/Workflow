@@ -14,14 +14,18 @@ const grenze = (b) => GRENZEN.includes(+b?.folge?.grenze) ? +b.folge.grenze : 60
 
 // Nummern der zählenden Aufgaben, wie sie auf den Geräten ankommen (ohne Papieraufgaben)
 const zaehlend = (b) => (b.aufgaben || []).filter(a => a.typ !== "papier").map((a, i) => AUTO.has(a.typ) && !a.zaehltNicht ? i : -1).filter(i => i >= 0);
-const bereit = (b) => { const f = von(b); return !!b?.folge?.an && f.length === 2 && f.every(x => x.b.geprueft && B.bereit(x.b)) && zaehlend(b).length > 0; };
+// Freitexte zählen nur mit Musterlösung und erst, wenn sie bewertet sind (korrektur.js schickt die Punkte)
+const freitext = (a) => a.typ === "offen" || !a.typ, zaehlendOffen = (b) => (b.aufgaben || []).filter(a => a.typ !== "papier").map((a, i) => freitext(a) && !a.zaehltNicht && String(a.muster || "").trim() ? i : -1).filter(i => i >= 0);
+const alle = (b) => zaehlend(b).length + zaehlendOffen(b).length;
+const zuteilung = (b) => { const o = zaehlendOffen(b); return { an: zaehlend(b), grenze: grenze(b), ...(o.length ? { offen: o } : {}) }; };
+const bereit = (b) => { const f = von(b); return !!b?.folge?.an && f.length === 2 && f.every(x => x.b.geprueft && B.bereit(x.b)) && alle(b) > 0; };
 const kurz = (s) => { let a = 5381, c = 52711; for (let i = 0; i < s.length; i++) { const n = s.charCodeAt(i); a = (a * 33) ^ n; c = (c * 31) ^ n; } return (a >>> 0).toString(36) + (c >>> 0).toString(36); };
 // Teil des Freigabestands: ändert sich, wenn Zuteilung oder Folgeblätter anders sind
-const stand = (b, kanon) => bereit(b) ? kurz(kanon([grenze(b), zaehlend(b), von(b).map(x => [x.b.titel, x.b.einleitung || "", !!x.b.feedback, x.b.aufgaben])])) : "";
-const warum = (b) => { const f = von(b); return !b?.folge ? "" : !b.folge.an ? "ausgeschaltet" : f.length < 2 ? "unvollständig" : f.some(x => !B.bereit(x.b)) ? "noch nicht fertig (Aufgaben prüfen)" : f.some(x => !x.b.geprueft) ? "noch nicht geprüft" : !zaehlend(b).length ? "keine Aufgabe zählt für den Vorschlag" : ""; };
+const stand = (b, kanon) => bereit(b) ? kurz(kanon([grenze(b), zaehlend(b), von(b).map(x => [x.b.titel, x.b.einleitung || "", !!x.b.feedback, x.b.aufgaben]), ...(zaehlendOffen(b).length ? [zaehlendOffen(b)] : [])])) : "";
+const warum = (b) => { const f = von(b); return !b?.folge ? "" : !b.folge.an ? "ausgeschaltet" : f.length < 2 ? "unvollständig" : f.some(x => !B.bereit(x.b)) ? "noch nicht fertig (Aufgaben prüfen)" : f.some(x => !x.b.geprueft) ? "noch nicht geprüft" : !alle(b) ? "keine Aufgabe zählt für den Vorschlag" : ""; };
 const info = (b) => !b?.folge ? "" : bereit(b) ? `Folgeblätter: ${NAME.leicht} und ${NAME.schwer}, Grenze ${grenze(b)} %` : `Folgeblätter: ${warum(b)}, die Klasse bekommt sie nicht.`;
 
-// Vorschlag aus Antworten berechnen (gleich wie der Server), für die Live-Statistik
+// Vorschlag aus Antworten berechnen (gleich wie der Server, aber ohne Freitexte), für die Live-Statistik
 function vorschlag(b, antworten) {
   const auf = (b.versionen && b.versionen[b.version || 1]) || b.aufgaben || [], { pub, loes } = B.teilen(auf); let p = 0, m = 0;
   for (const i of zaehlend(b)) if (pub[i] && pub[i].typ !== "offen") { const r = B.bewerte(pub[i], loes[i], antworten[i]); p += r.p; m += r.max; }
@@ -30,23 +34,23 @@ function vorschlag(b, antworten) {
 
 // ---------- Ansicht beim Hauptblatt ----------
 function karte(bid, b) {
-  const l = ui.busy["fo" + bid], f = von(b), n = zaehlend(b).length;
+  const l = ui.busy["fo" + bid], f = von(b), n = alle(b), o = zaehlendOffen(b).length;
   const wunsch = `<div class="feld"><label for="fo-wunsch">Wünsche an Claude (optional)</label><input id="fo-wunsch" placeholder="z. B. «Nochmals üben» mit Wortliste, «Weiterdenken» mit Alltagsbeispielen"></div>`;
   const kopf = `<div class="reihe zwischen"><h2>Folgeblätter (Differenzierung)</h2>${HL()}</div>`;
   if (!b.folge) return `<div class="karte" id="fo-karte" style="margin-bottom:18px">${kopf}
     <p class="klein-t">Nach der Abgabe schlägt die App je nach Antworten «${NAME.leicht}» oder «${NAME.schwer}» vor. Die Lernenden dürfen auch das andere Blatt wählen.</p>${wunsch}
-    ${n ? "" : `<p class="hinweis">Dafür braucht es Aufgaben, die sich selbst korrigieren (Auswahl, Zuordnen, Lücken, Zahl).</p>`}
+    ${n ? "" : `<p class="hinweis">Dafür braucht es Aufgaben, die sich selbst korrigieren (Auswahl, Zuordnen, Lücken, Zahl), oder Freitexte mit Musterlösung.</p>`}
     <div class="reihe"><button class="pri" data-a="fo-ki" ${l || !n ? "disabled" : ""}>${l ? '<span class="lade"></span> Claude erstellt …' : "Folgeblätter mit Claude erstellen"}</button><button data-a="fo-leer" ${l || !n ? "disabled" : ""}>Leer anlegen</button></div></div>`;
   return `<div class="karte" id="fo-karte" style="margin-bottom:18px">${kopf}
     <label class="reihe" style="color:inherit"><input type="checkbox" style="width:auto" data-fo="an" ${b.folge.an ? "checked" : ""}> Nach der Abgabe ein Folgeblatt vorschlagen</label>
     <div class="reihe" style="margin:8px 0"><label for="fo-grenze" style="margin:0">«${NAME.schwer}» ab</label><select id="fo-grenze" data-fo="grenze" style="width:auto">${GRENZEN.map(g => `<option value="${g}" ${g === grenze(b) ? "selected" : ""}>${g} %</option>`).join("")}</select><span class="klein-t">der Punkte, sonst «${NAME.leicht}»</span></div>
-    <p class="klein-t">${n} ${n === 1 ? "Aufgabe zählt" : "Aufgaben zählen"} für den Vorschlag (Häkchen bei jeder Aufgabe unten).${n < 4 ? " Bei weniger als 4 Aufgaben entscheidet schnell der Zufall." : ""}</p>
+    <p class="klein-t">${n} ${n === 1 ? "Aufgabe zählt" : "Aufgaben zählen"} für den Vorschlag (Häkchen bei jeder Aufgabe unten).${n < 4 ? " Bei weniger als 4 Aufgaben entscheidet schnell der Zufall." : ""}${o ? ` Davon ${o} mit Freitext: ${o === 1 ? "Er zählt, sobald er" : "Sie zählen, sobald sie"} bewertet ${o === 1 ? "ist" : "sind"}. ${S.klassen[b.klasseId]?.autoKorr ? "Das macht Claude, solange diese App offen ist." : "Automatisch geht das mit «Freitexte automatisch von Claude korrigieren» (Klasse → Einstellungen)."}` : ""}</p>
     ${f.map(x => `<div class="reihe zwischen" style="padding:8px 0;border-top:1px solid var(--line)"><span><strong>${NAME[x.s]}</strong><br><span class="klein-t">${esc(x.b.titel || "")} · ${(x.b.aufgaben || []).length} Aufgaben</span> <span class="chip ${x.b.geprueft ? "gehalten" : ""}">${x.b.geprueft ? "geprüft" : "noch nicht geprüft"}</span></span>
       <span class="reihe"><a class="btn" href="#b-${esc(x.id)}" data-a="fo-auf">${x.b.geprueft ? "Öffnen" : "Prüfen"}</a>${x.b.supabaseId ? `<button class="klein" data-a="bl-ausw" data-id="${esc(x.id)}">Auswertung</button>` : ""}</span></div>`).join("")}
     ${warum(b) ? `<p class="hinweis">Die Klasse bekommt die Folgeblätter nicht: ${esc(warum(b))}.</p>` : b.supabaseId && b.aktiv && B.geaendert(b) ? `<p class="hinweis">Noch nicht online. ${b.materialId ? "Im Tab «3 Unterricht» auf «Änderung freigeben»." : "Unten freigeben."}</p>` : b.supabaseId && b.aktiv ? `<p class="klein-t">Online, solange dieses Arbeitsblatt freigegeben ist.</p>` : `<p class="klein-t">Bereit. Sie gehen zusammen mit diesem Arbeitsblatt online.</p>`}
     <details><summary>Neu erstellen oder löschen</summary>${wunsch}<div class="reihe"><button data-a="fo-ki" ${l ? "disabled" : ""}>${l ? '<span class="lade"></span> Claude erstellt …' : "Beide neu erstellen (Claude)"}</button><button class="ghost" data-a="fo-weg">Folgeblätter löschen</button></div></details></div>`;
 }
-const haken = (b, a, i) => b?.folge && !b.stufe && AUTO.has(a.typ) ? `<label class="reihe klein-t" style="color:inherit"><input type="checkbox" style="width:auto" data-fo-zaehlt="${i}" ${a.zaehltNicht ? "" : "checked"}> Zählt für das Folgeblatt</label>` : "";
+const haken = (b, a, i) => b?.folge && !b.stufe && freitext(a) && !String(a.muster || "").trim() ? `<p class="klein-t mut">Zählt nicht für das Folgeblatt: Musterlösung fehlt.</p>` : b?.folge && !b.stufe && (AUTO.has(a.typ) || freitext(a)) ? `<label class="reihe klein-t" style="color:inherit"><input type="checkbox" style="width:auto" data-fo-zaehlt="${i}" ${a.zaehltNicht ? "" : "checked"}> Zählt für das Folgeblatt</label>` : "";
 
 // ---------- Ansicht des Folgeblatts: Rahmen um den normalen Editor ----------
 const zurueckLink = (b) => { const h = S.blaetter[b.haupt]; return `<p class="klein-t"><a href="#b-${esc(b.haupt)}" data-a="fo-auf">← Arbeitsblatt «${esc(h?.titel || "")}»</a></p>`; };
@@ -74,7 +78,7 @@ aktionen["fo-ki"] = () => {
   const bid = bidAkt(), wunsch = document.getElementById("fo-wunsch")?.value.trim() || "", K = window.__K;
   const los = () => K.beschaeftigt("fo" + bid, async () => {
     const b = S.blaetter[bid], l = S.lektionen[b.lektionId], k = S.klassen[b.klasseId] || {}, t = l && P.themaVon(l);
-    const haupt = (b.aufgaben || []).filter(a => a.typ !== "papier").map((a, i) => ({ nr: i + 1, ...B.normal(a), zaehltFuerZuteilung: AUTO.has(a.typ) && !a.zaehltNicht }));
+    const haupt = (b.aufgaben || []).filter(a => a.typ !== "papier").map((a, i) => ({ nr: i + 1, ...B.normal(a), zaehltFuerZuteilung: (AUTO.has(a.typ) || freitext(a) && !!String(a.muster || "").trim()) && !a.zaehltNicht }));
     const art = {
       leicht: `Blatt «${NAME.leicht}» für Lernende, die das Arbeitsblatt noch nicht sicher konnten.
 - Gleiches Lernziel wie das Arbeitsblatt, aber kleinere Schritte und mehr Hilfe. Nicht kindlich, keine Hinweise auf «schwach» oder «einfach».
@@ -125,5 +129,5 @@ async function kopieren(alt, neuBid, neuAnlegen, extra) {
   for (const x of f) { ids[x.s] = neueId(); await neuAnlegen("blaetter", ids[x.s], { modus: "anonym", feedback: !!x.b.feedback, titel: x.b.titel, einleitung: x.b.einleitung || "", aufgaben: structuredClone(x.b.aufgaben || []), stufe: x.s, haupt: neuBid, geprueft: !!x.b.geprueft, ...extra }); }
   await speichern("blaetter", neuBid, { ...S.blaetter[neuBid], folge: { an: !!alt.folge.an, grenze: grenze(alt), ...ids } });
 }
-window.__FO = { NAME, von, grenze, zaehlend, bereit, stand, info, vorschlag, karte, haken, zurueckLink, oben, unten, wegVon, kopieren };
+window.__FO = { NAME, von, grenze, zaehlend, zaehlendOffen, zuteilung, bereit, stand, info, vorschlag, karte, haken, zurueckLink, oben, unten, wegVon, kopieren };
 }

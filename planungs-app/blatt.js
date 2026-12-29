@@ -462,7 +462,7 @@ async function freigeben(bid, hauptSid = "") {
 async function folgenFrei(b, sid) {
   const FO = window.__FO, an = FO.bereit(b);
   if (an) for (const x of FO.von(b)) if (!x.b.aktiv || !x.b.supabaseId || geaendert(x.b) || x.b.code !== S.klassen[b.klasseId].lernCode) await freigeben(x.id, sid);
-  await sql(`update public.lernapp_blaetter set zuteilung = ${an ? q(JSON.stringify({ an: FO.zaehlend(b), grenze: FO.grenze(b) })) + "::jsonb" : "null"} where id = ${q(sid)} returning id`);
+  await sql(`update public.lernapp_blaetter set zuteilung = ${an ? q(JSON.stringify(FO.zuteilung(b))) + "::jsonb" : "null"} where id = ${q(sid)} returning id`);
 }
 aktionen["bl-freigeben"] = async () => {
   const bid = bidAkt(); ui.busy["blf" + bid] = true; render();
