@@ -38,7 +38,7 @@ function phasenText(l) { return (l.phasen || []).map((p, i) => `${i + 1}. ${p.ph
 
 // Jahresplanung: siehe themen.js (Lektionen pro Thema, feste Zuteilung)
 // Lektion planen
-aktionen["plan-ki"] = () => beschaeftigt("plan", async () => {
+aktionen["plan-ki"] = () => beschaeftigt("plan" + location.hash.slice(3), async () => {
   const id = location.hash.slice(3), l = S.lektionen[id], k = S.klassen[l.klasseId], t = themaVon(l);
   const ls = lektionenVon(l.klasseId), i = ls.findIndex(x => x.id === id);
   const vorher = ls.slice(0, i).reverse().find(x => x.status === "besprochen" || x.status === "gehalten");
@@ -66,13 +66,15 @@ Antworte nur mit JSON:
  "differenzierung":"...","hausaufgabe":"... oder leer",
  "materialVorschlaege":[{"art":"arbeitsblatt|dossier|merkblatt|postenblatt|praesentation","titel":"...","zweck":"wozu, Umfang"}]}`;
   const r = await frage(prompt);
-  const neu = { ...S.lektionen[id], titel: r.titel || "", ziel: r.ziel || l.ziel || "", ziele: (r.ziele || []).join("\n"), phasen: r.phasen || [], differenzierung: r.differenzierung || "", hausaufgabe: r.hausaufgabe || "", materialVorschlaege: r.materialVorschlaege || [] };
+  const jetzt = S.lektionen[id]; if (!jetzt) return; const ersetzt = (jetzt.phasen || []).length > 0 || !!(jetzt.ziele || jetzt.differenzierung || jetzt.hausaufgabe);
+  const neu = { ...jetzt, ...(ersetzt ? { planVorher: P.planStand(jetzt), ...(jetzt.feedback?.phasen?.length ? { feedback: { ...jetzt.feedback, phasen: [] } } : {}) } : {}), titel: r.titel || "", ziel: r.ziel || l.ziel || "", ziele: (r.ziele || []).join("\n"), phasen: r.phasen || [], differenzierung: r.differenzierung || "", hausaufgabe: r.hausaufgabe || "", materialVorschlaege: r.materialVorschlaege || [] };
+  if (ersetzt) P.phasenNummern(id, P.nachNamen(jetzt.phasen || [], neu.phasen));
   await speichern("lektionen", id, neu);
-  toast("Planung erstellt. Bitte durchsehen.");
+  toast(ersetzt ? "Neu geplant. Die vorherige Planung kannst du oben zurückholen." : "Planung erstellt. Bitte durchsehen.", 5000);
 });
 
 // Methoden-Vorschläge
-aktionen["meth-ki"] = () => beschaeftigt("meth", async () => {
+aktionen["meth-ki"] = () => beschaeftigt("meth" + location.hash.slice(3), async () => {
   const id = location.hash.slice(3), l = S.lektionen[id], k = S.klassen[l.klasseId], t = themaVon(l);
   const kat = methodenKatalog(); if (!kat.length) throw new Error("Der Methodenkatalog ist leer (Einstellungen).");
   const fruehere = lektionenVon(l.klasseId).filter(x => x.id !== id && x.datum < l.datum).slice(-6).flatMap(x => (x.phasen || []).map(p => p.methode)).filter(Boolean);
@@ -114,7 +116,19 @@ function materialKontext(l) {
   const k = S.klassen[l.klasseId], t = themaVon(l);
   return `${klasseText(k)}\nLektion: ${l.titel || ""} (${fmtLang(l.datum)}). Thema: ${t?.titel || ""}.${buchText(t)}\nLernziele:\n${l.ziele || l.ziel || ""}\nAblauf:\n${phasenText(l)}`;
 }
-function materialAuftrag(art, l) {
+// Steht in den Wünschen ein Umfang («ca. 20 Fragen», «24 bis 28 Karten»), gilt nur dieser. Eine zweite Angabe im Auftrag hat Claude sonst vorgezogen
+const UMFANG = /(\d+)(?:\s*(?:bis|[-–])\s*(\d+))?\s+(?:[a-zäöü]+e[nrs]?\s+)?(Folien|Fragen|Quizfragen|Aufgaben|Karten|Fälle|Kurzfälle|Seiten?|Begriffe|Posten)(?![a-zäöüß])/gi;
+const umfang = (w) => [...String(w || "").matchAll(UMFANG)].map(m => ({ text: m[0], min: +m[1], was: m[3].toLowerCase() }));
+// Liefert Claude deutlich weniger als gewünscht, steht das bei «Bitte kontrollieren»
+function zuWenig(wunsch, r) {
+  const ab = r?.abschnitte || [], auf = ab.filter(a => a.typ === "aufgabe").length, reihen = Math.max(0, ...ab.map(a => a.typ === "tabelle" ? (a.zeilen || []).length : a.typ === "liste" ? (a.punkte || []).length : 0));
+  return umfang(wunsch).flatMap(u => { const n = /folien/.test(u.was) ? (r?.folien ? r.folien.length : null) : /fragen|aufgaben/.test(u.was) ? (r?.folien ? null : Math.max(auf, reihen)) : /karten|begriffe/.test(u.was) ? (r?.folien ? null : Math.max(reihen, auf)) : null; return n != null && n < u.min * 0.8 ? [`Gewünscht waren «${u.text}», gefunden hat die App nur ${n}. Unter «Ansehen» kannst du Claude den Rest ergänzen lassen.`] : []; });
+}
+function materialAuftrag(art, l, wunsch = "") {
+  const u = umfang(wunsch).map(x => `«${x.text}»`).join(", "); if (!u) return standardAuftrag(art, l);
+  return standardAuftrag(art, l).replace(/^5 bis 10 Folien/, `Umfang: ${u}`).replace(/^Ein bis zwei Seiten: kurze Einführung, dann 4 bis 8 abwechslungsreiche Aufgaben/, `Umfang: ${u}, vollständig, auch wenn das Dokument dadurch lang wird. Kurze Einführung, dann abwechslungsreiche Aufgaben`).replace(/^Eine Seite:/, `Umfang: ${u}.`).replace(/3 bis 6 Seiten\.$/, `Umfang: ${u}.`);
+}
+function standardAuftrag(art, l) {
   if (art === "praesentation") return `5 bis 10 Folien, wenig Text pro Folie, Sprechernotizen für die Lehrperson. Mindestens zwei Folien haben einen anderen Aufbau als eine Aufzählung: "layout":"zahl" (eine grosse, fachlich sichere Zahl oder ein Kernbegriff im Feld "zahl", höchstens 8 Zeichen, dazu 1–3 kurze Punkte) oder "layout":"ablauf" (3–5 Kästchen mit Pfeilen für Schritte, Ursache und Wirkung oder Zeitfolge, pro Kästchen höchstens 8 Wörter).`;
   if (art === "dossier") return "Ein Dossier mit mehreren Teilen: Theorie, Beispiele, Aufgaben, Merksätze. 3 bis 6 Seiten.";
   if (art === "postenblatt") return "Pro Posten ein Abschnitt (Überschrift «Posten 1: …») mit klarem Auftrag und Material.";
@@ -158,7 +172,7 @@ async function erstelleMaterial(id, art, titel, wunsch, { vorschlag = "", kurz =
   const prompt = `Erstelle ${NUR_LP.has(art) ? "ein Dokument für die Lehrperson" : "Unterrichtsmaterial"}: ${MATERIALARTEN[art]} «${titel}». ${NUR_LP.has(art) ? REGELN : window.__PR.REGELN_KLASSE}
 ${materialKontext(l)}
 Wünsche: ${wunsch || "(keine)"}
-${materialAuftrag(art, l)}${NUR_LP.has(art) ? "" : "\n" + VOLLSTAENDIG + andereUnterlagen(id, titel)}${kurz ? "\nDie letzte Antwort war zu lang. Bleib vollständig, aber fasse dich deutlich kürzer." : ""}${art === "praeparation" && window.__LP ? "\n" + window.__LP.vorgabe(l) : ""}
+${materialAuftrag(art, l, NUR_LP.has(art) ? "" : wunsch)}${NUR_LP.has(art) ? "" : "\n" + VOLLSTAENDIG + andereUnterlagen(id, titel)}${kurz ? "\nDie letzte Antwort war zu lang. Bleib vollständig, aber fasse dich deutlich kürzer." : ""}${art === "praeparation" && window.__LP ? "\n" + window.__LP.vorgabe(l) : ""}
 Antworte nur mit JSON nach diesem Muster (Abschnitt-Typen nach Bedarf):
 ${praes ? SCHEMA_PRAES : SCHEMA_DOK}`;
   const tier = art === "dossier" || NUR_LP.has(art) ? "complex" : "default";
@@ -166,14 +180,14 @@ ${praes ? SCHEMA_PRAES : SCHEMA_DOK}`;
   if (art === "praeparation" && window.__LP) window.__LP.einsetzen(l, r);
   const alt = NUR_LP.has(art) ? liste("material", m => m.lektionId === id && m.art === art)[0] : null;
   if (alt) { await speichern("material", alt.id, { ...S.material[alt.id], inhalt: r, vorher: S.material[alt.id].inhalt, geaendertInhalt: Date.now(), wunsch }); return alt.id; }
-  const mid = neueId(), kontrolle = NUR_LP.has(art) || !window.__KP ? pruefen : window.__PR.dazu(pruefen, window.__KP.luecken(r));
+  const mid = neueId(), kontrolle = NUR_LP.has(art) || !window.__KP ? pruefen : window.__PR.dazu(pruefen, [...zuWenig(wunsch, r), ...window.__KP.luecken(r)]);
   await speichern("material", mid, { lektionId: id, klasseId: l.klasseId, art, titel, wunsch, inhalt: r, ...(vorschlag ? { vorschlag } : {}), ...(kontrolle?.length ? { pruefen: kontrolle } : {}), erstellt: Date.now() });
   return mid;
 }
 aktionen["mat-ki"] = () => {
   const art = $("#m-art").value, titel = $("#m-titel").value.trim(), wunsch = $("#m-wunsch").value.trim();
   if (!titel) { $("#m-titel").focus(); return toast("Bitte einen Titel eingeben."); }
-  return beschaeftigt("mat", async () => {
+  return beschaeftigt("mat" + location.hash.slice(3), async () => {
     ui.offen = await erstelleMaterial(location.hash.slice(3), art, titel, wunsch);
     toast("Material erstellt.");
   });
@@ -232,26 +246,26 @@ async function chatSchritt(id) {
   const l = S.lektionen[id]; const chat = l.feedback?.chat || [];
   const msgs = [{ role: "user", content: anleitung(l) }, ...chat];
   if (msgs.at(-1).role !== "user") return;
-  ui.busy.chat = true; render();
+  ui.busy["chat" + id] = true; render();
   try {
     const r = await P.sample(msgs, { cache: false, onText: ({ text }) => { const el = $("#chat-live"); if (el) el.textContent = text; } });
     const neu = structuredClone(S.lektionen[id]); neu.feedback ||= {}; neu.feedback.chat = [...(neu.feedback.chat || []), { role: "assistant", content: r.text.trim() }];
     if (!neu.status || neu.status === "geplant") neu.status = "gehalten";
     await speichern("lektionen", id, neu);
   } catch (e) { toast(e.code === "rate_limited" ? "Claude ist gerade ausgelastet. Bitte gleich nochmals senden." : fehlerText(e)); }
-  finally { ui.busy.chat = false; render(); const i = $("#chat-in"); if (i) i.focus(); }
+  finally { ui.busy["chat" + id] = false; render(); const i = $("#chat-in"); if (i) i.focus(); }
 }
 aktionen["chat-start"] = async () => {
   if (!P.sample) throw new Error("Claude ist in dieser Ansicht nicht verfügbar.");
-  const id = location.hash.slice(3); const l = structuredClone(S.lektionen[id]); l.feedback ||= {}; l.feedback.chat = [];
+  const id = location.hash.slice(3); const l = S.lektionen[id]; if (ui.busy["chat" + id]) return;
   // Erste Antwort: Claude beginnt. Die Anleitung ist die erste (unsichtbare) Nachricht.
-  ui.busy.chat = true; render();
+  ui.busy["chat" + id] = true; render();
   try {
     const r = await P.sample([{ role: "user", content: anleitung(l) }], { cache: false, onText: ({ text }) => { const el = $("#chat-live"); if (el) el.textContent = text; } });
-    l.feedback.chat = [{ role: "assistant", content: r.text.trim() }];
-    if (!l.status || l.status === "geplant") l.status = "gehalten";
-    await speichern("lektionen", id, l);
-  } finally { ui.busy.chat = false; render(); const i = $("#chat-in"); if (i) i.focus(); }
+    const neu = structuredClone(S.lektionen[id]); if (!neu) return; (neu.feedback ||= {}).chat = [{ role: "assistant", content: r.text.trim() }]; // was du inzwischen geändert hast, bleibt
+    if (!neu.status || neu.status === "geplant") neu.status = "gehalten";
+    await speichern("lektionen", id, neu);
+  } finally { ui.busy["chat" + id] = false; render(); const i = $("#chat-in"); if (i) i.focus(); }
 };
 aktionen["chat-senden"] = async () => {
   const id = location.hash.slice(3); const inp = $("#chat-in"); const text = inp.value.trim(); if (!text) return;
@@ -280,7 +294,7 @@ aktionen.diktat = (el) => {
 };
 
 // Zusammenfassen
-aktionen["fb-zus"] = () => beschaeftigt("zus", async () => {
+aktionen["fb-zus"] = () => beschaeftigt("zus" + location.hash.slice(3), async () => {
   const id = location.hash.slice(3), l = S.lektionen[id], k = S.klassen[l.klasseId];
   const ls = lektionenVon(l.klasseId), i = ls.findIndex(x => x.id === id);
   const naechste = ls.slice(i + 1).filter(x => x.status !== "ausfall").slice(0, 8);

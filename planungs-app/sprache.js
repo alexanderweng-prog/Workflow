@@ -510,7 +510,7 @@ async function uebernehmen() {
         // Nachbesprechung bleibt an den Phasen: Zuordnung über die Phasenbezeichnung
         const altFb = l.feedback?.phasen;
         if (altFb?.length) { const alt = l.phasen || []; l.feedback.phasen = x.phasen.map(p => { const j = alt.findIndex(a => a.phase && a.phase === p.phase); return j >= 0 ? altFb[j] : undefined; }); }
-        l.phasen = x.phasen; await speichern("lektionen", x.id, l);
+        P.phasenNummern(x.id, P.nachNamen(l.phasen || [], x.phasen)); l.phasen = x.phasen; await speichern("lektionen", x.id, l);
       }
       else if (x.op === "feedback_setzen") {
         merke("lektionen", x.id); const l = structuredClone(S.lektionen[x.id]); l.feedback ||= {}; l.feedback.phasen ||= [];

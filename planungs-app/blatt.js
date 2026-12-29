@@ -125,7 +125,7 @@ function karte(lid) {
     <p class="klein-t">Die Klasse löst es in der Lern-App. Geschlossene Aufgaben korrigiert die App, offene korrigierst du hier (Claude kann vorkorrigieren).</p>
     ${bs.map(b => `<p><a href="#b-${esc(b.id)}"><strong>${esc(b.titel || "Arbeitsblatt")}</strong></a> · ${(b.aufgaben || []).length} Aufgaben · <span class="chip">${esc(status(b))}</span></p>`).join("")}
     <div class="feld"><label for="bl-wunsch">Wünsche an Claude (optional)</label><input id="bl-wunsch" placeholder="z. B. 8 Aufgaben, 2 offene, eine Zahlenaufgabe"></div>
-    <div class="reihe"><button class="pri" data-a="bl-ki" ${ui.busy.blatt ? "disabled" : ""}>${ui.busy.blatt ? '<span class="lade"></span> Claude erstellt …' : "Arbeitsblatt mit Claude erstellen"}</button><button data-a="bl-neu">Leer anlegen</button></div>
+    <div class="reihe"><button class="pri" data-a="bl-ki" ${ui.busy["blatt" + lid] ? "disabled" : ""}>${ui.busy["blatt" + lid] ? '<span class="lade"></span> Claude erstellt …' : "Arbeitsblatt mit Claude erstellen"}</button><button data-a="bl-neu">Leer anlegen</button></div>
   </section>`;
 }
 
@@ -302,7 +302,7 @@ aktionen["bl-neu"] = async () => {
 };
 aktionen["bl-ki"] = () => {
   const wunsch = document.getElementById("bl-wunsch")?.value.trim() || "";
-  return window.__K.beschaeftigt("blatt", async () => {
+  return window.__K.beschaeftigt("blatt" + bidAkt(), async () => {
   const lid = bidAkt(), l = S.lektionen[lid], k = S.klassen[l.klasseId], K = window.__K;
   const { r, pruefen } = await window.__PR.frage(`Erstelle ein digitales Arbeitsblatt zur Lernkontrolle für diese Lektion. Die Lernenden lösen es am Gerät; geschlossene Aufgaben werden automatisch korrigiert.
 ${K.klasseText(k)}

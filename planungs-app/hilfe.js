@@ -98,7 +98,7 @@ const KAPITEL = [
 <ul>
 <li><strong>Wünsche an die Planung:</strong> Methode, Sozialform, vorhandenes Material, was in der Klasse los ist. Dann ${K("Neu planen mit Claude")}. Claude berücksichtigt die Jahresplanung, die letzte Nachbesprechung, deine Erfahrungen und den Methodenkatalog.</li>
 <li><strong>Titel, Ziel, Lernziele:</strong> ein Lernziel pro Zeile («Die SuS können …»).</li>
-<li><strong>Ablauf:</strong> Phasen mit Minuten, Inhalt/Auftrag, Sozialform, Methode und Material. Mit ${K("+ Phase")} ergänzen, mit ↑ verschieben, mit ✕ löschen. Die App zeigt die Summe der Minuten im Vergleich zur Lektionsdauer.</li>
+<li><strong>Ablauf:</strong> Phasen mit Minuten, Inhalt/Auftrag, Sozialform, Methode und Material. Mit ${K("+ Phase")} ergänzen, mit ↑ verschieben, mit ✕ löschen. Ersetzt «Neu planen» einen Ablauf, bleibt der alte über <em>Vorherige zurückholen</em> erhalten. Die App zeigt die Summe der Minuten im Vergleich zur Lektionsdauer.</li>
 <li><strong>${K("3–5 Methoden vorschlagen")}:</strong> Claude schlägt 3–5 Methoden aus dem <a href="#hilfe-methoden">Methodenkatalog</a> mit Begründung und Ablauf vor. ${K("Übernehmen")} setzt eine Methode in eine bestehende oder neue Phase.</li>
 <li>Alles wird automatisch gespeichert, sobald du ein Feld verlässt.</li>
 <li><strong>Lektion löschen:</strong> ${K("🗑 Löschen")} oben rechts in der Lektion. Planung, Nachbesprechung und Material der Lektion werden mitgelöscht; das lässt sich nicht rückgängig machen. Fällt eine Lektion nur aus, setze besser den Status «fällt aus».</li>

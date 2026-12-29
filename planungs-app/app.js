@@ -125,15 +125,32 @@ function speichern(koll, id, daten) {
   if (!db) return Promise.resolve();
   const key = koll + "/" + id;
   const vorher = warteschlange.get(key) || Promise.resolve();
-  const jetzt = vorher.catch(() => {}).then(() => db.doc(key).set(S[koll][id] ?? daten)).catch(e => { toast("Speichern fehlgeschlagen: " + (e.code === "quota_exceeded" ? "Speicher voll." : e.message || e.code)); throw e; });
+  const jetzt = vorher.catch(() => {}).then(() => { const lang = setTimeout(() => { fehlgeschlagen.set(key, "Das Speichern dauert ungewöhnlich lange."); ungespeichert.add(key); warteschlange.delete(key); warnung(); nochmals(); }, 12000); return db.doc(key).set(S[koll][id] ?? daten).finally(() => clearTimeout(lang)); }).then(() => { if (fehlgeschlagen.delete(key)) { if (!verzoegert.has(key)) ungespeichert.delete(key); warnung(); } }, e => { fehlgeschlagen.set(key, e.code === "quota_exceeded" ? "Der Speicher ist voll." : ""); ungespeichert.add(key); warnung(); nochmals(); throw e; });
   warteschlange.set(key, jetzt);
   return jetzt;
 }
 const verzoegert = new Map(), ungespeichert = new Set();
+// Scheitert das Speichern (z. B. WLAN weg), bleibt die Eingabe hier, ein Hinweis bleibt stehen, und die App versucht es weiter, bis es klappt
+const fehlgeschlagen = new Map(); let nochT = null, nochMs = 10000;
+function warnung() {
+  let el = $("#sp-warn"); if (!fehlgeschlagen.size) { if (el) { el.remove(); toast("Alles gespeichert."); } nochMs = 10000; clearTimeout(nochT); nochT = null; return; }
+  if (!el) { el = document.createElement("div"); el.id = "sp-warn"; el.setAttribute("role", "alert"); document.body.append(el); }
+  el.innerHTML = `<span><strong>Noch nicht gespeichert.</strong> ${esc([...fehlgeschlagen.values()].find(Boolean) || "Keine Verbindung.")} Lass die App offen, sie versucht es weiter.</span> <button class="klein" data-a="sp-nochmals">Jetzt versuchen</button>`;
+}
+function nochmals() { if (nochT) return; nochT = setTimeout(() => { nochT = null; nochMs = Math.min(nochMs * 2, 60000); nachholen(); }, nochMs); }
+function nachholen() {
+  for (const key of [...fehlgeschlagen.keys()]) { const i = key.indexOf("/"), koll = key.slice(0, i), id = key.slice(i + 1); if (S[koll][id]) speichern(koll, id, S[koll][id]).catch(() => {}); else { fehlgeschlagen.delete(key); ungespeichert.delete(key); } }
+  warnung();
+}
+window.addEventListener("online", nachholen);
+// Beim Wechseln oder Schliessen der App nicht auf die Verzögerung warten
+function sofort() { for (const [key, t] of [...verzoegert]) { clearTimeout(t); verzoegert.delete(key); const i = key.indexOf("/"), koll = key.slice(0, i), id = key.slice(i + 1); if (!S[koll][id]) continue; speichern(koll, id, S[koll][id]).then(() => { if (!verzoegert.has(key)) ungespeichert.delete(key); }, () => {}); } }
+document.addEventListener("visibilitychange", () => { if (document.hidden) sofort(); }); window.addEventListener("pagehide", sofort);
+window.addEventListener("beforeunload", (ev) => { if (fehlgeschlagen.size || entwurfOffen()) ev.preventDefault(); sofort(); });
 function spaeterSpeichern(koll, id) {
   const key = koll + "/" + id; ungespeichert.add(key);
   clearTimeout(verzoegert.get(key));
-  const t = setTimeout(() => { speichern(koll, id, S[koll][id]).finally(() => { if (verzoegert.get(key) === t) { verzoegert.delete(key); ungespeichert.delete(key); } }); }, 700);
+  const t = setTimeout(() => { if (!S[koll][id]) { verzoegert.delete(key); return ungespeichert.delete(key); } speichern(koll, id, S[koll][id]).catch(() => {}).finally(() => { if (verzoegert.get(key) === t) { verzoegert.delete(key); if (!fehlgeschlagen.has(key)) ungespeichert.delete(key); } }); }, 700);
   verzoegert.set(key, t);
 }
 async function loeschen(koll, id) { if (window.__UN && S[koll][id]) await window.__UN.vorLoeschen(koll, id, S[koll][id]); const alt = S[koll][id]; if (koll === "lektionen" && S.beamer[id]) await loeschen("beamer", id); delete S[koll][id]; if (db) await db.doc(koll + "/" + id).delete(); if (koll === "material" && alt && window.__MED) await window.__MED.nachLoeschen(alt); }
@@ -211,13 +228,14 @@ function ansichtStart() {
   const h = heute(), bis = plusTage(h, 7);
   const woche = liste("lektionen", l => l.datum >= h && l.datum <= bis && l.status !== "ausfall" && lektionAktiv(l)).sort((a, b) => a.datum.localeCompare(b.datum));
   const offen = liste("lektionen", l => l.datum < h && (l.status || "geplant") !== "besprochen" && l.status !== "ausfall" && lektionAktiv(l)).sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 8);
-  const ohnePlan = woche.filter(l => !(l.phasen || []).length);
+  const ohnePlan = woche.filter(l => !(l.phasen || []).length), prOffen = pruefungenOffen();
   return `
   <section class="held">
     <h1>${esc(fmtLang(h))}</h1>
     <p>${woche.length ? `${woche.length} Lektion${woche.length > 1 ? "en" : ""} in den nächsten 7 Tagen${ohnePlan.length ? `, ${ohnePlan.length} davon noch ohne Ablauf` : ""}.` : "Keine Lektionen in den nächsten 7 Tagen geplant."}
     ${offen.length ? ` ${offen.length} gehaltene Lektion${offen.length > 1 ? "en warten" : " wartet"} auf die Nachbesprechung.` : ""}</p>
   </section>
+  ${prOffen.length ? `<div class="hinweis" id="pr-offen" style="margin-top:16px"><strong>${prOffen.length === 1 ? "Eine Prüfung ist" : prOffen.length + " Prüfungen sind"} vorbei, aber noch auf «geplant»:</strong>${prOffen.map(pruefungZeile).join("")}</div>` : ""}
   <div class="zwei" style="margin-top:20px">
     <section><div class="reihe zwischen"><h2>Nächste 7 Tage</h2><a class="btn klein" href="#woche">Wochenüberblick</a></div>${woche.length ? woche.map(l => lektionZeile(l, true)).join("") : `<p class="mut">Nichts geplant.</p>`}</section>
     <section><h2>Nachbesprechung offen</h2>${offen.length ? offen.map(l => lektionZeile(l, true)).join("") : `<p class="mut">Alles besprochen.</p>`}</section>
@@ -229,6 +247,9 @@ function ansichtStart() {
     ${Object.values(S.klassen).some(k => k.archiviert && !k.nurArchiv) ? `<p style="margin-top:14px"><a href="#archiv">Archivierte Klassen ansehen</a></p>` : ""}
   </section>`;
 }
+// Datum vorbei, aber noch nicht abgeschlossen
+const pruefungenOffen = () => liste("pruefungen", p => p.datum && p.datum < heute() && p.status !== "geschrieben" && S.klassen[p.klasseId] && lektionAktiv(p)).sort((a, b) => a.datum.localeCompare(b.datum));
+const pruefungZeile = (p) => `<div class="reihe zwischen" style="margin-top:6px"><span>${esc(klassenName(S.klassen[p.klasseId]))}: ${esc(p.titel || "Prüfung")}, ${esc(fmt(p.datum))}</span><button class="klein" data-a="pr-zu" data-id="${esc(p.klasseId)}">Abschliessen oder Datum ändern</button></div>`;
 function klassenKarte(k) {
   const ls = lektionenVon(k.id).filter(l => l.status !== "ausfall");
   const fertig = ls.filter(l => l.status === "gehalten" || l.status === "besprochen").length;
@@ -392,7 +413,7 @@ function methodenBox(id) {
   const l = S.lektionen[id], vs = l.methodenVorschlaege || [], ph = l.phasen || [];
   return `<section class="karte flach" style="margin:0 0 18px">
     <div class="reihe zwischen"><h2 style="margin:0">Methoden-Vorschläge</h2>
-    <button data-a="meth-ki" ${ui.busy.meth ? "disabled" : ""}>${ui.busy.meth ? '<span class="lade"></span> Claude wählt …' : vs.length ? "Neue Vorschläge" : "3–5 Methoden vorschlagen"}</button></div>
+    <button data-a="meth-ki" ${ui.busy["meth" + id] ? "disabled" : ""}>${ui.busy["meth" + id] ? '<span class="lade"></span> Claude wählt …' : vs.length ? "Neue Vorschläge" : "3–5 Methoden vorschlagen"}</button></div>
     <p class="mut klein-t">Aus deinem Methodenkatalog (Einstellungen), passend zu Zielen, Phasen und Erfahrungen.</p>
     ${vs.map((v, i) => `<div class="methode">
       <div class="reihe zwischen"><strong>${esc(v.methode)}</strong><span class="chip">${esc(v.phase || "")}${v.sozialform ? " · " + esc(v.sozialform) : ""}${v.minuten ? " · " + esc(v.minuten) + "′" : ""}</span></div>
@@ -413,9 +434,10 @@ function lektionPlanung(id) {
   <div class="karte flach" style="margin-bottom:18px">
     <div class="feld"><label for="pl-wunsch">Wünsche an die Planung (Methode, Sozialform, vorhandenes Material, was in der Klasse los ist)</label>
     <textarea id="pl-wunsch" rows="2" data-b="lektionen|${esc(id)}|wunsch">${esc(l.wunsch || "")}</textarea></div>
-    <button class="pri" data-a="plan-ki" ${ui.busy.plan ? "disabled" : ""}>${ui.busy.plan ? '<span class="lade"></span> Claude plant …' : l.aus?.ablauf && ph.length ? "Mit Claude anpassen" : ph.length ? "Neu planen mit Claude" : "Mit Claude planen"}</button>
+    <button class="pri" data-a="plan-ki" ${ui.busy["plan" + id] ? "disabled" : ""}>${ui.busy["plan" + id] ? '<span class="lade"></span> Claude plant …' : l.aus?.ablauf && ph.length ? "Mit Claude anpassen" : ph.length ? "Neu planen mit Claude" : "Mit Claude planen"}</button>
     ${window.__AR ? `<button data-a="ar-suchen">Aus dem Archiv übernehmen</button>` : ""}
     <span class="mut klein-t">Berücksichtigt Jahresplanung, letzte Nachbesprechung und deine Erfahrungen.</span>
+    ${l.planVorher ? `<div class="hinweis" id="plan-vorher" style="margin:12px 0 0"><p style="margin:0 0 8px">Claude hat die Planung ersetzt (${esc(fmtZeit(l.planVorher.zeit))}). Die vorherige mit ${anz((l.planVorher.phasen || []).length, "Phase", "Phasen")} ist noch da.</p><div class="reihe"><button class="klein" data-a="plan-zurueck">Vorherige zurückholen</button><button class="klein ghost" data-a="plan-behalten">Diese behalten</button></div></div>` : ""}
   </div>
   <div class="zwei">
     <div class="feld"><label for="pl-titel">Titel der Lektion</label><input id="pl-titel" data-b="lektionen|${esc(id)}|titel" value="${esc(l.titel || "")}"></div>
@@ -458,14 +480,14 @@ function lektionMaterial(id) {
     <h2>Alles für die Lektion erstellen</h2>
     ${(l.phasen || []).length ? `
     ${window.__KP.status(id)}
-    ${vorschlaege.length && !ui.busy.alles ? `<p><strong>${vorschlaege.length === 1 ? "1 geplante Unterlage ist" : vorschlaege.length + " geplante Unterlagen sind"} noch nicht erstellt.</strong></p>` : ""}
+    ${vorschlaege.length && !ui.busy["alles" + id] ? `<p><strong>${vorschlaege.length === 1 ? "1 geplante Unterlage ist" : vorschlaege.length + " geplante Unterlagen sind"} noch nicht erstellt.</strong></p>` : ""}
     <p class="klein-t">Claude erstellt aus der Planung, was du ankreuzt. Danach kannst du jedes Dokument ansehen, mit Claude überarbeiten oder von Hand bearbeiten.</p>
     <label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" id="alles-mat" ${vorschlaege.length ? "checked" : "disabled"}> Unterlagen für die Klasse${vorschlaege.length ? `: ${vorschlaege.map(v => esc((MATERIALARTEN[v.art] || v.art) + " «" + v.titel + "»")).join(", ")}` : " (alle Vorschläge aus der Planung sind schon erstellt)"}</label>
     <label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" id="alles-prae" ${hatPrae ? "" : "checked"}> Präparationsplanung (Verlauf mit Lehrperson- und Schülertätigkeit, Vorbereitung, Reserve)${hatPrae ? " – ersetzt die bestehende" : ""}</label>
     <label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" id="alles-meth" ${hatMeth || !methoden.length ? "" : "checked"} ${methoden.length ? "" : "disabled"}> Erklärung der Methoden${methoden.length ? `: ${esc(methoden.join(", "))}` : " (keine Methoden im Ablauf)"}${hatMeth ? " – ersetzt die bestehende" : ""}</label>
     ${window.__KP.loesFeld(id)}
     <div class="feld" style="margin-top:8px"><label for="alles-wunsch">Wünsche für alle Dokumente (optional)</label><input id="alles-wunsch" placeholder="z. B. einfache Sprache, 2 Niveaus, Bezug zum Lehrmittel"></div>
-    <div class="reihe"><button class="pri" data-a="alles-ki" ${ui.busy.alles ? "disabled" : ""}>${ui.busy.alles ? '<span class="lade"></span> ' + esc(ui.allesStatus || "Claude erstellt …") : "Alles erstellen"}</button>${window.__KP.fehltKnopf()}</div>
+    <div class="reihe"><button class="pri" data-a="alles-ki" ${ui.busy["alles" + id] ? "disabled" : ""}>${ui.busy["alles" + id] ? '<span class="lade"></span> ' + esc(ui.allesStatus?.[id] || "Claude erstellt …") : "Alles erstellen"}</button>${window.__KP.fehltKnopf(id)}</div>
     <p class="mut klein-t">Präparation und Methodenerklärung sind nur für dich: Sie gehen nicht in OneDrive der Klasse und nicht in die Lern-App.</p>` : `<p class="mut">Zuerst im Tab «Planung» den Ablauf erstellen. Daraus entstehen Unterlagen, Präparation und Methodenerklärung.</p>`}
   </section>
   ${window.__PH ? window.__PH.box(id) : ""}
@@ -478,7 +500,7 @@ function lektionMaterial(id) {
     <div class="zwei"><div class="feld"><label for="m-art">Art</label><select id="m-art">${Object.entries(MATERIALARTEN).map(([v, n]) => `<option value="${v}" ${v === "arbeitsblatt" ? "selected" : ""}>${n}</option>`).join("")}</select></div>
     <div class="feld"><label for="m-titel">Titel</label><input id="m-titel" placeholder="z. B. Phishing-Mails erkennen"></div></div>
     <div class="feld"><label for="m-wunsch">Wünsche (Umfang, Niveau, Aufgabentypen, Bezug zu Lehrmittel)</label><textarea id="m-wunsch" rows="2"></textarea></div>
-    <div class="reihe"><button class="pri" data-a="mat-ki" ${ui.busy.mat ? "disabled" : ""}>${ui.busy.mat ? '<span class="lade"></span> Claude erstellt …' : "Mit Claude erstellen"}</button>
+    <div class="reihe"><button class="pri" data-a="mat-ki" ${ui.busy["mat" + id] ? "disabled" : ""}>${ui.busy["mat" + id] ? '<span class="lade"></span> Claude erstellt …' : "Mit Claude erstellen"}</button>
     <button data-a="mat-leer">Leer beginnen und selber schreiben</button></div>
     <p class="klein-t" style="margin:12px 0 0"><label class="btn klein ghost" style="margin:0;color:inherit">Andere Datei nur für OneDrive<input type="file" data-a="mat-datei" multiple hidden></label> <span class="mut">bleibt bis zum Veröffentlichen nur in diesem Fenster</span></p>
   </div>
@@ -564,12 +586,12 @@ function lektionNach(id) {
   <section class="karte">
     <h2>Gespräch mit Claude</h2>
     <div class="chat" id="chat" aria-live="polite">${chat.length ? chat.map(m => `<div class="msg ${m.role === "user" ? "ich" : "ai"}">${esc(m.content)}</div>`).join("") : `<p class="mut">Claude geht die Lektion Phase für Phase mit dir durch: wie sie lief, wie lange sie dauerte, was du nächstes Mal anders machst.</p>`}
-      ${ui.busy.chat ? `<div class="msg ai" id="chat-live"><span class="lade"></span></div>` : ""}</div>
+      ${ui.busy["chat" + id] ? `<div class="msg ai" id="chat-live"><span class="lade"></span></div>` : ""}</div>
     ${chat.length ? `<div class="feld" style="margin-top:10px"><label for="chat-in">Deine Antwort</label><textarea id="chat-in" rows="3"></textarea></div>
-      <div class="reihe"><button class="pri" data-a="chat-senden" ${ui.busy.chat ? "disabled" : ""}>Senden</button>
+      <div class="reihe"><button class="pri" data-a="chat-senden" ${ui.busy["chat" + id] ? "disabled" : ""}>Senden</button>
       <button data-a="diktat" id="mic" hidden>🎙 Diktieren</button>
       <button class="ghost" data-a="chat-neu">Gespräch neu beginnen</button></div>`
-      : `<button class="pri" data-a="chat-start" ${ui.busy.chat || !ph.length ? "disabled" : ""}>Nachbesprechung beginnen</button>${!ph.length ? `<p class="mut klein-t">Die Lektion hat noch keinen Ablauf. Trage unter «Planung» die Phasen ein, wie sie tatsächlich waren.</p>` : ""}`}
+      : `<button class="pri" data-a="chat-start" ${ui.busy["chat" + id] || !ph.length ? "disabled" : ""}>Nachbesprechung beginnen</button>${!ph.length ? `<p class="mut klein-t">Die Lektion hat noch keinen Ablauf. Trage unter «Planung» die Phasen ein, wie sie tatsächlich waren.</p>` : ""}`}
   </section>
   <section>
     <h2>Ergebnis</h2>
@@ -583,7 +605,7 @@ function lektionNach(id) {
     </tbody></table>
     <div class="feld" style="margin-top:12px"><label for="fb-err">Wie weit gekommen / Ziele erreicht</label><textarea id="fb-err" data-b="lektionen|${esc(id)}|feedback.erreicht">${esc(fb.erreicht || "")}</textarea></div>
     <div class="feld"><label for="fb-off">Offen für die nächste Lektion</label><textarea id="fb-off" data-b="lektionen|${esc(id)}|feedback.offen">${esc(fb.offen || "")}</textarea></div>
-    <button class="pri" data-a="fb-zus" ${ui.busy.zus || !chat.length && !(fb.phasen || []).length ? "disabled" : ""}>${ui.busy.zus ? '<span class="lade"></span> Claude fasst zusammen …' : "Zusammenfassen und Planung anpassen"}</button>
+    <button class="pri" data-a="fb-zus" ${ui.busy["zus" + id] || !chat.length && !(fb.phasen || []).length ? "disabled" : ""}>${ui.busy["zus" + id] ? '<span class="lade"></span> Claude fasst zusammen …' : "Zusammenfassen und Planung anpassen"}</button>
   </section></div>
   ${z ? zusammenfassungsVorschlag(id, z) : ""}`;
 }
@@ -880,12 +902,40 @@ aktionen["meth-ok"] = (el) => { const i = +el.dataset.v, wahl = $("#meth-ph-" + 
   v.uebernommen = true;
 }); toast(`«${S.lektionen[route().id].methodenVorschlaege[i].methode}» übernommen.`); };
 aktionen["ph-neu"] = () => lektionAendern(l => { (l.phasen ||= []).push({ phase: "", minuten: 5, inhalt: "", sozialform: "Plenum", methode: "", material: "" }); });
-aktionen["ph-weg"] = (el) => lektionAendern(l => { l.phasen.splice(+el.dataset.v, 1); if (l.feedback?.phasen) l.feedback.phasen.splice(+el.dataset.v, 1); });
-aktionen["ph-hoch"] = (el) => lektionAendern(l => { const i = +el.dataset.v; [l.phasen[i - 1], l.phasen[i]] = [l.phasen[i], l.phasen[i - 1]]; });
+// Unterrichtsbereich und Beamer merken sich die Nummer der Phase: beim Verschieben und Löschen mitziehen. neu(i) = neue Nummer oder null
+function phasenNummern(id, neu) {
+  const u = S.unterricht[id], b = S.beamer[id], z = (p) => typeof p === "number" ? neu(p) : p;
+  if (u?.phase || u?.teile) { const x = structuredClone(u); for (const [k, p] of Object.entries(x.phase || {})) { const n = z(p); if (n == null) delete x.phase[k]; else x.phase[k] = n; } for (const t of x.teile || []) if (typeof t.phase === "number") { const n = z(t.phase); if (n == null) delete t.phase; else t.phase = n; } speichern("unterricht", id, x).catch(() => {}); }
+  if (typeof b?.phase === "number" && z(b.phase) !== b.phase) speichern("beamer", id, { ...b, phase: z(b.phase) ?? 0 }).catch(() => {});
+}
+aktionen["ph-weg"] = (el) => {
+  const id = route().id, i = +el.dataset.v, p = S.lektionen[id].phasen[i], weg = () => { phasenNummern(id, n => n === i ? null : n > i ? n - 1 : n); lektionAendern(l => { l.phasen.splice(i, 1); if (l.feedback?.phasen) l.feedback.phasen.splice(i, 1); }); };
+  return String(p?.inhalt || "").trim() ? dialog(`<h2>Phase «${esc(p.phase || "ohne Namen")}» löschen?</h2><p>Auftrag, Methode und Material dieser Phase gehen verloren.</p>`, async () => weg(), "Löschen") : weg();
+};
+aktionen["ph-hoch"] = (el) => {
+  const i = +el.dataset.v; if (!i) return; phasenNummern(route().id, n => n === i ? i - 1 : n === i - 1 ? i : n);
+  lektionAendern(l => { const tausch = (a) => { [a[i - 1], a[i]] = [a[i], a[i - 1]]; }; tausch(l.phasen); if (l.feedback?.phasen?.length) { const f = l.feedback.phasen; l.feedback.phasen = Array.from({ length: Math.max(f.length, i + 1) }, (_, n) => f[n] || {}); tausch(l.feedback.phasen); } });
+};
+// Planung vor dem letzten «Neu planen»: zurückholen tauscht, nochmals tippen stellt die neue wieder her
+// Nach dem Neuplanen: gleich benannte Phasen behalten ihre Zuteilung, die anderen schlägt die App neu vor
+const nachNamen = (alt, neu) => (n) => { const name = (p) => String(p?.phase || "").trim().toLowerCase(), a = name(alt[n]), wievielte = alt.slice(0, n).filter(p => name(p) === a).length, t = neu.map((p, i) => [name(p), i]).filter(([x]) => x && x === a)[wievielte]; return t ? t[1] : null; };
+const PLANFELDER = ["titel", "ziel", "ziele", "phasen", "differenzierung", "hausaufgabe", "materialVorschlaege"];
+const planStand = (l) => structuredClone({ ...Object.fromEntries(PLANFELDER.map(f => [f, l[f] ?? (/^(phasen|materialV)/.test(f) ? [] : "")])), bewertung: l.feedback?.phasen || [], zeit: Date.now() });
+aktionen["plan-zurueck"] = () => { const id0 = route().id, l0 = S.lektionen[id0]; if (l0.planVorher) phasenNummern(id0, nachNamen(l0.phasen || [], l0.planVorher.phasen || [])); lektionAendern(l => { const v = l.planVorher; if (!v) return; l.planVorher = planStand(l); for (const f of PLANFELDER) l[f] = v[f]; if (l.feedback || v.bewertung?.length) l.feedback = { ...(l.feedback || {}), phasen: v.bewertung || [] }; }); toast("Vorherige Planung zurückgeholt. Nochmals tippen tauscht wieder.", 5000); };
+aktionen["plan-behalten"] = () => lektionAendern(l => { l.planVorher = null; });
+aktionen["sp-nochmals"] = () => nachholen();
+aktionen["pr-zu"] = (el) => { ui.klasseTab = "themen"; location.hash = "k-" + el.dataset.id; };
 aktionen.bew = (el) => lektionAendern(l => { l.feedback ||= {}; l.feedback.phasen ||= []; const i = +el.dataset.v; l.feedback.phasen[i] = { ...(l.feedback.phasen[i] || {}), bewertung: l.feedback.phasen[i]?.bewertung === el.dataset.z ? "" : el.dataset.z }; });
 
 // Material
-aktionen["mat-edit"] = (el) => { const m = S.material[el.dataset.id]; ui.bearbeiten = el.dataset.id; ui.offen = el.dataset.id; ui.entwurf = structuredClone(m.inhalt || {}); render(); };
+// Ein Entwurf, der noch nicht gespeichert ist, geht nicht ohne Rückfrage verloren
+function entwurfOffen() { return !!(ui.entwurf && S.material[ui.bearbeiten] && JSON.stringify(ui.entwurf) !== JSON.stringify(S.material[ui.bearbeiten].inhalt || {})); }
+function ohneVerlust(weiter) {
+  if (!entwurfOffen()) return weiter();
+  const m = S.material[ui.bearbeiten], l = S.lektionen[m.lektionId];
+  dialog(`<h2>Entwurf noch nicht gespeichert</h2><p>Bei «${esc(m.titel)}»${l ? ` (Lektion vom ${esc(fmt(l.datum, false))})` : ""} hast du Änderungen, die noch nicht gespeichert sind.</p>`, async () => { setTimeout(weiter); }, "Änderungen verwerfen");
+}
+aktionen["mat-edit"] = (el) => { if (ui.bearbeiten === el.dataset.id && ui.entwurf) return $(".editor")?.scrollIntoView({ block: "start" }); return ohneVerlust(() => { const m = S.material[el.dataset.id]; ui.bearbeiten = el.dataset.id; ui.offen = el.dataset.id; ui.entwurf = structuredClone(m.inhalt || {}); render(); }); };
 aktionen["ed-abbr"] = () => { ui.bearbeiten = null; ui.entwurf = null; render(); };
 aktionen["ed-neu"] = (el) => {
   const d = ui.entwurf; if (!d) return;
@@ -908,11 +958,12 @@ aktionen["mat-undo"] = async (el) => {
   await speichern("material", id, { ...m, inhalt: m.vorher, vorher: m.inhalt, geaendertInhalt: Date.now(), titel: m.vorher.titel || m.titel });
   toast("Rückgängig gemacht. Nochmals klicken stellt die Änderung wieder her."); render();
 };
-aktionen["mat-leer"] = async () => {
-  const id = route().id, art = $("#m-art").value, titel = $("#m-titel").value.trim() || MATERIALARTEN[art], mid = neueId(), praes = art === "praesentation";
+aktionen["mat-leer"] = () => { const art = $("#m-art").value, titel = $("#m-titel").value.trim() || MATERIALARTEN[art]; return ohneVerlust(() => matLeer(route().id, art, titel)); };
+async function matLeer(id, art, titel) {
+  const mid = neueId(), praes = art === "praesentation";
   await speichern("material", mid, { lektionId: id, klasseId: S.lektionen[id].klasseId, art, titel, inhalt: { titel, untertitel: "", ...(praes ? { folien: [{ titel: "Neue Folie", punkte: [] }] } : { abschnitte: [{ typ: "text", ueberschrift: "", text: "" }] }) }, eigenes: true, erstellt: Date.now() });
   ui.bearbeiten = ui.offen = mid; ui.entwurf = structuredClone(S.material[mid].inhalt); render(); $(".editor")?.scrollIntoView({ block: "start" });
-};
+}
 aktionen["mat-zeigen"] = (el) => { ui.offen = ui.offen === el.dataset.id ? null : el.dataset.id; render(); };
 aktionen["mat-weg"] = (el) => dialog(`<h2>Material löschen?</h2><p>Eine Kopie in OneDrive bleibt bestehen.${S.blaetter[window.__BLATT.bidVon(el.dataset.id)]?.supabaseId ? " Die Abgaben der Klasse zu diesem Arbeitsblatt werden auch gelöscht." : ""}</p>`, async () => { await loeschen("material", el.dataset.id); }, "Löschen");
 aktionen["mat-vorschlag"] = (el) => { const v = window.__KP.offene(route().id)[+el.dataset.v]; $("#m-art").value = v.art in MATERIALARTEN ? v.art : "arbeitsblatt"; $("#m-titel").value = v.titel; $("#m-wunsch").value = v.zweck || ""; $("#m-wunsch").focus(); };
@@ -925,7 +976,7 @@ aktionen.dl = async (el) => {
   finally { el.disabled = false; }
 };
 aktionen["erf-neu"] = async () => { await speichern("erfahrungen", neueId(), { klasseId: ui.erfFilter || "", datum: heute(), bereich: "Methoden", text: "" }); render(); };
-aktionen["erf-weg"] = (el) => loeschen("erfahrungen", el.dataset.id).then(render);
+aktionen["erf-weg"] = (el) => { const id = el.dataset.id, t = String(S.erfahrungen[id]?.text || "").trim(), weg = () => loeschen("erfahrungen", id).then(render); return t ? dialog(`<h2>Erfahrung löschen?</h2><p>«${esc(t.length > 200 ? t.slice(0, 200) + "…" : t)}»</p>`, weg, "Löschen") : weg(); };
 aktionen.kopieren = (el) => kopieren($("#" + el.dataset.v).value);
 async function kopieren(text) { try { await navigator.clipboard.writeText(text); toast("Kopiert."); } catch { dialog(`<h2>Text</h2><textarea rows="12" readonly>${esc(text)}</textarea><p class="mut klein-t">Markieren und kopieren.</p>`, null); } }
 aktionen.export = async () => {
@@ -950,7 +1001,7 @@ function dialog(html, ok, okText = "Speichern") {
 }
 
 // Weitere Aktionen (KI, Dateien, OneDrive) folgen in Teil 2.
-window.__P = { S, KOLL, ui, editor, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, kapId, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, klassenAktiv, lektionAktiv, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
+window.__P = { S, KOLL, ui, editor, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, slug, kapId, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, planStand, phasenNummern, nachNamen, pruefungenOffen, pruefungZeile, klassenAktiv, lektionAktiv, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
 
 // ---------- Start ----------
 async function start() {

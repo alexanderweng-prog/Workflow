@@ -134,7 +134,7 @@ function freigaben(lid, x) {
 function eigeneKarte(lid) {
   return `<section class="karte flach"><h2>Aufträge, Infos und Hausaufgaben</h2>
     <p class="klein-t">Kurze Texte, die direkt auf der Seite der Klasse stehen.</p>${window.__PR.kasten("unterricht", lid, null)}
-    <div class="reihe"><button data-a="un-ki" ${ui.busy.unki ? "disabled" : ""}>${ui.busy.unki ? '<span class="lade"></span> Claude schreibt …' : "Aufträge aus dem Ablauf erstellen (Claude)"}</button>
+    <div class="reihe"><button data-a="un-ki" ${ui.busy["unki" + lid] ? "disabled" : ""}>${ui.busy["unki" + lid] ? '<span class="lade"></span> Claude schreibt …' : "Aufträge aus dem Ablauf erstellen (Claude)"}</button>
     ${Object.entries(EIGENE).map(([v, n]) => `<button class="klein" data-a="un-teil" data-v="${v}">+ ${esc(n)}</button>`).join("")}</div></section>`;
 }
 
@@ -321,7 +321,7 @@ aktionen["un-teil"] = (el) => {
   });
 };
 aktionen["un-ki"] = () => {
-  const lid = lidAkt(); return window.__K.beschaeftigt("unki", async () => {
+  const lid = lidAkt(); return window.__K.beschaeftigt("unki" + lid, async () => {
     const K = window.__K, l = S.lektionen[lid], k = S.klassen[l.klasseId], ph = l.phasen || [];
     if (!ph.length) return toast("Zuerst im Tab «1 Planung» den Ablauf erstellen.");
     const { r, pruefen } = await window.__PR.frage(`Schreibe Arbeitsaufträge für die Seite, die die Lernenden während der Lektion am Gerät sehen. ${window.__PR.REGELN_KLASSE}

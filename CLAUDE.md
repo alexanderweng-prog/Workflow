@@ -35,3 +35,9 @@ Einstieg: Skill `workflow` (Übersicht), Phasen in `workflow-jahresplanung`, `wo
   Verbunden ist nur das Lern-App-Gerüst (`config/apps.json` → `lernapp`); es hat keinen Editor, keinen KI-Import und kein «Material laden».
 - Die MuI-App (Klasse-Wartmann) und die Sporttheorie-App sind nicht verbunden: nie ändern.
 - Nach jeder Phase committen und pushen: das Repo ist das Gedächtnis.
+
+### Planungs-App: Datenverlust vermeiden (seit 29.12.2026)
+- `speichern()` meldet Fehler dauerhaft (`#sp-warn`) und holt sie selbst nach (`fehlgeschlagen`, `nachholen`). Verzögerte Eingaben gehen bei `pagehide`/`visibilitychange` sofort hinaus.
+- Vor einem Claude-Aufruf gelesene Daten nie zurückschreiben: nach dem Aufruf `S…` frisch lesen.
+- Ersetzt Claude eine Planung, liegt die alte in `lektionen.planVorher`. Phasennummern in `unterricht`, `beamer` und `feedback.phasen` ziehen über `phasenNummern` mit.
+- Sperren (`ui.busy`) immer mit Lektions- oder Dokument-ID.

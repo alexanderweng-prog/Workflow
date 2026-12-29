@@ -56,9 +56,9 @@ async function einer(id, a, j) {
   const wunsch = [a.wunsch, j.zusatz].filter(Boolean).join(". ");
   const los = (kurz) => j.zu ? loesung(j.zu) : K.erstelleMaterial(id, j.art, j.titel, wunsch, { vorschlag: j.titel, kurz });
   try { return await los(false); }
-  catch (e) { if (STOPP.has(e?.code)) throw e; console.warn("Zweiter Versuch", e); if (e?.code === "rate_limited") { stand("Claude ist ausgelastet, neuer Versuch in 20 Sekunden …"); await warte(P.wartezeit ?? 20000); } if (!S.lektionen[id]) throw e; return await los(e?.code === "zu_lang"); }
+  catch (e) { if (STOPP.has(e?.code)) throw e; console.warn("Zweiter Versuch", e); if (e?.code === "rate_limited") { stand(id, "Claude ist ausgelastet, neuer Versuch in 20 Sekunden …"); await warte(P.wartezeit ?? 20000); } if (!S.lektionen[id]) throw e; return await los(e?.code === "zu_lang"); }
 }
-const stand = (t) => { ui.allesStatus = t; render(); };
+const stand = (id, t) => { (ui.allesStatus ||= {})[id] = t; render(); };
 async function lauf(id) {
   let wach = null; try { wach = await navigator.wakeLock?.request("screen"); } catch { /* nicht überall erlaubt */ }
   try {
@@ -69,7 +69,7 @@ async function lauf(id) {
         if (neu.length) await merken(id, a => a.liste.push(...neu)); a = S.lektionen[id].matAuftrag;
       }
       const reihe = a.liste.filter(j => j.st !== "fertig" && !!j.zu === (runde === 2)); let stopp = null;
-      const melde = () => { const l = S.lektionen[id].matAuftrag.liste; stand(`${l.filter(j => j.st === "fertig").length} von ${l.length} fertig …`); };
+      const melde = () => { const l = S.lektionen[id].matAuftrag.liste; stand(id, `${l.filter(j => j.st === "fertig").length} von ${l.length} fertig …`); };
       const arbeiter = async () => {
         for (let j; !stopp && (j = reihe.shift());) {
           if (!S.lektionen[id]) return;
@@ -83,7 +83,7 @@ async function lauf(id) {
       melde(); await Promise.all([arbeiter(), arbeiter()]); // zwei gleichzeitig, damit die App weniger lang offen bleiben muss
       if (stopp || !S.lektionen[id]) break;
     }
-  } finally { ui.allesStatus = ""; try { await wach?.release(); } catch { /* egal */ } }
+  } finally { delete ui.allesStatus?.[id]; try { await wach?.release(); } catch { /* egal */ } }
   const l = S.lektionen[id]?.matAuftrag?.liste; if (!l) return; const gut = l.filter(j => j.st === "fertig").length;
   toast(gut === l.length ? `Alles da: ${wort(gut, "Dokument", "Dokumente")}.` : `${gut} von ${l.length} erstellt. Was fehlt, steht im Kasten «Alles für die Lektion erstellen».`, 8000);
 }
@@ -91,9 +91,9 @@ aktionen["alles-ki"] = () => {
   const id = route().id, l = S.lektionen[id]; if (!(l.phasen || []).length) return toast("Zuerst im Tab «Planung» den Ablauf erstellen.");
   const an = (x) => !!$("#alles-" + x)?.checked, wunsch = $("#alles-wunsch")?.value.trim() || "", mat = an("mat"), prae = an("prae"), meth = an("meth"), loes = an("loes");
   if (!mat && !prae && !meth && !loes) return toast("Bitte mindestens etwas ankreuzen.");
-  return K.beschaeftigt("alles", async () => {
+  return K.beschaeftigt("alles" + id, async () => {
     let hinweis = "";
-    if (mat) { stand("Claude prüft, ob für jede Phase etwas geplant ist …"); try { const neu = await ergaenzen(id); if (neu.length) hinweis = `Im Ablauf gebraucht, aber nicht geplant. Darum ergänzt: ${neu.map(v => "«" + v.titel + "»").join(", ")}.`; } catch (e) { if (STOPP.has(e?.code)) throw e; console.warn(e); hinweis = "Ob im Ablauf noch etwas fehlt, liess sich nicht prüfen."; } }
+    if (mat) { stand(id, "Claude prüft, ob für jede Phase etwas geplant ist …"); try { const neu = await ergaenzen(id); if (neu.length) hinweis = `Im Ablauf gebraucht, aber nicht geplant. Darum ergänzt: ${neu.map(v => "«" + v.titel + "»").join(", ")}.`; } catch (e) { if (STOPP.has(e?.code)) throw e; console.warn(e); hinweis = "Ob im Ablauf noch etwas fehlt, liess sich nicht prüfen."; } }
     const j = (art, titel, zusatz = "") => ({ id: neueId(), art, titel, zusatz, st: "offen" }), titel = l.titel || "Lektion";
     const auf = [...(mat ? offene(id).map(v => j(MATERIALARTEN[v.art] ? v.art : "arbeitsblatt", v.titel, v.zweck || "")) : []), ...(prae ? [j("praeparation", "Präparation: " + titel)] : []), ...(meth ? [j("methoden", "Methoden: " + titel)] : [])];
     if (!auf.length && !(loes && ohneLoesung(id).length)) return toast("Es fehlt nichts.");
@@ -101,14 +101,14 @@ aktionen["alles-ki"] = () => {
     await lauf(id);
   });
 };
-aktionen["alles-weiter"] = () => { const id = route().id; return K.beschaeftigt("alles", () => lauf(id)); };
+aktionen["alles-weiter"] = () => { const id = route().id; return K.beschaeftigt("alles" + id, () => lauf(id)); };
 aktionen["alles-weg"] = async () => { const id = route().id; await speichern("lektionen", id, { ...S.lektionen[id], matAuftrag: null }); render(); };
-aktionen["mat-fehlt"] = () => { const id = route().id; return K.beschaeftigt("fehlt", async () => { const neu = await ergaenzen(id); toast(neu.length ? `Es fehlt noch: ${neu.map(v => "«" + v.titel + "»").join(", ")}. Steht jetzt bei den Vorschlägen.` : offene(id).length ? "Nichts weiter. Es fehlen nur die Vorschläge, die noch nicht erstellt sind." : "Für jede Phase ist etwas da.", 8000); }); };
+aktionen["mat-fehlt"] = () => { const id = route().id; return K.beschaeftigt("fehlt" + id, async () => { const neu = await ergaenzen(id); toast(neu.length ? `Es fehlt noch: ${neu.map(v => "«" + v.titel + "»").join(", ")}. Steht jetzt bei den Vorschlägen.` : offene(id).length ? "Nichts weiter. Es fehlen nur die Vorschläge, die noch nicht erstellt sind." : "Für jede Phase ist etwas da.", 8000); }); };
 
 // ---------- Anzeige ----------
 const ZEICHEN = { fertig: ["✓", "fertig"], fehler: ["✗", "hat nicht geklappt"], offen: ["○", "fehlt noch"] };
 function status(id) {
-  const a = S.lektionen[id].matAuftrag, b = ui.busy.alles; if (!a?.liste?.length) return "";
+  const a = S.lektionen[id].matAuftrag, b = ui.busy["alles" + id]; if (!a?.liste?.length) return "";
   const fehlt = a.liste.filter(j => j.st !== "fertig").length;
   return `<div class="hinweis" id="alles-stand" role="status"><div class="reihe zwischen"><strong>${fehlt ? `${wort(a.liste.length - fehlt, "Dokument", "Dokumente")} von ${a.liste.length} erstellt${b ? "" : `, ${fehlt} ${fehlt === 1 ? "fehlt" : "fehlen"} noch`}` : `Alles da: ${wort(a.liste.length, "Dokument", "Dokumente")}`}</strong>${b ? "" : fehlt ? `<button class="klein pri" data-a="alles-weiter">Fehlende nachholen</button>` : `<button class="klein ghost" data-a="alles-weg">Ausblenden</button>`}</div>
     ${b ? `<p class="klein-t" style="margin:4px 0">Lass die App offen und das Gerät entsperrt, bis alles da ist.</p>` : ""}
@@ -116,7 +116,7 @@ function status(id) {
     ${a.hinweis ? `<p class="klein-t" style="margin:6px 0 0">${esc(a.hinweis)}</p>` : ""}</div>`;
 }
 const loesFeld = (id) => { const n = ohneLoesung(id).length, w = willLoesung(S.lektionen[id]); return `<label class="reihe" style="color:inherit;margin:6px 0"><input type="checkbox" style="width:auto" id="alles-loes" ${w ? "checked" : ""}> Lösungsblätter zu den Arbeitsblättern${n ? ` (${n} ohne Lösung)` : ""}</label>`; };
-const fehltKnopf = () => `<button data-a="mat-fehlt" ${ui.busy.fehlt || ui.busy.alles ? "disabled" : ""}>${ui.busy.fehlt ? '<span class="lade"></span> Claude prüft …' : "Fehlt noch etwas?"}</button>`;
+const fehltKnopf = (id) => `<button data-a="mat-fehlt" ${ui.busy["fehlt" + id] || ui.busy["alles" + id] ? "disabled" : ""}>${ui.busy["fehlt" + id] ? '<span class="lade"></span> Claude prüft …' : "Fehlt noch etwas?"}</button>`;
 
 // Verweist ein Dokument auf etwas, das es nicht enthält, steht das bei «Bitte kontrollieren»
 function luecken(i) {
