@@ -35,6 +35,10 @@ Einstellungen → Lehrplan: PDF pro Fach, Claude liest die Kompetenzen, die App 
 ### Archiv für Lektionen und Klassen (gebaut 25.12.2026)
 - [x] Ganze Klasse übernehmen mit neuer Verteilung der Termine (29.12.2026).
 - [ ] Mit einer echten, vollen Klasse ausprobieren. Probetests kommen nicht mit.
+- [ ] Idee «Klasse klonen» (Alex 29.12.2026, noch nicht bauen), vor allem für Parallelklassen im laufenden Schuljahr. Knopf in den Einstellungen der Klasse, neuer Name genügt.
+  - Kopiert: Fach, Farbe, Schultage, Ferien, Themen, Prüfungen, alle Lektionen mit Unterlagen an denselben Daten. Andere Schultage wählbar: Lektionen rutschen auf den passenden Termin derselben Woche.
+  - Nicht kopiert: Klassencode, Freigaben, Abgaben, Auswertungen, Spitznamen, Nachbesprechungen, Notiz zur Klasse. Gehaltene Lektionen stehen im Klon auf «geplant».
+  - Unterschied zu «Ganze Klasse übernehmen»: Das verteilt alles auf Termine ab heute.
 Menü «Archiv»: vergangene Lektionen stehen von selbst dort, Suche, Übernahme als Kopie (einzeln oder ganzes Thema), Klassen archivieren und zurückholen. Beim Löschen einer Klasse bleiben ihre vergangenen Lektionen im Archiv.
 - [ ] Mit einer echten gehaltenen Lektion ausprobieren.
 - Bekannt: Dateien, die nur in OneDrive liegen, werden nicht kopiert.
