@@ -52,6 +52,7 @@ Tab «3 Unterricht» → «Beamer»: Material gross, daneben bis zu vier Werkzeu
 - [ ] Aufbau, Bilder der Sozialformen und Werkzeuge abnehmen.
 - [x] «Mitschauen» auf den Geräten der Klasse (gebaut 25.12.2026): nur per Knopf in der Beamer-Steuerung, nie automatisch, nur Freigegebenes, sonst «Schau nach vorne». Im Test 1 bis 3 Sekunden Verzögerung beim Blättern, bis etwa 6 beim Start. Endet per Knopf, beim Schliessen der Lektion oder nach 3 Stunden.
 - [ ] «Mitschauen» im Schul-WLAN mit echten Geräten testen. Während dem Mitschauen fragt jedes Gerät etwa alle 2 Sekunden (sehr kleine Abfrage).
+- [x] Zu korrigieren (29.12.2026): Knopf mit der Anzahl offener Antworten im Kopf jeder Seite, Liste der Blätter, Sprung zur ersten offenen Antwort, «Nicht bewerten». Offene Antworten früherer Versionen lassen sich ebenfalls bewerten.
 - [x] Unterricht auf einer Seite (28.12.2026): Leiste mit QR-Code oben, links die Beamer-Steuerung, rechts die kleine Live-Statistik und das Freigeben mit Vorschau und Bearbeiten. Unter 1000 Pixel Breite untereinander.
 - [ ] Alex: am eigenen Mac anschauen, ob Grösse und Aufteilung passen.
 - Textfeld (23.12.2026): eigener Text als Band unten auf dem Beamer, zusätzlich zu Material und Werkzeugen.

@@ -211,8 +211,8 @@ function berechnen(b, d) {
   const abg = d.zeilen.map(z => {
     const { pub, loes } = teileV(z.version);
     const bw = (b.bewertung || {})["a" + z.id] || {};
-    const pkt = pub.map((p, i) => { const r = bewerte(p, loes[i], (z.antworten || [])[i]); if (r.offen) { const v = bw["i" + i]; r.p = v == null || v === "" ? null : Math.max(0, Math.min(r.max, Number(v))); } return r; });
-    return { ...z, pub, loes, pkt, total: pkt.reduce((s, r) => s + (r.p || 0), 0), max: pkt.reduce((s, r) => s + r.max, 0), offen: pkt.filter(r => r.offen && r.p == null).length };
+    const pkt = pub.map((p, i) => { const r = bewerte(p, loes[i], (z.antworten || [])[i]); if (r.offen) { const v = bw["i" + i]; r.leer = antwortText(p, (z.antworten || [])[i]) === "(leer)"; r.p = v == null || v === "" ? null : Math.max(0, Math.min(r.max, Number(v))); } return r; });
+    return { ...z, pub, loes, pkt, total: pkt.reduce((s, r) => s + (r.p || 0), 0), max: pkt.reduce((s, r) => s + r.max, 0), offen: pkt.filter(r => r.offen && r.p == null && !r.leer).length };
   });
   const zaehlen = abg;
   const aktuell = teileV(b.version || 1);
@@ -224,7 +224,9 @@ function berechnen(b, d) {
     return { p, l: aktuell.loes[i], n: rs.length, quote: bew.length ? Math.round(100 * bew.reduce((s, o) => s + o.r.p, 0) / bew.reduce((s, o) => s + o.r.max, 0)) : null,
       falsch: Object.entries(falsch).sort((x, y) => y[1] - x[1]).slice(0, 3), offen: p.typ === "offen" ? rs : null };
   });
-  return { abg, zaehlen, proAufgabe };
+  // Offene Aufgaben früherer Versionen: nur zum Bewerten, nicht in der Übersicht
+  const alt = [...new Set(abg.map(a => a.version))].filter(v => v !== (b.version || 1)).sort((x, y) => y - x).flatMap(v => teileV(v).pub.map((p, i) => ({ v, i, p, l: teileV(v).loes[i], offen: p.typ === "offen" ? abg.filter(a => a.version === v).map(a => ({ r: a.pkt[i], x: (a.antworten || [])[i], a })) : null })).filter(o => o.offen));
+  return { abg, zaehlen, proAufgabe, alt };
 }
 
 function auswertung(bid) {
@@ -254,16 +256,16 @@ function auswertung(bid) {
     <p class="klein-t">Lösung: ${esc(loesungText(o.p, o.l))}</p>
     ${o.falsch.length ? `<p class="klein-t">Häufig falsch: ${o.falsch.map(([t, n]) => `«${esc(t)}» (${n}×)`).join(", ")}</p>` : ""}
     ${o.offen ? offenListe(bid, i, o, kv[i]) : ""}
-  </article>`).join("")}${kz}`;
+  </article>`).join("")}${r.alt.length ? `<h2>Offene Antworten aus früheren Versionen</h2>${r.alt.map(o => `<article class="karte" style="margin-bottom:10px"><p><strong>${o.p.nr || o.i + 1}. ${esc(o.p.frage)}</strong> <span class="mut klein-t">Version ${o.v}</span></p><p class="klein-t">Lösung: ${esc(loesungText(o.p, o.l))}</p>${offenListe(bid, o.i, o, kv[o.v + ":" + o.i], o.v)}</article>`).join("")}` : ""}${kz}`;
 }
 
-function offenListe(bid, i, o, vorschlag) {
-  const b = S.blaetter[bid];
-  return `<details ${o.offen.some(x => x.r.p == null) ? "open" : ""}><summary>${o.offen.length} ${o.offen.length === 1 ? "Antwort" : "Antworten"} bewerten (max. ${o.p.punkte} P)</summary>
-    <div class="reihe" style="margin:8px 0"><button class="klein" data-a="bl-korr" data-i="${i}" ${ui.busy["blk" + bid + i] ? "disabled" : ""}>${ui.busy["blk" + bid + i] ? "Claude korrigiert vor …" : "Mit Claude vorkorrigieren"}</button>
-    ${vorschlag ? `<button class="klein pri" data-a="bl-korr-ueb" data-i="${i}">Alle Vorschläge übernehmen</button>` : ""}</div>
+function offenListe(bid, i, o, vorschlag, v = "") {
+  const b = S.blaetter[bid], sch = v ? v + ":" + i : i;
+  return `<details ${o.offen.some(x => x.r.p == null && !x.r.leer) ? "open" : ""}><summary>${o.offen.length} ${o.offen.length === 1 ? "Antwort" : "Antworten"} bewerten (max. ${o.p.punkte} P)</summary>
+    <div class="reihe" style="margin:8px 0"><button class="klein" data-a="bl-korr" data-i="${i}" data-v="${v}" ${ui.busy["blk" + bid + sch] ? "disabled" : ""}>${ui.busy["blk" + bid + sch] ? "Claude korrigiert vor …" : "Mit Claude vorkorrigieren"}</button>
+    ${vorschlag ? `<button class="klein pri" data-a="bl-korr-ueb" data-i="${i}" data-v="${v}">Alle Vorschläge übernehmen</button>` : ""}</div>
     ${o.offen.map(x => { const v = vorschlag?.[x.a.id]; const wert = ((b.bewertung || {})["a" + x.a.id] || {})["i" + i];
-      return `<div class="bl-offen"><p>${esc(antwortText(o.p, x.x))}</p>
+      return `<div class="bl-offen" ${x.r.p == null && !x.r.leer && x.a.id > (b.korrBis || 0) ? "data-ko-offen" : ""}><p>${esc(antwortText(o.p, x.x))}</p>
       <div class="reihe"><label class="klein-t" for="bw-${x.a.id}-${i}">Punkte</label><input id="bw-${x.a.id}-${i}" type="number" min="0" max="${o.p.punkte}" step="0.5" style="width:90px" data-b="blaetter|${esc(bid)}|bewertung.a${x.a.id}.i${i}" value="${esc(wert ?? "")}">
       ${v ? `<span class="klein-t mut">Claude: ${esc(v.punkte)} P – ${esc(v.grund)}</span>` : ""}</div></div>`; }).join("")}
   </details>`;
@@ -500,10 +502,10 @@ async function laden(bid) {
 }
 
 aktionen["bl-korr"] = async (el) => {
-  const bid = bidAkt(), b = S.blaetter[bid], i = +el.dataset.i, d = ui.blAbg?.[bid]; if (!d) return;
-  const r = berechnen(b, d), o = r.proAufgabe[i]; if (!o?.offen?.length) return;
+  const bid = bidAkt(), b = S.blaetter[bid], i = +el.dataset.i, v = +el.dataset.v || 0, sch = v ? v + ":" + i : i, d = ui.blAbg?.[bid]; if (!d) return;
+  const r = berechnen(b, d), o = v ? r.alt.find(x => x.v === v && x.i === i) : r.proAufgabe[i]; if (!o?.offen?.length) return;
   const K = window.__K;
-  ui.busy["blk" + bid + i] = true; render();
+  ui.busy["blk" + bid + sch] = true; render();
   try {
     const antworten = o.offen.slice(0, 60).map(x => ({ id: x.a.id, text: x.x ? antwortText(o.p, x.x).slice(0, 1500) : "" }));
     const res = await K.frage(`Korrigiere offene Antworten von Lernenden der Sekundarstufe I vor. Die Lehrperson entscheidet danach selbst.
@@ -517,12 +519,12 @@ ${K.REGELN}
 Antworte nur mit JSON: {"bewertungen":[{"id":123,"punkte":1.5,"grund":"..."}]}`);
     const m = {};
     for (const x of res.bewertungen || []) { const id = Number(x.id); if (antworten.some(a => a.id === id)) m[id] = { punkte: Math.max(0, Math.min(o.p.punkte, Math.round(Number(x.punkte) * 2) / 2 || 0)), grund: String(x.grund || "").slice(0, 120) }; }
-    ((ui.blKorr ||= {})[bid] ||= {})[i] = m;
+    ((ui.blKorr ||= {})[bid] ||= {})[sch] = m;
   } catch (e) { toast(e.message, 6000); }
-  finally { ui.busy["blk" + bid + i] = false; render(); }
+  finally { ui.busy["blk" + bid + sch] = false; render(); }
 };
 aktionen["bl-korr-ueb"] = (el) => {
-  const bid = bidAkt(), i = +el.dataset.i, m = ui.blKorr?.[bid]?.[i]; if (!m) return;
+  const bid = bidAkt(), i = +el.dataset.i, m = ui.blKorr?.[bid]?.[el.dataset.v ? el.dataset.v + ":" + i : i]; if (!m) return;
   return aendern(bid, b => { b.bewertung ||= {}; for (const [id, v] of Object.entries(m)) { (b.bewertung["a" + id] ||= {})["i" + i] = v.punkte; } });
 };
 
@@ -558,5 +560,5 @@ aktionen["bl-anp-ueb"] = async () => {
 };
 aktionen["bl-anp-weg"] = () => { delete ui.blAnp[bidAkt()]; render(); };
 
-window.__BLATT = { FORMAT, gespeichert, antwortText, berechnen, loesungText, digital, ausMaterial, bidVon, materialZeile, zusammenfassung, bereit, freigeben, zurueck, stand, geaendert, karte, ansicht, teilen, bewerte, normal };
+window.__BLATT = { laden, FORMAT, gespeichert, antwortText, berechnen, loesungText, digital, ausMaterial, bidVon, materialZeile, zusammenfassung, bereit, freigeben, zurueck, stand, geaendert, karte, ansicht, teilen, bewerte, normal };
 }

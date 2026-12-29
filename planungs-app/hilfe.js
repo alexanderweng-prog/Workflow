@@ -163,6 +163,7 @@ const KAPITEL = [
 <li><strong>Prüfen und bearbeiten:</strong> Jede Aufgabe lässt sich ändern, verschieben (↑ ↓) und löschen (✕). Claude kann sich irren: Lösungen immer kontrollieren.</li>
 <li><strong>Freigeben:</strong> ${K("Freigeben")}. Das Blatt erscheint in der Lern-App unter «Arbeitsblätter». ${K("Zurückziehen")} blendet es aus; Abgaben bleiben.</li>
 <li><strong>Auswerten:</strong> Tab «Auswertung» → ${K("Abgaben laden")}. Pro Aufgabe: Anteil der Punkte, Lösung, häufige falsche Antworten. Offene Antworten bewertest du hier.</li>
+<li><strong>Zu korrigieren:</strong> Warten offene Antworten auf Punkte, steht oben auf jeder Seite ein gelber Knopf mit der Anzahl. Antippen zeigt die Blätter, ${K("Antworten korrigieren")} öffnet das Blatt bei der ersten offenen Antwort. ${K("Nicht bewerten")} nimmt ein Blatt aus der Liste, bis neue Abgaben kommen. Leere Antworten zählen nicht mit. Auf dem Beamer-Bildschirm erscheint der Knopf nicht. Die App schaut alle 3 Minuten nach.</li>
 <li><strong>Anpassen:</strong> ${K("Aufgaben anpassen mit Claude")} schlägt eine überarbeitete Fassung vor. Nach ${K("Übernehmen")} prüfen und als neue Version freigeben.</li>
 </ol>
 <h3>Aufgabenarten</h3>

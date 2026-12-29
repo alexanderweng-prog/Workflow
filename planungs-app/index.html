@@ -23,6 +23,9 @@ header.top .marke{font-weight:700;text-decoration:none;font-size:17px;display:fl
 header.top .marke i{width:14px;height:14px;background:var(--acc);display:inline-block;border:1.5px solid var(--ink)}
 header.top nav{display:flex;gap:4px;flex-wrap:wrap;margin-inline-start:auto;align-items:center}
 header.top nav a{text-decoration:none;padding:8px 12px;border-radius:6px;min-height:40px;display:inline-flex;align-items:center}
+#ko{margin-inline-start:auto;background:var(--acc);color:var(--acc-ink);border:1.5px solid var(--acc-ink);min-height:40px;padding:4px 14px;white-space:nowrap;gap:5px}#ko[hidden]{display:none}#ko:not([hidden])+nav{margin-inline-start:0}
+@media(min-width:1000px) and (max-width:1250px){body:has(.pult) .ko-text{display:none}body:has(.pult) #ko{padding-inline:10px}body:has(.pult) header.top nav{gap:0}body:has(.pult) header.top nav a{padding-inline:6px}}
+.ko-zeile{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0}.ko-zeile>div:first-child{flex:1 1 220px;min-width:0}
 header.top nav a.on{background:var(--plane)}
 main{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px)}
 .band{background:var(--plane2);border-block:1px solid var(--line)}
@@ -152,6 +155,7 @@ dialog:has(.un-vorschau){max-width:min(1000px,96vw)}.un-blattvor iframe{display:
 <body>
 <header class="top">
   <a class="marke" href="#start"><i></i>Unterrichtsplanung</a>
+  <button id="ko" data-a="ko-liste" hidden></button>
   <nav id="nav">
     <a href="#start" data-r="start">Übersicht</a>
     <a href="#woche" data-r="woche">Woche</a>
@@ -176,6 +180,7 @@ dialog:has(.un-vorschau){max-width:min(1000px,96vw)}.un-blattvor iframe{display:
 <script src="auswertung.js"></script>
 <script src="blatt.js"></script>
 <script src="folge.js"></script>
+<script src="korrektur.js"></script>
 <script src="lerninhalt.js"></script>
 <script src="wiederholung.js"></script>
 <script src="woche.js"></script>
