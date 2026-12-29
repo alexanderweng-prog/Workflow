@@ -371,6 +371,15 @@ const KAPITEL = [
 <li>Die Ergebnisse geschlossener Fragen erscheinen anonym in der Lern-App-Auswertung beim Thema. Die Note bleibt auf dem Gerät.</li>
 <li>«Prüfung geschrieben» zieht den Probetest zurück.</li>
 </ul>`],
+  ["punkte", "Punkte, Pokale, Abzeichen", `
+<p>In der Lern-App sammeln die Lernenden Punkte, 5 Pokale und 18 Abzeichen. Klasse → Tab «Lern-App-Auswertung» → «Punkte und Pokale»: ein- oder ausschalten und einstellen, wie viel Prozent mehr Lernen gibt als Spielen (Standard 5 %).</p>
+<ul>
+<li>«Lernen & Spielen»: 100 Punkte pro richtige Antwort. Üben und Probetest: 100 Punkte plus dein Bonus. Neue Lernkarte: 20 Punkte.</li>
+<li>Dieselbe Frage gibt am gleichen Tag nur noch rund 10 Punkte, damit sich Durchklicken nicht lohnt.</li>
+<li>Offene Fragen geben keine Punkte, weil sich die Lernenden dort selbst bewerten. Die Spiele geben auch keine, dort zählen Rekorde.</li>
+<li>Es verfällt nichts, wenn jemand ein paar Tage nicht lernt.</li>
+<li>Alles liegt nur auf dem Gerät: Bei einem Gerätewechsel beginnt die Sammlung neu, und auf einem gemeinsamen Gerät sammeln alle zusammen. Eine geänderte Einstellung gilt für neue Antworten.</li>
+</ul>`],
   ["wiederholung", "Wiederholung", `
 <p>Aufgaben, die der Klasse schwerfielen, kommen nach einigen Wochen in der Lern-App als Kapitel «Nochmals üben» wieder.</p>
 <ol>

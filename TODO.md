@@ -108,6 +108,8 @@ Entscheid Alex 22.12.2026: alles in der Planungs-App freigeben, kein `/workflow-
 - [x] Probetest pro Prüfung (29.12.2026, Lern-App Version 27): Klasse → Themen & Prüfungen, Claude erstellt, Alex bearbeitet und gibt frei. «Prüfung geschrieben» zieht ihn zurück.
 - [ ] Probetest mit einer echten Prüfung ausprobieren.
 - [x] Drei neue Spiele (29.12.2026, Lern-App Version 27): Fussball-Match, Elfmeterschiessen, Hühnerjagd.
+- [x] Punkte, Pokale, Abzeichen mit einstellbarem Lern-Bonus (29.12.2026, Lern-App Version 28).
+- [ ] Entscheid Alex: gemeinsames Klassenziel oder Rangliste (Rangliste: Punkte liegen auf dem Gerät und sind fälschbar, Datenschutz bei Namen).
 - [ ] Spiele auf echten Handys ausprobieren: Steuerung und Schwierigkeit.
 - [ ] Alte Funktion `lernapp_inhalte_liste` löschen, wenn keine Geräte mehr Version 15 nutzen (z. B. nach den Sportferien).
 - Bekannt: Ohne Klassenlink sieht man das Platzhalter-Kapitel des Gerüsts.

@@ -62,7 +62,7 @@ function ansicht(kid) {
       <div class="reihe"><label class="klein-t" for="au-von">ab</label><input id="au-von" type="date" data-b="klassen|${esc(kid)}|auswVon" value="${esc(vonDatum(k))}"><button data-a="au-laden" ${ui.busy["au-" + kid] ? "disabled" : ""}>${ui.busy["au-" + kid] ? "Lädt …" : daten ? "Aktualisieren" : "Laden"}</button></div></div>
       ${daten ? ergebnisse(kid, daten, titelVon) : `<p class="mut">Noch nicht geladen.</p>`}</div>`;
   }
-  return teil + (window.__WH ? window.__WH.karte(kid) : "") + arbeitsblaetter(kid);
+  return teil + (window.__WH ? window.__WH.karte(kid) : "") + (window.__PK ? window.__PK.karte(kid) : "") + arbeitsblaetter(kid);
 }
 function arbeitsblaetter(kid) {
   const bs = liste("blaetter", b => b.klasseId === kid && b.supabaseId).map(b => ({ ...b, l: S.lektionen[b.lektionId] })).sort((a, b) => String(b.l?.datum || "").localeCompare(String(a.l?.datum || "")));
@@ -108,6 +108,7 @@ async function codeErstellen(kid) {
   await speichern("klassen", kid, { ...k, lernCode: code });
   // Themen, die schon in der Repetition sind, auch in der Lern-App so einstellen
   if (window.__LI) { try { await window.__LI.alleBereiche(kid); } catch { /* beim nächsten Umschalten */ } }
+  if (window.__PK) { try { await window.__PK.nachCode(kid); } catch { /* bis zum nächsten Speichern gilt der Standard */ } }
 }
 aktionen["au-code"] = async () => { try { await codeErstellen(kidAkt()); toast("Klassencode erstellt."); render(); } catch (e) { toast(e.message, 6000); } };
 aktionen["au-link"] = () => { const k = S.klassen[kidAkt()]; if (k.lernCode) kopieren(link(k.lernCode)); };
