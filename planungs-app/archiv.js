@@ -232,6 +232,7 @@ aktionen["klasse-weg"] = () => {
       for (const l of liste("lektionen", l => l.klasseId === id && !bleibt.has(l.id))) await TH.lektionLoeschen(l.id);
       for (const koll of ["pruefungen", "material", "blaetter", "lerninhalte", "themen"]) for (const x of liste(koll, x => x.klasseId === id && !bleibt.has(x.lektionId) && !(koll === "themen" && themen.has(x.id)))) await loeschen(koll, x.id);
       if (S.einstellungen["jpsich-" + id]) await loeschen("einstellungen", "jpsich-" + id);
+      if (S.einstellungen["gr-" + id]) await loeschen("einstellungen", "gr-" + id); // Spitznamen
       if (bleibt.size) { const k = S.klassen[id]; await speichern("klassen", id, { fach: k.fach, klasse: k.klasse, schuljahr: k.schuljahr || "", farbe: k.farbe || "", archiviert: k.archiviert || Date.now(), nurArchiv: true }); } else await loeschen("klassen", id);
       location.hash = "start"; toast("Gelöscht.");
     } finally { d.querySelectorAll("button").forEach(b => b.disabled = false); }

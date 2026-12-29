@@ -243,7 +243,7 @@ const KAPITEL = [
 <li><strong>Phase:</strong> übernimmt Zeit und Sozialform aus deiner Planung und stellt die Lautstärke dazu ein.</li>
 <li><strong>Zeigen:</strong> Unterlagen, eigene Dateien, Videos, Aufträge, QR-Code oder eigener Text. Folien blätterst du mit den Pfeiltasten, Blätter schiebst du mit ↑ und ↓. Links öffnen in einem neuen Tab.</li>
 <li><strong>Textfeld:</strong> Was du dort schreibst, steht unten auf dem Beamer in einem Band über die ganze Breite, zusätzlich zu Material und Werkzeugen. ${K("Schrift grösser")}, ${K("Schrift kleiner")}, ${K("Sichtbar")} (ein- und ausblenden) und ${K("Leeren")}. Langer Text wird automatisch kleiner. Sind Material und Werkzeuge aus, füllt der Text den ganzen Bildschirm. Der Text gehört zur Lektion und kommt nicht in Vorlagen.</li>
-<li><strong>Werkzeuge:</strong> Timer, Ampel, Sozialform, Lautstärke, Uhr, Materialliste, Abgaben, Zufallsgruppen, QR-Code, Notiz, Klassenziel. Gruppen nur mit Nummern, nie mit Namen.</li>
+<li><strong>Werkzeuge:</strong> Timer, Ampel, Sozialform, Lautstärke, Uhr, Materialliste, Abgaben, Zufallsgruppen, QR-Code, Notiz, Klassenziel. «Zufall» arbeitet mit Nummern. Gruppen mit Namen: «Zeigen» → ${K("Gruppen")}, siehe Abschnitt «Gruppen einteilen».</li>
 </ul>
 <h3>Mitschauen auf den Geräten</h3>
 <ul>
@@ -259,6 +259,21 @@ const KAPITEL = [
 <li>Alles wird automatisch pro Lektion gespeichert. Unten in der Steuerung steht, wann zuletzt.</li>
 <li>${K("Als Vorlage speichern")} merkt sich Werkzeuge, Timer und Notiz unter einem Namen. Die Vorlage gibt es danach in jeder Lektion.</li>
 <li>Der Beamer zeigt auch, was für die Geräte der Klasse noch gesperrt ist. Zeigst du ein Lösungsblatt, sieht es die Klasse.</li>
+</ul>`],
+  ["gruppen", "Gruppen einteilen", `
+<ol>
+<li>Klasse → Tab «Gruppen»: einmal die Spitznamen eingeben, einer pro Zeile oder mit Komma getrennt. Sie bleiben gespeichert.</li>
+<li>Anzahl Gruppen (2 bis 8) oder Teamgrösse (2er bis 6er) antippen.</li>
+<li>Beim ersten Mal in einer Lektion fragt die App: ${K("Wer fehlt?")}. Danach merkt sie es sich für diese Lektion. Kommt jemand später: ${K("Ändern")}.</li>
+<li>${K("Nochmals mischen")} macht neue Gruppen, ${K("Gross zeigen")} füllt den Bildschirm.</li>
+<li>Auf dem Beamer: «Zeigen» → ${K("Gruppen")}. Hast du heute schon eingeteilt, erscheint diese Einteilung. Ohne Spitznamen stehen dort Nummern.</li>
+</ol>
+<ul>
+<li>Nimm Spitznamen, keine echten Namen. Die Liste liegt privat in dieser App und in deiner Sicherung. Sie geht nicht an Claude und nicht in die Lern-App.</li>
+<li>Die App führt keine Absenzenliste: Gespeichert ist nur, wer in der letzten Lektion fehlte.</li>
+<li>Beim neuen Mischen kommen möglichst wenige wieder zusammen, die gerade zusammen waren.</li>
+<li>Geht es nicht auf, sind einzelne Gruppen um eine Person grösser oder kleiner.</li>
+<li>Löschst du die Klasse endgültig, verschwinden auch die Spitznamen.</li>
 </ul>`],
   ["archiv", "Archiv", `
 <p>Menü «Archiv»: alle vergangenen Lektionen mit Ablauf und Unterlagen, auch von archivierten Klassen. Du musst nichts ablegen, sie stehen nach dem Unterricht von selbst dort.</p>

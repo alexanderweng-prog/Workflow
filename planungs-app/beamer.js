@@ -4,14 +4,14 @@
    laufen gleich. Vorlagen: beamer/vorlage-<id>. Auf dem Beamer darf auch nicht Freigegebenes stehen (Entscheid von Alex). */
 {
 "use strict";
-const P = window.__P, K = window.__K, M = window.__MED;
+const P = window.__P, K = window.__K, M = window.__MED, G = window.__GR;
 const { S, ui, aktionen, speichern, liste, esc, dialog, neueId, themaVon } = P;
 const ADRESSE = "https://claude.ai/artifact/Cuqo7FyJoG79q1PDTy5g4r";
 const pad = (n) => String(n).padStart(2, "0"), klemm = (n, a, b) => Math.max(a, Math.min(b, n));
 const WZ = { timer: "Timer", ampel: "Ampel", sozial: "Sozialform", laut: "Lautstärke", uhr: "Uhr und Ende", brauchst: "Das brauchst du", abgaben: "Abgaben", zufall: "Zufall", qrw: "QR-Code", notiz: "Notiz", ziel: "Klassenziel" };
 const SOZ = { einzel: "Einzelarbeit", partner: "Partnerarbeit", gruppe: "Gruppenarbeit", plenum: "Plenum" }, LAUT = { still: ["Stillarbeit", "Niemand spricht."], fluestern: ["Flüstern", "Nur dein Tisch hört dich."], reden: ["Redezeit", "Du darfst sprechen."] };
 const AMP = { gruen: ["Weiter so", "Arbeitet weiter."], gelb: ["Leiser", "Es ist zu laut."], rot: ["Stopp", "Alle schauen nach vorne."] };
-const START = { phase: -1, mat: "", folie: 0, y: 0, zoom: 1, spielt: false, wz: ["timer", "ampel", "sozial", "laut"], soz: "plenum", laut: "reden", ampel: "gruen", dauer: 600, rest: 600, ende: 0, ton: true, brauchst: "", notiz: "", text: "", feld: "", feldAn: true, feldGr: 2, anz: 20, gr: 3, zufall: null, abg: null, stopp: null };
+const START = { phase: -1, mat: "", folie: 0, y: 0, zoom: 1, spielt: false, wz: ["timer", "ampel", "sozial", "laut"], soz: "plenum", laut: "reden", ampel: "gruen", dauer: 600, rest: 600, ende: 0, ton: true, brauchst: "", notiz: "", text: "", feld: "", feldAn: true, feldGr: 2, anz: 20, gr: 3, zufall: null, abg: null, stopp: null, grup: null };
 const NUR = Object.keys(START);
 let z = { ...START }, lid = "", ganz = false; // z gilt immer für die Lektion lid
 
@@ -77,6 +77,7 @@ function auswahl() {
   }
   for (const t of S.unterricht[lid]?.teile || []) if (t.text || t.titel) r.push(["e:" + t.id, t.titel || "Auftrag"]);
   if (window.__UN.link(lid)) r.push(["qr", "QR-Code"]);
+  if (G) r.push(["gruppen", "Gruppen"]);
   r.push(["text", "Eigener Text"]); return r;
 }
 const matVon = () => z.mat.startsWith("m:") ? S.material[z.mat.slice(2)] : null;
@@ -121,6 +122,7 @@ header img{width:clamp(70px,8vw,150px);margin-left:auto}
 .ampel .gross{font-size:min(11cqw,25cqh)}
 .liste{justify-content:flex-start!important}.liste ul{font-size:max(15px,min(7cqw,13cqh));line-height:1.35}.liste li::before{content:"";display:inline-block;width:.6em;height:.6em;border:2px solid var(--a);margin-right:.5em}
 .gruppen{display:flex;flex-wrap:wrap;gap:1.5cqh 2cqw;justify-content:center;font-size:max(13px,min(6cqw,12.5cqh))}.gruppen span{background:#fff;padding:.15em .55em;border-radius:3px;font-variant-numeric:tabular-nums}.gruppen b{color:var(--a)}
+${G ? G.CSS : ""}#mat .gr-r{flex:1;min-height:0;align-content:start}
 .wz.qrw svg{height:min(92cqh,80cqw)}
 #schirm.ohnemat{grid-template-columns:1fr}.ohnemat #mat{display:none}.ohnemat #rail{grid-template-columns:repeat(2,minmax(0,1fr));padding:0}.ohnemat #rail.n1{grid-template-columns:1fr}.ohnemat #rail.n3 .wz:first-child{grid-row:span 2}
 #schirm.ohnewz{grid-template-columns:1fr}.ohnewz #rail{display:none}
@@ -177,7 +179,7 @@ function feld() {
   e.textContent = z.feld.trim(); let g = Math.max(17, Math.min(innerWidth, innerHeight * 1.8) * [0, .018, .027, .038, .055][z.feldGr] * ($("schirm").classList.contains("nurfeld") ? 1.6 : 1)); e.style.fontSize = g + "px";
   for (let i = 0; i < 30 && g > 14 && e.scrollHeight > e.clientHeight + 1; i++) e.style.fontSize = (g *= .93) + "px";
 }
-addEventListener("resize", () => { if (ganz && host.isConnected && lid) feld(); });
+addEventListener("resize", () => { if (ganz && host.isConnected && lid) { feld(); if (z.mat === "gruppen") material(); } });
 
 // ---------- Material auf dem Schirm ----------
 const LENKER = `<style>nav{display:none!important}html{scrollbar-width:none}html,body{background:#dfe3e7!important}</style><script>(function(){var s=document.querySelectorAll("section"),folien=FOLIEN;function an(d){if(folien){s.forEach(function(x,k){x.classList.toggle("an",k===d.folie)});return}
@@ -185,11 +187,12 @@ var W=document.documentElement.clientWidth||innerWidth;document.body.style.zoom=
 addEventListener("message",function(e){if(e.source===parent&&e.data&&e.data.be==="an")an(e.data)});
 if(folien)document.addEventListener("keydown",function(e){e.stopImmediatePropagation()},true);
 document.addEventListener("keydown",function(e){parent.postMessage({be:"taste",k:e.key},"*")},true);document.addEventListener("change",function(e){e.target.blur()});parent.postMessage({be:"da"},"*")})()</script>`;
+const kidJetzt = () => S.lektionen[lid]?.klasseId;
 let gezeigt = "", rahmen = null, lauf = 0;
 const kreuze = {}; // Kreuze in Tabellen pro Lektion und Material, nur bis das Fenster zugeht
 const schieb = () => rahmen?.contentWindow?.postMessage({ be: "an", folie: z.folie, y: z.y, zoom: z.zoom }, "*");
 async function material() {
-  const m = matVon(), s = sorte(), box = $("mat"), schl = JSON.stringify([lid, z.mat, s === "pdf" ? [z.folie, z.zoom] : 0, m ? m.inhalt || m.datei : 0, z.mat === "auftrag" ? [z.phase, phasen()[z.phase], S.unterricht[lid]?.teile] : z.mat.startsWith("e:") ? S.unterricht[lid]?.teile : 0, z.mat === "text" ? [z.text, !!z.stopp] : 0]);
+  const m = matVon(), s = sorte(), box = $("mat"), schl = JSON.stringify([lid, z.mat, s === "pdf" ? [z.folie, z.zoom] : 0, m ? m.inhalt || m.datei : 0, z.mat === "auftrag" ? [z.phase, phasen()[z.phase], S.unterricht[lid]?.teile] : z.mat.startsWith("e:") ? S.unterricht[lid]?.teile : 0, z.mat === "text" ? [z.text, !!z.stopp] : 0, z.mat === "gruppen" && G ? [z.grup, G.namen(kidJetzt()), $("mat").clientWidth, $("mat").clientHeight] : 0]);
   if (schl === gezeigt) { nachfuehren(); return; }
   gezeigt = schl; const n = ++lauf; rahmen = null;
   if (s === "folien" || s === "blatt") {
@@ -201,6 +204,10 @@ async function material() {
   if (s === "pdf" || s === "bild") { const p = m.datei.seiten[klemm(z.folie, 0, m.datei.seiten.length - 1)], breit = z.zoom > 1; box.innerHTML = `<div class="seite${breit ? "" : " ganz"}">${p && M.ID_RE.test(p.id) ? `<img src="${M.url(p.id)}" alt="${esc(m.titel)}" style="${breit ? `width:${Math.min(100, z.zoom * 100 - 50)}%` : ""}">` : ""}</div>`; box.querySelector("img")?.addEventListener("load", nachfuehren); if (s === "pdf") zaehler(); nachfuehren(); return; }
   if (s === "video") { const v = z.mat.startsWith("v:") ? z.mat.slice(2) : m.datei.video; box.innerHTML = `<div class="film">${M.ID_RE.test(v) ? `<video src="${M.url(v)}" controls playsinline preload="auto"></video>` : ""}</div>`; nachfuehren(); return; }
   if (z.mat === "qr") { box.innerHTML = `<div class="qr">${window.__UN.qrSvg(lid)}<p><b>Scanne den Code</b></p></div>`; return; }
+  if (z.mat === "gruppen" && G) {
+    const a = z.grup && G.aufloesen(kidJetzt(), z.grup); box.innerHTML = a ? `<div><div class="gr-r">${G.karten(a.g)}</div></div>` : `<div><h2>Gruppen</h2><p class="gtext">Noch keine Gruppen eingeteilt.</p></div>`;
+    if (a) requestAnimationFrame(() => { const e = box.querySelector(".gr-r"); if (e) G.passe(e, Math.min(box.clientWidth / 14, box.clientHeight / 10)); }); return;
+  }
   if (z.mat === "auftrag") {
     const p = phasen()[z.phase], es = window.__UN.eintraege(lid).filter(e => e.eigen && e.phase === z.phase && e.art === "auftrag"), punkte = es.length ? es.flatMap(e => zeilen(e.text || e.titel)) : zeilen(p?.inhalt);
     box.innerHTML = `<div><h2>${esc(p?.phase || "Auftrag")}</h2>${punkte.length > 1 ? `<ol class="auftrag" ${punkte.length > 5 ? 'style="font-size:1em"' : ""}>${punkte.slice(0, 9).map(t => `<li>${esc(t.replace(/^(\d+[.)]|[-•])\s*/, ""))}</li>`).join("")}</ol>` : `<p class="gtext ${(punkte[0] || "").length > 260 ? "lang" : ""}">${esc(punkte[0] || "Für diese Phase ist kein Auftrag erfasst.")}</p>`}</div>`; return;
@@ -233,6 +240,9 @@ function mehr() {
   if (s.includes("abgaben")) r.push(["Abgaben", kn("tu", "zaehlen", "Abgaben zählen")]);
   if (s.includes("brauchst")) r.push(["Material", `<textarea id="brauchst" placeholder="Eine Sache pro Zeile" aria-label="Das brauchst du, eine Sache pro Zeile">${esc(z.brauchst)}</textarea>`]);
   if (s.includes("notiz")) r.push(["Notiz", `<textarea id="notiz" aria-label="Notiz">${esc(z.notiz)}</textarea>`]);
+  if (z.mat === "gruppen" && G) { const n = G.namen(kidJetzt()).length, a = z.grup?.art, fremd = z.grup?.k && !G.aufloesen(kidJetzt(), z.grup).namen;
+    r.push(["Gruppen", G.GR.map(x => kn("grup", "g" + x, x + " Gruppen", a === "g" + x)).join("") + G.TE.map(x => kn("grup", "t" + x, x + "er-Teams", a === "t" + x)).join("") + (a ? kn("grup", a, "Nochmals mischen") : "")]);
+    r.push(n ? ["Anwesend", `<span>${G.gefragt(kidJetzt(), lid) ? `${n - G.fehlt(kidJetzt(), lid).size} von ${n} sind da` : "Beim ersten Einteilen fragt die App, wer fehlt."}</span>` + kn("tu", "wer", "Wer fehlt?") + (fremd ? "<span>Die Namensliste wurde geändert. Mische nochmals.</span>" : "")] : ["Klasse", `<label>Anzahl <input type="number" id="anz" min="2" max="40" value="${+z.anz}"></label><span>Ohne Spitznamen (Klasse → Gruppen) stehen hier Nummern.</span>`]); }
   if (z.mat === "text") r.push(["Text", `<textarea id="text" placeholder="Text oder Link (https://…)" aria-label="Eigener Text" style="height:88px">${esc(z.text)}</textarea>`]);
   $("s-mehr").innerHTML = r.map(([n, h]) => `<div class="z ${/^(Ampel|Lautstärke|Sozialform|Geräte|Zufall)$/.test(n) ? "kurz" : ""}" style="flex:1 1 100%"><b>${n}</b><span class="z">${h}</span></div>`).join("");
 }
@@ -275,11 +285,13 @@ const EXTRA = {
   vorlagen() { dialog(`<h2>Vorlagen löschen</h2>${vorlagen().map(([i, v]) => `<label style="display:flex;gap:8px;align-items:center;font-size:16px;color:inherit;min-height:40px"><input type="checkbox" value="${esc(i)}" style="width:22px;height:22px">${esc(v.name)}</label>`).join("")}`, async (d) => { for (const c of d.querySelectorAll("input:checked")) await P.loeschen("beamer", c.value); alles(); }, "Löschen"); },
   async mit() { if (mitBusy) return; mitBusy = true; status("Wird gesendet …"); const an = window.__UN.mitAn(lid); try { await window.__UN.mitSchalten(lid, ...mitWert()); mitZuletzt = ""; status(an ? "Mitschauen ist beendet." : "Die Geräte der Klasse schauen mit."); } catch (e) { status(e?.message || "Mitschauen hat nicht geklappt."); } finally { mitBusy = false; alles(); } },
   async mitfrei() { const [ref] = mitWert(); if (ref) { await window.__UN.mitFreigeben(lid, ref); alles(); } },
+  wer() { G.wer(kidJetzt(), lid, alles, "Speichern"); },
   async zaehlen() { status("Wird gezählt …"); try { z.abg = await window.__UN.abgaben(lid); await merke(); alles(); } catch (e) { status(e?.message || "Zählen hat nicht geklappt."); } } };
 $("steuer").addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return; try { ac ||= new AudioContext(); } catch { /* ohne Ton */ }
   const d = b.dataset; if (EXTRA[d.tu]) return EXTRA[d.tu]();
-  if (d.tu) TU[d.tu](); else if (d.min) { z.dauer = d.min * 60; stelle(z.dauer); } else if (d.ampel) { z.ampel = d.ampel; z.stopp = null; } else if (d.soz) z.soz = d.soz; else if (d.laut) z.laut = d.laut; else if (d.mat != null) { z.mat = d.mat; z.stopp = null; z.folie = 0; z.y = 0; z.zoom = 1; z.spielt = false; }
+  if (d.grup) { const id = lid; return G.los(kidJetzt(), d.grup, id, +z.anz, (g) => { if (id !== lid) return; if (!g) return status("Es braucht mindestens zwei Personen."); z.grup = g; alles(); merke(); }); }
+  if (d.tu) TU[d.tu](); else if (d.min) { z.dauer = d.min * 60; stelle(z.dauer); } else if (d.ampel) { z.ampel = d.ampel; z.stopp = null; } else if (d.soz) z.soz = d.soz; else if (d.laut) z.laut = d.laut; else if (d.mat != null) { z.mat = d.mat; z.stopp = null; z.folie = 0; z.y = 0; z.zoom = 1; z.spielt = false; if (d.mat === "gruppen") z.grup = G.letzte(kidJetzt()) || z.grup; }
   else if (d.phase) { Object.assign(z, ausPhase(phasen()[+d.phase], +d.phase)); warUm = false; }
   else if (d.vor) { const v = S.beamer[d.vor]; if (!v) return; for (const k of ["wz", "ton", "notiz", "brauchst", "anz", "gr"]) if (v[k] != null) z[k] = structuredClone(v[k]); z.dauer = +v.dauer || 600; stelle(z.dauer, false); }
   else if (d.wz) { if (z.wz.includes(d.wz)) z.wz = z.wz.filter(x => x !== d.wz); else if (z.wz.length >= 4) return status("Höchstens vier Werkzeuge gleichzeitig, sonst wird es zu klein. Schalte zuerst eines aus."); else z.wz.push(d.wz); }

@@ -111,6 +111,8 @@ Entscheid Alex 22.12.2026: alles in der Planungs-App freigeben, kein `/workflow-
 - [x] Punkte, Pokale, Abzeichen mit einstellbarem Lern-Bonus (29.12.2026, Lern-App Version 28).
 - [x] Gemeinsames Klassenziel statt Rangliste (29.12.2026, Lern-App Version 29), auch als Beamer-Werkzeug.
 - [x] Tagesaufgabe und Hund gestalten (29.12.2026, Lern-App Version 29).
+- [x] Gruppen einteilen mit gespeicherten Spitznamen (29.12.2026): Klasse → Gruppen und Beamer, fragt pro Lektion, wer fehlt.
+- [ ] Gruppen am Mac und am iPhone ausprobieren.
 - [ ] Idee, noch nicht entschieden: Klassenduell.
 - [ ] Spiele auf echten Handys ausprobieren: Steuerung und Schwierigkeit.
 - [ ] Alte Funktion `lernapp_inhalte_liste` löschen, wenn keine Geräte mehr Version 15 nutzen (z. B. nach den Sportferien).
