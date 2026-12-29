@@ -30,7 +30,7 @@ function vorschau(x, lid, bearbeitbar) {
   const weg = (art, n) => bearbeitbar ? ` <button class="klein ghost" data-a="li-weg" data-v="${art}" data-i="${n}" aria-label="Entfernen">✕</button>` : "";
   return `<p class="klein-t mut">${i.kapitel?.icon || "📘"} Kapitel «${esc(i.kapitel?.titel || "")}» (<code>${esc(i.kapitel?.id || "")}</code>) · ${ks.length} Karten · ${us.length} Übungen · ${ss.length} Sortieraufgaben</p>
   ${ks.length ? `<h3>Lernkarten</h3>${ks.map((c, n) => `<p class="klein-t"><strong>${esc(c.titel)}:</strong> ${esc(c.text)}${c.merksatz ? ` <em>(${esc(c.merksatz)})</em>` : ""}${weg("karte", n)}</p>`).join("")}` : ""}
-  ${us.length ? `<h3>Übungen</h3><ol class="klein-t">${us.map((u, n) => `<li>${esc(u.frage)}${weg("uebung", n)}<br><span class="mut">✓ ${esc(richtigText(u))}</span></li>`).join("")}</ol>` : ""}
+  ${us.length ? `<h3>Übungen</h3><ol class="klein-t">${us.map((u, n) => `<li>${esc(u.frage)}${weg("uebung", n)}<br><span class="mut">✓ ${esc(richtigText(u))}${u.erklaerung ? `<br>Erklärung: ${esc(u.erklaerung)}` : ""}</span></li>`).join("")}</ol>` : ""}
   ${ss.length ? `<h3>Sortieren</h3>${ss.map((s, n) => `<p class="klein-t"><strong>${esc(s.titel)}:</strong> ${s.kategorien.map(c => `${esc(c.name)} (${(c.begriffe || []).map(esc).join(", ")})`).join(" · ")}${weg("sortieren", n)}</p>`).join("")}` : ""}`;
 }
 
@@ -43,7 +43,7 @@ function vorher(lid) {
   const busy = ui.busy["li" + lid];
   return `<section class="karte" style="margin-bottom:18px">${kopf}
     <p class="klein-t">Lernkarten, Übungen und Sortieraufgabe für das Kapitel «${esc(t.titel)}», damit die Klasse schon in der Lektion damit arbeiten kann.</p>
-    ${x ? `<p><span class="chip">${esc(status(x))}</span></p>${vorschau(x, lid, true)}` : ""}
+    ${x ? `<p><span class="chip">${esc(status(x))}</span></p>${window.__PR.kasten("lerninhalte", x.id, x.inhalt)}${vorschau(x, lid, true)}` : ""}
     <div class="feld" style="margin-top:8px"><label for="li-wunsch">${x ? "Überarbeiten: was soll Claude ändern?" : "Wünsche an Claude (optional)"}</label><input id="li-wunsch" placeholder="${x ? "z. B. zwei Fragen einfacher, eine Zuordnung mehr" : "z. B. 8 Übungen, einfache Sprache"}"></div>
     <div class="reihe">
       <button class="${x ? "" : "pri"}" data-a="li-ki" ${busy ? "disabled" : ""}>${busy ? '<span class="lade"></span> Claude arbeitet …' : x ? "Mit Claude überarbeiten" : "Lern-App-Inhalte mit Claude erstellen"}</button>
@@ -68,7 +68,7 @@ function nachher(lid) {
   if (!x) return `<p class="mut">Für diese Lektion gibt es noch keine Lern-App-Inhalte. Erstellen: Tab «2 Material» → «Lern-App für diese Lektion».</p> <button class="klein" data-a="ltab" data-v="material">Zum Material</button>`;
   const fb = l.feedback || {};
   const busy = ui.busy["lin" + lid];
-  return `<p><span class="chip">${esc(status(x))}</span></p>
+  return `<p><span class="chip">${esc(status(x))}</span></p>${window.__PR.kasten("lerninhalte", x.id, x.inhalt)}
     <p class="klein-t">Nach der Lektion: Claude prüft anhand der Nachbesprechung, was fehlt oder geändert werden sollte (z. B. Stoff, der offen blieb).</p>
     ${!fb.erreicht && !fb.offen ? `<p class="mut klein-t">Noch keine Nachbesprechung. Ergänzungen sind auch ohne möglich, werden aber ungenauer.</p>` : ""}
     <button data-a="li-ergaenzen" ${busy ? "disabled" : ""}>${busy ? '<span class="lade"></span> Claude prüft …' : "Ergänzungen vorschlagen"}</button>
@@ -110,14 +110,14 @@ aktionen["li-ki"] = () => {
   const l = { id: lid, ...S.lektionen[lid] }, k = S.klassen[l.klasseId], t = P.themaVon(l), x = vonLektion(lid);
   if (!t) return;
   return K().beschaeftigt("li" + lid, async () => {
-    const r = await K().frage(x
-      ? `Überarbeite die Inhalte einer Lern-App für eine Lektion. ${K().REGELN}
+    const { r, pruefen } = await window.__PR.frage(x
+      ? `Überarbeite die Inhalte einer Lern-App für eine Lektion. ${window.__PR.REGELN_KLASSE}
 ${grundlage(l, k, t)}
 Bisherige Inhalte (JSON): ${JSON.stringify({ icon: x.inhalt.kapitel.icon, karten: x.inhalt.kapitel.karten, uebungen: x.inhalt.uebungen, sortieren: x.inhalt.sortieren }).slice(0, 12000)}
 Änderungswunsch der Lehrperson: ${wunsch || "Prüfe Qualität und Verständlichkeit, ändere nur, was nötig ist."}
 ${FORMAT}
 Antworte nur mit JSON, mit allen Inhalten (auch den unveränderten): {"icon":"📘","karten":[...],"uebungen":[...],"sortieren":[...]}`
-      : `Erstelle Inhalte für eine Lern-App (Lernkarten, Übungsfragen, Sortieraufgabe) für eine Lektion, die noch stattfindet. Die Lernenden nutzen die App schon in der Lektion und danach zum Üben. ${K().REGELN}
+      : `Erstelle Inhalte für eine Lern-App (Lernkarten, Übungsfragen, Sortieraufgabe) für eine Lektion, die noch stattfindet. Die Lernenden nutzen die App schon in der Lektion und danach zum Üben. ${window.__PR.REGELN_KLASSE}
 ${grundlage(l, k, t)}
 ${wunsch ? "Wünsche der Lehrperson: " + wunsch : ""}
 Regeln:
@@ -129,7 +129,7 @@ Antworte nur mit JSON: {"icon":"📘","karten":[{"titel":"...","text":"...","mer
     const b = bereinigen(r, x?.inhalt);
     const inhalt = { kapitel: { id: P.kapId(t.kapitelId || t.titel), titel: t.titel, icon: b.kapitel.icon, karten: b.kapitel.karten }, uebungen: b.uebungen, sortieren: b.sortieren };
     const id = x?.id || neueId();
-    await speichern("lerninhalte", id, { ...(x || { lektionId: lid, klasseId: l.klasseId, erstellt: Date.now() }), ...(x ? { vorher: x.inhalt } : {}), inhalt });
+    await speichern("lerninhalte", id, { ...(x || { lektionId: lid, klasseId: l.klasseId, erstellt: Date.now() }), ...(x ? { vorher: x.inhalt } : {}), inhalt, pruefen: window.__PR.dazu(x?.pruefen, pruefen) });
     if (b.verworfen) toast(`${b.verworfen} fehlerhafte Frage${b.verworfen > 1 ? "n" : ""} aussortiert.`);
   });
 };
@@ -194,7 +194,7 @@ aktionen["li-ergaenzen"] = () => {
   if (!x || !t) return;
   return K().beschaeftigt("lin" + lid, async () => {
     const fb = l.feedback || {};
-    const r = await K().frage(`Die Lektion ist vorbei. Prüfe, ob die Inhalte der Lern-App zur Lektion ergänzt oder angepasst werden sollten. ${K().REGELN}
+    const { r, pruefen } = await window.__PR.frage(`Die Lektion ist vorbei. Prüfe, ob die Inhalte der Lern-App zur Lektion ergänzt oder angepasst werden sollten. ${window.__PR.REGELN_KLASSE}
 ${grundlage(l, k, t)}
 Nachbesprechung: erreicht: ${fb.erreicht || "?"}; offen geblieben: ${fb.offen || "?"}; Notizen: ${fb.notiz || fb.text || "-"}
 Bisherige Übungen (Index: Frage): ${x.inhalt.uebungen.map((u, i) => `${i}: ${u.frage}`).join(" | ") || "(keine)"}
@@ -204,7 +204,7 @@ ${FORMAT}
 Antworte nur mit JSON: {"karten":[],"uebungen":[],"sortieren":[],"entfernen":[Indizes bisheriger Übungen],"begruendung":"1-3 Sätze"}`);
     const b = bereinigen(r, x.inhalt);
     (ui.liVorschlag ||= {})[lid] = { karten: b.kapitel.karten, uebungen: b.uebungen, sortieren: b.sortieren,
-      entfernen: [...new Set((r.entfernen || []).map(Number))].filter(i => Number.isInteger(i) && i >= 0 && i < x.inhalt.uebungen.length), begruendung: String(r.begruendung || "") };
+      entfernen: [...new Set((r.entfernen || []).map(Number))].filter(i => Number.isInteger(i) && i >= 0 && i < x.inhalt.uebungen.length), begruendung: String(r.begruendung || ""), pruefen };
   });
 };
 aktionen["li-erg-ueb"] = async () => {
@@ -219,7 +219,7 @@ aktionen["li-erg-ueb"] = async () => {
   const st = new Set(x.inhalt.sortieren.map(s => norm(s.titel)));
   x.inhalt.sortieren.push(...v.sortieren.filter(s => !st.has(norm(s.titel))));
   delete ui.liVorschlag[lid];
-  await speichern("lerninhalte", x.id, { ...x, vorher });
+  await speichern("lerninhalte", x.id, { ...x, vorher, pruefen: window.__PR.dazu(x.pruefen, v.pruefen) });
   toast(x.supabaseId && x.aktiv ? "Übernommen. Jetzt «Änderungen freigeben»." : "Übernommen."); render();
 };
 aktionen["li-erg-weg"] = () => { delete ui.liVorschlag[lektionId()]; render(); };

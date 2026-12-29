@@ -111,7 +111,7 @@ function freigaben(lid, x) {
   const l = S.lektionen[lid], ph = l.phasen || [];
   const zeile = (e) => `<div class="un-zeile ${e.frei ? "an" : ""}">
     <div style="flex:1 1 200px;min-width:0"><strong>${esc(e.titel)}</strong> <span class="chip">${esc(EIGENE[e.art] && !e.datei ? EIGENE[e.art] : e.art === "blatt" ? "Digitales Arbeitsblatt" : e.art === "lernapp" ? "Lern-App" : e.datei ? "Datei in OneDrive" : e.art === "datei" ? "Eigene Datei" : P.MATERIALARTEN[e.art] || "Material")}</span>
-      ${e.text ? `<br><span class="klein-t mut un-kurz">${esc(e.text)}</span>` : ""}${e.fehlt ? `<br><span class="klein-t" style="color:var(--schlecht)">${esc(e.fehlt)}</span>` : ""}
+      ${((h) => h ? `<br><span class="klein-t pr-kurz" style="color:var(--schlecht)">${esc(h)}</span>` : "")(window.__PR.kurz(e.ref, bidE(e), e.text))}${e.text ? `<br><span class="klein-t mut un-kurz">${esc(e.text)}</span>` : ""}${e.fehlt ? `<br><span class="klein-t" style="color:var(--schlecht)">${esc(e.fehlt)}</span>` : ""}
       ${e.dig ? `<br><span class="klein-t mut">Ausfüllbar: ${esc(window.__BLATT.zusammenfassung(e.dig.aufgaben))}</span>` : ""}${e.dig && e.frei && !S.blaetter[e.dig.bid]?.aktiv ? `<br><span class="klein-t">Die Klasse kann es bisher nur lesen. «Änderung freigeben» macht es ausfüllbar.</span>` : ""}${S.blaetter[bidE(e)]?.folge ? `<br><span class="klein-t mut">${esc(window.__FO.info(S.blaetter[bidE(e)]))}</span>` : ""}
       ${bidE(e) && ui.unAbg?.[e.ref] != null ? `<br><span class="klein-t">${ui.unAbg[e.ref]} ${ui.unAbg[e.ref] === 1 ? "Abgabe" : "Abgaben"}</span>` : ""}</div>
     <div class="reihe">${ui.unEin ? `<select data-un-phase="${esc(e.ref)}" aria-label="Phase für ${esc(e.titel)}" style="width:auto;max-width:170px">${[["", "Allgemein"], ...ph.map((p, i) => [i, `${i + 1}. ${p.phase || "Phase"}`]), [ZUSATZ, "Für Schnelle"], [HA, "Hausaufgaben"]].map(([v, n]) => `<option value="${esc(v)}" ${v === e.phase ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>` : ""}
@@ -133,7 +133,7 @@ function freigaben(lid, x) {
 }
 function eigeneKarte(lid) {
   return `<section class="karte flach"><h2>Aufträge, Infos und Hausaufgaben</h2>
-    <p class="klein-t">Kurze Texte, die direkt auf der Seite der Klasse stehen.</p>
+    <p class="klein-t">Kurze Texte, die direkt auf der Seite der Klasse stehen.</p>${window.__PR.kasten("unterricht", lid, null)}
     <div class="reihe"><button data-a="un-ki" ${ui.busy.unki ? "disabled" : ""}>${ui.busy.unki ? '<span class="lade"></span> Claude schreibt …' : "Aufträge aus dem Ablauf erstellen (Claude)"}</button>
     ${Object.entries(EIGENE).map(([v, n]) => `<button class="klein" data-a="un-teil" data-v="${v}">+ ${esc(n)}</button>`).join("")}</div></section>`;
 }
@@ -324,7 +324,7 @@ aktionen["un-ki"] = () => {
   const lid = lidAkt(); return window.__K.beschaeftigt("unki", async () => {
     const K = window.__K, l = S.lektionen[lid], k = S.klassen[l.klasseId], ph = l.phasen || [];
     if (!ph.length) return toast("Zuerst im Tab «1 Planung» den Ablauf erstellen.");
-    const r = await K.frage(`Schreibe Arbeitsaufträge für die Seite, die die Lernenden während der Lektion am Gerät sehen. ${K.REGELN}
+    const { r, pruefen } = await window.__PR.frage(`Schreibe Arbeitsaufträge für die Seite, die die Lernenden während der Lektion am Gerät sehen. ${window.__PR.REGELN_KLASSE}
 ${K.klasseText(k)}
 Lektion: ${titelVon(lid)}. Ziel: ${l.ziel || "(keins)"}
 Ablauf (Nummer = phase):
@@ -340,7 +340,7 @@ Antworte nur mit JSON: {"teile":[{"art":"auftrag","phase":1,"titel":"...","text"
       const n = Number(t.phase) - 1; return { id: neueId(), art: t.art, titel: String(t.titel || EIGENE[t.art]).slice(0, 160), text: String(t.text).slice(0, 4000), url: "", ki: true, ...(t.art === "auftrag" || t.art === "info" ? { phase: Number.isInteger(n) && n >= 0 && n < ph.length ? n : 0 } : {}) }; });
     if (!neu.length) throw new Error("Claude hat keine Aufträge geliefert.");
     // Frühere Vorschläge ersetzen, ausser freigegebene und von Hand bearbeitete
-    await merke(lid, x => { x.klasseId = l.klasseId; x.teile = [...(x.teile || []).filter(t => !t.ki || x.frei?.["e:" + t.id]?.an), ...neu]; });
+    await merke(lid, x => { x.klasseId = l.klasseId; x.teile = [...(x.teile || []).filter(t => !t.ki || x.frei?.["e:" + t.id]?.an), ...neu]; x.pruefen = pruefen; });
     toast(`${neu.length} ${neu.length === 1 ? "Auftrag" : "Aufträge"} erstellt. Bitte lesen, bevor du freigibst.`);
   });
 };

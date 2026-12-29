@@ -325,14 +325,14 @@ aktionen["mat-name"] = (el) => { const id = el.dataset.id; dialog(`<h2>Umbenenne
 aktionen["pdf-ki"] = (el) => { const id = el.dataset.id; return K.beschaeftigt("pdfki" + id, async () => {
   const m = S.material[id], text = m.datei.text || "", duenn = text.replace(/\s/g, "").length < 40 * m.datei.seiten.length; let bilder = [];
   if (duenn) { let da = false; try { da = !!(await P.sample?.limits?.())?.images; } catch { /* unbekannt */ } if (!da) throw new Error("Das PDF enthält keinen Text (gescannt), und Claude kann hier keine Bilder lesen."); for (const s of m.datei.seiten.slice(0, 6)) bilder.push(await holen(s.id)); }
-  const r = await K.frage(`Übertrage dieses Dokument einer Lehrperson in ein bearbeitbares Format. ${K.REGELN}
+  const { r, pruefen } = await window.__PR.frage(`Übertrage dieses Dokument einer Lehrperson in ein bearbeitbares Format. ${window.__PR.REGELN_KLASSE}
 Übernimm Inhalt, Reihenfolge und Aufgaben wörtlich, erfinde nichts dazu und lass nichts weg. Kopf- und Fusszeilen, Seitenzahlen und Namensfelder weglassen. Wo eine Abbildung nötig ist, die du nicht übertragen kannst, füge einen Abschnitt typ "text" mit «[Bild einfügen: kurze Beschreibung]» ein.
 ${duenn ? `Das Dokument liegt als Bilder der Seiten bei${m.datei.seiten.length > 6 ? " (nur die ersten 6 Seiten)" : ""}.` : "Text des Dokuments:\n" + text}
 Antworte nur mit JSON nach diesem Muster (Abschnitt-Typen nach Bedarf):
-${K.SCHEMA_DOK}`, { tier: "complex", bilder });
+${K.SCHEMA_DOK}`, { tier: "complex", bilder, treu: true });
   if (!Array.isArray(r.abschnitte) || !r.abschnitte.length) throw new Error("Claude hat keinen Inhalt geliefert.");
   r.titel ||= m.titel; const neu = neueId();
-  await speichern("material", neu, { lektionId: m.lektionId, klasseId: m.klasseId, art: "arbeitsblatt", titel: r.titel, inhalt: r, eigenes: true, aus: id, erstellt: Date.now() });
+  await speichern("material", neu, { lektionId: m.lektionId, klasseId: m.klasseId, art: "arbeitsblatt", titel: r.titel, inhalt: r, ...(pruefen.length ? { pruefen } : {}), eigenes: true, aus: id, erstellt: Date.now() });
   ui.offen = neu; toast(`Erstellt. Bitte mit dem Original vergleichen, Bilder fehlen${duenn && m.datei.seiten.length > 6 ? ", nur die ersten 6 Seiten" : ""}.`, 8000);
 }); };
 

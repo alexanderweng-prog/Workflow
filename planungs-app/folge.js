@@ -65,7 +65,7 @@ async function anlegen(bid, d) {
   const b = S.blaetter[bid], ids = {};
   for (const s of STUFEN) {
     const alt = b.folge?.[s] && S.blaetter[b.folge[s]], id = alt ? b.folge[s] : neueId(); ids[s] = id;
-    await speichern("blaetter", id, { ...(alt ? structuredClone(alt) : { modus: "anonym", feedback: true, erstellt: Date.now() }), stufe: s, haupt: bid, lektionId: b.lektionId, klasseId: b.klasseId, titel: d[s].titel, einleitung: d[s].einleitung, aufgaben: d[s].aufgaben, geprueft: false });
+    await speichern("blaetter", id, { ...(alt ? structuredClone(alt) : { modus: "anonym", feedback: true, erstellt: Date.now() }), stufe: s, haupt: bid, lektionId: b.lektionId, klasseId: b.klasseId, titel: d[s].titel, einleitung: d[s].einleitung, aufgaben: d[s].aufgaben, pruefen: d[s].pruefen || [], geprueft: false });
   }
   await aendern(bid, x => { x.folge = { an: true, grenze: grenze(x), ...ids }; });
 }
@@ -85,7 +85,7 @@ aktionen["fo-ki"] = () => {
 - einleitung: ein bis drei Sätze zur neuen Situation, höchstens 600 Zeichen, reiner Text.
 - 4 bis 6 Aufgaben, davon 1 bis 2 offene mit Begründung und Musterlösung.` };
     const erstelle = async (s) => {
-      const r = await K.frage(`Erstelle ein digitales Folgeblatt zu einem Arbeitsblatt. Die Lernenden lösen es am Gerät, direkt nach dem Arbeitsblatt; geschlossene Aufgaben korrigiert die App.
+      const { r, pruefen } = await window.__PR.frage(`Erstelle ein digitales Folgeblatt zu einem Arbeitsblatt. Die Lernenden lösen es am Gerät, direkt nach dem Arbeitsblatt; geschlossene Aufgaben korrigiert die App.
 ${K.klasseText(k)}
 ${l ? `Lektion: Thema «${t?.titel || l.titel || ""}». Ziel: ${l.ziel || "(keins)"}` : ""}
 Aufgaben des Arbeitsblatts (JSON, Inhalt):
@@ -96,10 +96,10 @@ ${wunsch ? `Wünsche der Lehrperson: ${wunsch}` : ""}
 - Keine Aufgabe des Arbeitsblatts wörtlich wiederholen und keine Lösung davon verraten. Neue Zahlen, neue Beispiele.
 - Lückentext-Antworten müssen eindeutig sein (Schreibvarianten mit | angeben). Rechne jede Lösung nach.
 ${B.FORMAT}
-${K.REGELN}
+${window.__PR.REGELN_KLASSE}
 Antworte nur mit JSON: {"titel":"sachlicher Titel ohne Hinweis auf das Niveau","einleitung":"...","aufgaben":[...]}`);
       const aufgaben = (r.aufgaben || []).slice(0, 20).map(B.gespeichert); if (!aufgaben.length) throw new Error(`Claude hat für «${NAME[s]}» keine Aufgaben geliefert. Es bleibt alles, wie es war.`);
-      return [s, { titel: String(r.titel || NAME[s]).slice(0, 120), einleitung: String(r.einleitung || "").slice(0, 4000), aufgaben }];
+      return [s, { titel: String(r.titel || NAME[s]).slice(0, 120), einleitung: String(r.einleitung || "").slice(0, 4000), aufgaben, pruefen }];
     };
     const d = Object.fromEntries(await Promise.all(STUFEN.map(erstelle)));
     await anlegen(bid, d); toast("Beide Folgeblätter erstellt. Bitte einzeln prüfen, vorher bekommt sie niemand.", 6000);

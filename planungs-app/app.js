@@ -484,6 +484,7 @@ function materialKarte(m) {
       <button class="klein" data-a="mat-zeigen" data-id="${esc(m.id)}">${ui.offen === m.id ? "Zuklappen" : "Ansehen"}</button>
       ${m.inhalt ? `<button class="klein" data-a="mat-edit" data-id="${esc(m.id)}">Bearbeiten</button>` : ""}${m.original ? `<button class="klein ghost" data-a="mat-original" data-id="${esc(m.id)}">Original</button>` : ""}
       <button class="klein ghost" data-a="mat-weg" data-id="${esc(m.id)}" aria-label="Material löschen">✕</button></div></div>
+    ${m.inhalt && !NUR_LP.has(m.art) ? window.__PR.kasten("material", m.id, m.inhalt) : ""}
     ${window.__BLATT && ui.bearbeiten !== m.id ? window.__BLATT.materialZeile(m.id) : ""}
     ${ui.bearbeiten === m.id ? editor(m) : ui.offen === m.id ? `<div style="margin-top:12px">${praes ? folienVorschau(i) : dokVorschau(i)}
       ${m.vorher ? `<p class="klein-t" style="margin-top:10px">Zuletzt geändert ${esc(fmtZeit(m.geaendertInhalt))}. <button class="klein ghost" data-a="mat-undo" data-id="${esc(m.id)}">Letzte Änderung rückgängig</button></p>` : ""}

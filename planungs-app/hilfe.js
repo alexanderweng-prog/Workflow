@@ -425,7 +425,7 @@ const KAPITEL = [
 <dt><strong>Lern-App-Auswertung: «Supabase-Connector ist nicht verbunden»</strong></dt><dd>In claude.ai unter Einstellungen → Connectors «Supabase» verbinden und den Zugriff in dieser App erlauben.</dd>
 <dt><strong>Lern-App-Auswertung: keine neuen Ergebnisse</strong></dt><dd>Prüfen: Haben die Geräte den Link mit Klassencode geöffnet? Ist das Supabase-Projekt pausiert (Supabase-Dashboard)? Ergebnisse werden gesammelt und alle paar Antworten oder beim Verlassen der App gesendet.</dd>
 <dt><strong>Kein 🎙-Knopf im Gesprächsfenster</strong></dt><dd>Der Browser oder das Gerät bietet das Diktat nicht an (z. B. iPhone). Das Mikrofon der Tastatur verwenden.</dd>
-<dt><strong>Inhalt von Claude stimmt nicht</strong></dt><dd>Claude kann sich irren, besonders bei LP21-Codes und Fachdetails. Wo Claude unsicher ist, steht «prüfen». Alles vor dem Einsatz lesen.</dd>
+<dt><strong>Inhalt von Claude stimmt nicht</strong></dt><dd>Claude kann sich irren, besonders bei LP21-Codes und Fachdetails. In Inhalten für die Klasse stehen keine Prüfhinweise. Was Claude nicht sicher weiss, steht im Kasten «Bitte kontrollieren», den nur du siehst; ${K("Kontrolliert")} blendet ihn aus. In deinen eigenen Dokumenten (Planung, Präparation) steht weiterhin «prüfen». Alles vor dem Einsatz lesen.</dd>
 </dl>`],
   ["datenschutz", "Datenschutz", `
 <ul>

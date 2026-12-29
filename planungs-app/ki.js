@@ -151,18 +151,19 @@ Zum Schluss typ "merke" mit dem wichtigsten Punkt für das Gelingen. Beschreibe 
 async function erstelleMaterial(id, art, titel, wunsch) {
   if (art === "praepph" && window.__PH) return window.__PH.erstelle(id, wunsch);
   const l = S.lektionen[id], praes = art === "praesentation";
-  const prompt = `Erstelle ${NUR_LP.has(art) ? "ein Dokument für die Lehrperson" : "Unterrichtsmaterial"}: ${MATERIALARTEN[art]} «${titel}». ${REGELN}
+  const prompt = `Erstelle ${NUR_LP.has(art) ? "ein Dokument für die Lehrperson" : "Unterrichtsmaterial"}: ${MATERIALARTEN[art]} «${titel}». ${NUR_LP.has(art) ? REGELN : window.__PR.REGELN_KLASSE}
 ${materialKontext(l)}
 Wünsche: ${wunsch || "(keine)"}
 ${materialAuftrag(art, l)}${art === "praeparation" && window.__LP ? "\n" + window.__LP.vorgabe(l) : ""}
 Antworte nur mit JSON nach diesem Muster (Abschnitt-Typen nach Bedarf):
 ${praes ? SCHEMA_PRAES : SCHEMA_DOK}`;
-  const r = await frage(prompt, { tier: art === "dossier" || NUR_LP.has(art) ? "complex" : "default" });
+  const tier = art === "dossier" || NUR_LP.has(art) ? "complex" : "default";
+  const { r, pruefen } = NUR_LP.has(art) ? { r: await frage(prompt, { tier }) } : await window.__PR.frage(prompt, { tier });
   if (art === "praeparation" && window.__LP) window.__LP.einsetzen(l, r);
   const alt = NUR_LP.has(art) ? liste("material", m => m.lektionId === id && m.art === art)[0] : null;
   if (alt) { await speichern("material", alt.id, { ...S.material[alt.id], inhalt: r, vorher: S.material[alt.id].inhalt, geaendertInhalt: Date.now(), wunsch }); return alt.id; }
   const mid = neueId();
-  await speichern("material", mid, { lektionId: id, klasseId: l.klasseId, art, titel, wunsch, inhalt: r, erstellt: Date.now() });
+  await speichern("material", mid, { lektionId: id, klasseId: l.klasseId, art, titel, wunsch, inhalt: r, ...(pruefen?.length ? { pruefen } : {}), erstellt: Date.now() });
   return mid;
 }
 aktionen["mat-ki"] = () => {
@@ -199,7 +200,8 @@ aktionen["alles-ki"] = () => {
 };
 aktionen["mat-rev"] = (el) => { const wunsch = $("#rev-" + CSS.escape(el.dataset.id)).value.trim(); if (!wunsch) return toast("Bitte beschreiben, was geändert werden soll."); return beschaeftigt("rev" + el.dataset.id, async () => {
   const m = S.material[el.dataset.id], l = S.lektionen[m.lektionId], ph = m.art === "praepph" && window.__PH;
-  const r = await frage(`Überarbeite dieses Unterrichtsmaterial (${MATERIALARTEN[m.art]}). ${REGELN}
+  const lp = NUR_LP.has(m.art), fr = async (p) => lp ? { r: await frage(p) } : window.__PR.frage(p);
+  const { r, pruefen } = await fr(`Überarbeite dieses Unterrichtsmaterial (${MATERIALARTEN[m.art]}). ${lp ? REGELN : window.__PR.REGELN_KLASSE}
 ${materialKontext(l)}
 Änderungswunsch: ${wunsch}
 Bisheriges Material (JSON):
@@ -207,19 +209,19 @@ ${JSON.stringify(ph ? window.__PH.ohneFest(m.inhalt) : m.inhalt)}${ph ? "\nIn Ta
 Abschnitte und Felder zu Bildern, Links und Videos (typ bild, link, video; Felder bild, url, video) unverändert an ihrem Platz lassen.
 Antworte nur mit dem vollständigen überarbeiteten JSON im gleichen Aufbau.`);
   window.__MED.retten(m.inhalt, r); if (window.__LP && m.art === "praeparation") window.__LP.bewahren(m.inhalt, r); if (ph) window.__PH.mischen(m.inhalt, r);
-  await speichern("material", el.dataset.id, { ...S.material[el.dataset.id], inhalt: r, vorher: m.inhalt, ueberarbeitet: Date.now(), geaendertInhalt: Date.now() });
+  await speichern("material", el.dataset.id, { ...S.material[el.dataset.id], inhalt: r, ...(lp ? {} : { pruefen: window.__PR.dazu(m.pruefen, pruefen) }), vorher: m.inhalt, ueberarbeitet: Date.now(), geaendertInhalt: Date.now() });
   toast("Überarbeitet.");
 }); };
 aktionen["mat-loesung"] = (el) => beschaeftigt("loe" + el.dataset.id, async () => {
   const m = S.material[el.dataset.id], l = S.lektionen[m.lektionId];
-  const r = await frage(`Erstelle das Lösungsblatt zu diesem Material. Gleicher Aufbau, bei jeder Aufgabe das Feld "loesung" mit der vollständigen, korrekten Lösung (bei offenen Aufgaben eine Musterlösung), "linien" auf 0. Titel beginnt mit «Lösung: ». ${REGELN}
+  const { r, pruefen } = await window.__PR.frage(`Erstelle das Lösungsblatt zu diesem Material. Gleicher Aufbau, bei jeder Aufgabe das Feld "loesung" mit der vollständigen, korrekten Lösung (bei offenen Aufgaben eine Musterlösung), "linien" auf 0. Titel beginnt mit «Lösung: ». ${window.__PR.REGELN_KLASSE}
 ${materialKontext(l)}
 Material (JSON):
 ${JSON.stringify(m.inhalt)}
 Antworte nur mit JSON.`);
   window.__MED.retten(m.inhalt, r); if (window.__LP && m.art === "praeparation") window.__LP.bewahren(m.inhalt, r);
   const mid = neueId();
-  await speichern("material", mid, { lektionId: m.lektionId, klasseId: m.klasseId, art: "loesung", titel: "Lösung " + m.titel, inhalt: r, zu: el.dataset.id, erstellt: Date.now() });
+  await speichern("material", mid, { lektionId: m.lektionId, klasseId: m.klasseId, art: "loesung", titel: "Lösung " + m.titel, inhalt: r, ...(pruefen.length ? { pruefen } : {}), zu: el.dataset.id, erstellt: Date.now() });
   ui.offen = mid; toast("Lösung erstellt.");
 });
 
