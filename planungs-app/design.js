@@ -101,10 +101,11 @@ function angaben(m) {
 const kopfText = (m) => { const a = angaben(m); return [a.klasse, a.thema, a.datum].filter(Boolean).join(" · "); };
 const label = (m) => { const a = angaben(m); return [a.fach, a.thema].filter(Boolean).join(" · "); };
 const punkteText = (n) => `(${n} ${+n === 1 ? "Punkt" : "Punkte"})`;
+const pkt = (m) => P.mitPunkten(m.titel, m.inhalt?.titel);
 // Prüfung: Punkteschema unter dem Kopf, Mindestschrift 12 pt
 function punkteschema(m) {
   const a = (m.inhalt?.abschnitte || []).filter(x => x.typ === "aufgabe");
-  return m.art !== "loesung" && !NUR_LP.has(m.art) && /prüfung|\btest\b|lernkontrolle/i.test(`${m.titel} ${m.inhalt?.titel || ""}`) && a.some(x => +x.punkte) ? a.map(x => +x.punkte || 0) : null;
+  return m.art !== "loesung" && !NUR_LP.has(m.art) && pkt(m) && a.some(x => +x.punkte) ? a.map(x => +x.punkte || 0) : null;
 }
 const spalten = (zeilen, text) => { const n = Math.max(...zeilen.map(z => z.length)); const g = Array.from({ length: n }, (_, c) => Math.min(60, Math.max(13, ...zeilen.map(z => text(z[c] || "").length)))); const s = g.reduce((a, b) => a + b, 0); return g.map(x => x / s); };
 const layoutVon = (f) => f.bild || f.video ? "bild" : f.layout === "zahl" && f.zahl ? "zahl" : f.layout === "ablauf" && (f.punkte || []).length >= 2 && f.punkte.length <= 5 ? "ablauf" : "liste";
@@ -153,7 +154,7 @@ async function alsDocx(m) {
     else if (a.typ === "formel") kinder.push(new Paragraph({ children: [T(sauber(a.text), { font: F.mono, size: gr + 2, ...(st ? { color: D.merkInk } : {}) })], shading: { type: ShadingType.CLEAR, color: "auto", fill: st ? D.tint : GRAU.page }, spacing: { before: 120, after: 160 }, indent: { left: 200, right: 200 } }));
     else if (a.typ === "aufgabe") {
       n++;
-      kinder.push(new Paragraph({ keepNext: true, children: [T(st === "comic" ? ` Aufgabe ${n} ` : `Aufgabe ${n}`, st === "comic" ? { font: F.titel, color: "FFFFFF", size: gr + 6, shading: { type: ShadingType.CLEAR, color: "auto", fill: D.dark } } : { bold: true, color: D.dark, size: gr + 2, ...(st && !D.oben ? { font: F.titel } : {}) }), ...(a.punkte ? [T("  " + punkteText(a.punkte), { color: D.grau })] : [])], spacing: { before: 300, after: 60 } }));
+      kinder.push(new Paragraph({ keepNext: true, children: [T(st === "comic" ? ` Aufgabe ${n} ` : `Aufgabe ${n}`, st === "comic" ? { font: F.titel, color: "FFFFFF", size: gr + 6, shading: { type: ShadingType.CLEAR, color: "auto", fill: D.dark } } : { bold: true, color: D.dark, size: gr + 2, ...(st && !D.oben ? { font: F.titel } : {}) }), ...(pkt(m) && a.punkte ? [T("  " + punkteText(a.punkte), { color: D.grau })] : [])], spacing: { before: 300, after: 60 } }));
       kinder.push(new Paragraph({ children: [T(sauber(a.text))], spacing: { after: 80 } }));
       for (const o of a.optionen || []) kinder.push(new Paragraph({ text: "☐  " + sauber(o), indent: { left: 360 }, spacing: { after: 40 } }));
       if (a.loesung) kinder.push(new Paragraph({ children: [T("Lösung: ", { bold: true, color: D.accent }), T(sauber(a.loesung), { color: D.accent })], indent: { left: 360 } }));
@@ -336,7 +337,7 @@ async function alsPdf(m) {
     else if (a.typ === "aufgabe") {
       n++; y += 3; platz(18); schrift(kf, "bold", st === "comic" ? GR + 4 : (GR + (st ? 2 : 1)) * ktf); const t = `Aufgabe ${n}`; let w = doc.getTextWidth(t);
       if (st === "comic") { flaeche(D.dark); strich("111111", 0.7); doc.rect(R, y - 5, w + 5, 7, "FD"); farbe("FFFFFF"); doc.text(t, R + 2.5, y); w += 5; } else { farbe(D.dark); doc.text(t, R, y); }
-      if (a.punkte) { schrift(TX, "normal", GR); farbe(D.grau); doc.text(punkteText(a.punkte), R + w + 3, y); }
+      if (pkt(m) && a.punkte) { schrift(TX, "normal", GR); farbe(D.grau); doc.text(punkteText(a.punkte), R + w + 3, y); }
       y += 6; absatz(a.text);
       for (const o of a.optionen || []) { platz(7); strich(D.grau, 0.3); if (["feldbuch", "halle", "gruen"].includes(st)) doc.circle(R + 5.6, y - 1.4, 1.6); else doc.rect(R + 4, y - 3, 3.2, 3.2); absatz(o, { einzug: 10, abstand: 1.5 }); }
       if (a.loesung) absatz("Lösung: " + a.loesung, { einzug: 4, col: D.accent });
@@ -513,8 +514,8 @@ function dokHtml(m) {
     if (a.typ === "liste") return `${h}<ul>${(a.punkte || []).map(p => `<li>${e(p)}</li>`).join("")}</ul>`;
     if (a.typ === "tabelle") { const z = [a.kopf || [], ...(a.zeilen || [])].filter(z => z.length); const tb = h + (z.length ? tab(z, !!(a.kopf || []).length, "", breitenVon(a, z)) + (dig && hatKaesten({ inhalt: { abschnitte: [a] } }) ? `<p class="kzt">Deine Kreuze werden ohne Namen gesendet. Deine Lehrperson sieht nur das Ergebnis der ganzen Klasse.</p>` : "") : ""); tnr++; return tb; }
     if (a.typ === "formel") return `${h}<p class="formel">${e(a.text)}</p>`;
-    if (a.typ === "aufgabe" && dig && dig[n]?.typ !== "papier") { n++; const p = feld[nr]; return `<section class="aufgabe"><h3><b>Aufgabe ${n}</b> <span>${zahl(punkteText(p.punkte))}</span></h3>${p.frage ? `<p>${e(p.frage)}</p>` : ""}${eingabeHtml(p, nr++, e)}<div class="rueck" data-r="${nr - 1}" hidden></div></section>`; }
-    if (a.typ === "aufgabe") { n++; if (dig) a = { ...a, linien: 0 }; return `<section class="aufgabe"><h3><b>Aufgabe ${n}</b>${a.punkte ? ` <span>${zahl(punkteText(a.punkte))}</span>` : ""}</h3><p>${e(a.text)}</p>${(a.optionen || []).length ? `<ul class="wahl">${a.optionen.map(o => `<li>${e(o)}</li>`).join("")}</ul>` : ""}${a.loesung ? `<p class="loesung"><strong>Lösung:</strong> ${e(a.loesung)}</p>` : ""}${dig ? `<p class="papier">Löse diese Aufgabe auf Papier.</p>` : ""}${'<div class="linie"></div>'.repeat(Math.min(+a.linien || 0, 12))}</section>`; }
+    if (a.typ === "aufgabe" && dig && dig[n]?.typ !== "papier") { n++; const p = feld[nr]; return `<section class="aufgabe"><h3><b>Aufgabe ${n}</b>${pkt(m) ? ` <span>${zahl(punkteText(p.punkte))}</span>` : ""}</h3>${p.frage ? `<p>${e(p.frage)}</p>` : ""}${eingabeHtml(p, nr++, e)}<div class="rueck" data-r="${nr - 1}" hidden></div></section>`; }
+    if (a.typ === "aufgabe") { n++; if (dig) a = { ...a, linien: 0 }; return `<section class="aufgabe"><h3><b>Aufgabe ${n}</b>${pkt(m) && a.punkte ? ` <span>${zahl(punkteText(a.punkte))}</span>` : ""}</h3><p>${e(a.text)}</p>${(a.optionen || []).length ? `<ul class="wahl">${a.optionen.map(o => `<li>${e(o)}</li>`).join("")}</ul>` : ""}${a.loesung ? `<p class="loesung"><strong>Lösung:</strong> ${e(a.loesung)}</p>` : ""}${dig ? `<p class="papier">Löse diese Aufgabe auf Papier.</p>` : ""}${'<div class="linie"></div>'.repeat(Math.min(+a.linien || 0, 12))}</section>`; }
     return h + (a.text ? `<p>${e(a.text)}</p>` : "");
   }).join("\n");
   const html = `<!DOCTYPE html>

@@ -112,6 +112,8 @@ const SCHEMA_DOK = `{"titel":"...","untertitel":"...","abschnitte":[
  {"typ":"aufgabe","text":"Auftrag","optionen":["nur bei Ankreuzaufgaben"],"linien":3,"punkte":2,"loesung":"kurze Lösung, die Klasse sieht sie nicht"}]}
 Aufgaben löst die Klasse auch am Gerät. Darum: Lücken im Text als ____ schreiben und in "loesung" genau die Lösungswörter in Reihenfolge, getrennt mit ; (gleichwertige mit /). Bei Ankreuzaufgaben in "loesung" die richtigen Optionen wörtlich, getrennt mit ;. Bei Reihenfolgen die Schritte gemischt in "optionen" und in "loesung" wörtlich «1. Schritt; 2. Schritt». In den Text gehören keine Hinweise für die Lehrperson.`;
 const SCHEMA_PRAES = `{"titel":"...","untertitel":"...","folien":[{"titel":"...","punkte":["kurz, höchstens 5 pro Folie"],"notiz":"Sprechernotiz für die Lehrperson"},{"titel":"...","layout":"zahl","zahl":"100 °C","punkte":["was die Zahl bedeutet"]},{"titel":"...","layout":"ablauf","punkte":["Schritt 1","Schritt 2","Schritt 3"]}]}`;
+// Punkte nur bei Prüfungen und Probeprüfungen
+const schemaDok = (...titel) => P.mitPunkten(...titel) ? SCHEMA_DOK : SCHEMA_DOK.replace('"punkte":2,"loesung"', '"loesung"') + "\nKeine Punkte und keine Bewertung angeben, weder als Feld noch im Text.";
 function materialKontext(l) {
   const k = S.klassen[l.klasseId], t = themaVon(l);
   return `${klasseText(k)}\nLektion: ${l.titel || ""} (${fmtLang(l.datum)}). Thema: ${t?.titel || ""}.${buchText(t)}\nLernziele:\n${l.ziele || l.ziel || ""}\nAblauf:\n${phasenText(l)}`;
@@ -161,7 +163,7 @@ ${materialKontext(l)}
 Wünsche: ${wunsch || "(keine)"}
 ${materialAuftrag(art, l, NUR_LP.has(art) ? "" : wunsch)}${NUR_LP.has(art) ? "" : "\n" + VOLLSTAENDIG + andereUnterlagen(id, titel)}${kurz ? "\nDie letzte Antwort war zu lang. Bleib vollständig, aber fasse dich deutlich kürzer." : ""}
 Antworte nur mit JSON nach diesem Muster (Abschnitt-Typen nach Bedarf):
-${praes ? SCHEMA_PRAES : SCHEMA_DOK}`;
+${praes ? SCHEMA_PRAES : schemaDok(titel)}`;
   const tier = art === "dossier" || NUR_LP.has(art) ? "complex" : "default";
   const { r, pruefen } = NUR_LP.has(art) ? { r: await frage(prompt, { tier }) } : await window.__PR.frage(prompt, { tier });
   const alt = NUR_LP.has(art) ? liste("material", m => m.lektionId === id && m.art === art)[0] : null;
@@ -189,7 +191,7 @@ ${materialKontext(l)}
 Bisheriges Material (JSON):
 ${JSON.stringify(ph ? window.__PH.ohneFest(m.inhalt) : m.inhalt)}${ph ? "\nIn Tabellen bleibt der Aufbau: «⏎» trennt Zeilen in einer Zelle, **1. Titel (5′)** ist der Titel einer Phase mit ihrer Dauer. Überschriften nicht ändern." : ""}
 Abschnitte und Felder zu Bildern, Links und Videos (typ bild, link, video; Felder bild, url, video) unverändert an ihrem Platz lassen.
-Antworte nur mit dem vollständigen überarbeiteten JSON im gleichen Aufbau.`);
+${lp || P.mitPunkten(m.titel, m.inhalt?.titel) ? "" : "Keine Punkte für Aufgaben angeben, weder als Feld «punkte» bei Aufgaben noch im Text.\n"}Antworte nur mit dem vollständigen überarbeiteten JSON im gleichen Aufbau.`);
   window.__MED.retten(m.inhalt, r); if (ph) window.__PH.mischen(m.inhalt, r);
   await speichern("material", el.dataset.id, { ...S.material[el.dataset.id], inhalt: r, ...(lp ? {} : { pruefen: window.__PR.dazu(m.pruefen, pruefen) }), vorher: m.inhalt, ueberarbeitet: Date.now(), geaendertInhalt: Date.now() });
   toast("Überarbeitet.");
@@ -359,7 +361,7 @@ function dateiname(m, fmtX) {
 }
 // Word, PowerPoint, PDF und HTML entstehen in design.js (Halingen-Design)
 async function datei(m, f) { if (f === "original") return window.__MED.original(m); return (window.__K.exporte[f] || window.__K.exporte.pdf)(m); }
-window.__K = { erstelleLoesung, materialKontext, lade, sauber, datei, dateiname, erstelleMaterial, SCHEMA_DOK, jsonAus, REGELN, erfahrungenText, klasseText, frage, beschaeftigt, phasenText, pruefeFrage };
+window.__K = { erstelleLoesung, materialKontext, lade, sauber, datei, dateiname, erstelleMaterial, schemaDok, jsonAus, REGELN, erfahrungenText, klasseText, frage, beschaeftigt, phasenText, pruefeFrage };
 
 // ---------- OneDrive ----------
 const SERVER = "Microsoft 365";

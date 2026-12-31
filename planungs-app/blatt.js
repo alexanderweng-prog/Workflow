@@ -139,7 +139,7 @@ function editor(bid, k) {
   const anp = ui.blAnp?.[bid];
   return `<div class="karte">
     <div class="feld"><label for="bl-titel">Titel</label><input id="bl-titel" data-b="blaetter|${esc(bid)}|titel" value="${esc(b.titel || "")}"></div>
-    <label class="reihe" style="color:inherit"><input type="checkbox" style="width:auto" data-a="bl-feedback" ${b.feedback ? "checked" : ""}> Nach der Abgabe Lösungen und Punkte zeigen</label>
+    <label class="reihe" style="color:inherit"><input type="checkbox" style="width:auto" data-a="bl-feedback" ${b.feedback ? "checked" : ""}> Nach der Abgabe Lösungen zeigen</label>
     <p class="mut klein-t">Anonym: Du siehst, wie die Klasse pro Aufgabe abgeschnitten hat, nicht wer was geantwortet hat.</p>
     ${b.stufe ? window.__FO.oben(bid, b) : ""}
   </div>
@@ -160,7 +160,7 @@ function editorMaterial(bid, b, au, fehler) {
   return `<div class="karte">
     <p>Diese Aufgaben gehören zum Arbeitsblatt «${esc(m?.titel || b.titel)}». Hier legst du fest, wie die Klasse antwortet und was richtig ist. Freigeben im Tab «3 Unterricht».</p>
     <p class="klein-t">${esc(zusammenfassung(au))}</p>
-    <label class="reihe" style="color:inherit"><input type="checkbox" style="width:auto" data-a="bl-feedback" ${b.feedback ? "checked" : ""}> Nach der Abgabe Lösungen und Punkte zeigen</label>
+    <label class="reihe" style="color:inherit"><input type="checkbox" style="width:auto" data-a="bl-feedback" ${b.feedback ? "checked" : ""}> Nach der Abgabe Lösungen zeigen</label>
     <div class="reihe" style="margin-top:10px"><button class="pri" data-a="bl-m-ki" data-id="${esc(mid)}" ${ui.busy["blm" + mid] ? "disabled" : ""}>${ui.busy["blm" + mid] ? '<span class="lade"></span> Claude wandelt um …' : "Mit Claude umwandeln"}</button><button data-a="bl-m-unterricht">Freigeben im Tab «3 Unterricht»</button></div>
     <p class="mut klein-t">Claude macht aus Lückentexten, Reihenfolgen und Zuordnungen Aufgaben, die sich selbst korrigieren. Prüfe danach die Lösungen. Änderst du eine Aufgabe im Arbeitsblatt selbst, wird sie hier neu angelegt.</p>
   </div>
@@ -184,7 +184,7 @@ function aufgabeKarte(bid, a, i, fehler, n, fest) {
       ${fest ? `<select data-bl-typ="${i}" aria-label="Art der Aufgabe ${i + 1}" style="width:auto">${Object.entries(TYPEN).map(([t, x]) => `<option value="${t}" ${t === a.typ ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>` : `<div class="reihe"><button class="klein ghost" data-a="bl-auf-hoch" data-i="${i}" ${i ? "" : "disabled"} aria-label="nach oben">↑</button><button class="klein ghost" data-a="bl-auf-runter" data-i="${i}" ${i < n - 1 ? "" : "disabled"} aria-label="nach unten">↓</button><button class="klein ghost" data-a="bl-auf-weg" data-i="${i}" aria-label="Aufgabe löschen">✕</button></div></div>`}
     <div class="feld"><label for="bl-f-${i}">${a.typ === "luecke" ? "Anweisung (optional)" : "Aufgabe"}</label><textarea id="bl-f-${i}" rows="2" data-b="${pf("frage")}">${esc(a.frage || "")}</textarea></div>
     ${felder}
-    <div class="feld" style="max-width:220px"><label for="bl-pu-${i}">Punkte (leer = automatisch)</label><input id="bl-pu-${i}" type="number" min="1" max="20" data-b="${pf("punkte")}" value="${esc(a.punkte ?? "")}"></div>
+    <div class="feld" style="max-width:220px"><label for="bl-pu-${i}">${P.mitPunkten(S.blaetter[bid].titel) ? "Punkte" : "Gewicht in der Auswertung, für die Klasse unsichtbar"} (leer = automatisch)</label><input id="bl-pu-${i}" type="number" min="1" max="20" data-b="${pf("punkte")}" value="${esc(a.punkte ?? "")}"></div>
     ${window.__FO.haken(S.blaetter[bid], a, i)}
     ${fehler ? `<p class="mut klein-t">Noch offen: ${esc(fehler)}</p>` : ""}
   </article>`;
@@ -280,7 +280,7 @@ const FORMAT = `Aufgabenformat (JSON), Felder je nach typ:
 - luecke: {"typ":"luecke","frage":"Ergänze.","text":"Wasser siedet bei [100|hundert] °C."}  (Lücken in [ ], gleichwertige Antworten mit |, kurze eindeutige Wörter)
 - zahl: {"typ":"zahl","frage":"...","wert":12.5,"toleranz":0.1,"einheit":"cm"}
 - offen: {"typ":"offen","frage":"...","muster":"Musterlösung und Bewertungskriterien","punkte":2}
-"punkte" ist optional (sonst automatisch).`;
+"punkte" ist optional (sonst automatisch). Die Klasse sieht sie nur bei Prüfungen, nenne sie nie im Text.`;
 
 aktionen["bl-neu"] = async () => {
   const lid = bidAkt(), l = S.lektionen[lid]; const id = neueId();

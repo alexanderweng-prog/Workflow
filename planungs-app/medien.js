@@ -325,7 +325,7 @@ aktionen["pdf-ki"] = (el) => { const id = el.dataset.id; return K.beschaeftigt("
 Übernimm Inhalt, Reihenfolge und Aufgaben wörtlich, erfinde nichts dazu und lass nichts weg. Kopf- und Fusszeilen, Seitenzahlen und Namensfelder weglassen. Wo eine Abbildung nötig ist, die du nicht übertragen kannst, füge einen Abschnitt typ "text" mit «[Bild einfügen: kurze Beschreibung]» ein.
 ${duenn ? `Das Dokument liegt als Bilder der Seiten bei${m.datei.seiten.length > 6 ? " (nur die ersten 6 Seiten)" : ""}.` : "Text des Dokuments:\n" + text}
 Antworte nur mit JSON nach diesem Muster (Abschnitt-Typen nach Bedarf):
-${K.SCHEMA_DOK}`, { tier: "complex", bilder, treu: true });
+${K.schemaDok(m.titel)}`, { tier: "complex", bilder, treu: true });
   if (!Array.isArray(r.abschnitte) || !r.abschnitte.length) throw new Error("Claude hat keinen Inhalt geliefert.");
   r.titel ||= m.titel; const neu = neueId();
   await speichern("material", neu, { lektionId: m.lektionId, klasseId: m.klasseId, art: "arbeitsblatt", titel: r.titel, inhalt: r, ...(pruefen.length ? { pruefen } : {}), eigenes: true, aus: id, erstellt: Date.now() });

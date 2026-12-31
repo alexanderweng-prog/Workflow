@@ -104,6 +104,8 @@ const PHASEN = ["Einstieg", "Erarbeitung", "Übung", "Sicherung", "Ausstieg", "E
 const MATERIALARTEN = { praeparation: "Präparation", praepph: "PH-Präparation", methoden: "Methodenerklärung", arbeitsblatt: "Arbeitsblatt", dossier: "Dossier", loesung: "Lösung", merkblatt: "Merkblatt", postenblatt: "Posten-/Auftragskarten", praesentation: "Präsentation" };
 // Dokumente nur für die Lehrperson: nie in OneDrive der Klasse, nie in die Lern-App
 const NUR_LP = new Set(["praeparation", "praepph", "methoden"]);
+// Punkte sieht die Klasse nur bei Prüfungen und Probeprüfungen, erkannt am Titel. Sonst rechnet die App nur im Hintergrund damit
+const mitPunkten = (...titel) => /prüfung|probetest|\btest\b|lernkontrolle/i.test(titel.filter(Boolean).join(" ").replace(/überprüfung|prüfungsvorbereitung|vorbereitung (auf|für) (die |eine )?(prüfung|lernkontrolle|test)/gi, ""));
 const ART_REIHE = ["praeparation", "praepph", "methoden"];
 const BEREICHE = ["Sozialformen", "Methoden", "Material", "Zeitplanung", "Klassen"];
 const STATUS = { geplant: "geplant", gehalten: "gehalten", besprochen: "besprochen", ausfall: "fällt aus" };
@@ -536,7 +538,7 @@ function materialKarte(m) {
       <div class="feld"><label for="rev-${id}">Was soll Claude ändern?</label><textarea id="rev-${id}" rows="2" placeholder="z. B. Aufgabe 3 einfacher, eine Zuordnungsaufgabe ergänzen"></textarea></div>
       <div class="reihe" style="margin-bottom:14px"><button data-a="mat-rev" data-id="${id}" ${ui.busy["rev" + m.id] ? "disabled" : ""}>${ui.busy["rev" + m.id] ? '<span class="lade"></span> Claude überarbeitet …' : "Überarbeiten"}</button>
       ${m.art !== "loesung" && !praes && !lp ? `<button data-a="mat-loesung" data-id="${id}" ${ui.busy["loe" + m.id] ? "disabled" : ""}>${ui.busy["loe" + m.id] ? '<span class="lade"></span> …' : "Lösung dazu erstellen"}</button>` : ""}</div>
-      ${praes ? folienVorschau(i) : dokVorschau(i)}</div>` : ""}
+      ${praes ? folienVorschau(i) : dokVorschau(i, mitPunkten(m.titel, i.titel))}</div>` : ""}
   </article>`;
 }
 const fmtZeit = (t) => t ? new Date(t).toLocaleString("de-CH", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
@@ -556,7 +558,7 @@ function editor(m) {
         ${x.typ === "liste" ? f(`abschnitte.${i}.punkte`, (x.punkte || []).join("\n"), "zeilen", "Punkte (eine Zeile pro Punkt)", 5)
           : x.typ === "tabelle" ? f(`abschnitte.${i}`, [...(x.ohneKopf ? [] : [x.kopf || []]), ...(x.zeilen || [])].map(z => z.join(" | ")).join("\n"), "tabelle", `Tabelle: ${x.ohneKopf ? "" : "erste Zeile = Kopf, "}Spalten mit | trennen${m.art === "praepph" ? ", ⏎ = neue Zeile, **fett** = Titel einer Phase" : ""}`, 8)
           : x.typ === "aufgabe" ? f(`abschnitte.${i}.text`, x.text, "text", "Auftrag", 3) + f(`abschnitte.${i}.optionen`, (x.optionen || []).join("\n"), "zeilen", "Antworten zum Ankreuzen (optional, eine pro Zeile)", 3)
-              + `<div class="reihe">${f(`abschnitte.${i}.punkte`, x.punkte, "zahl", "Punkte")}${f(`abschnitte.${i}.linien`, x.linien, "zahl", "Schreiblinien")}</div>` + f(`abschnitte.${i}.loesung`, x.loesung, "text", "Lösung (optional)")
+              + `<div class="reihe">${mitPunkten(m.titel, d.titel) ? f(`abschnitte.${i}.punkte`, x.punkte, "zahl", "Punkte") : ""}${f(`abschnitte.${i}.linien`, x.linien, "zahl", "Schreiblinien")}</div>` + f(`abschnitte.${i}.loesung`, x.loesung, "text", "Lösung (optional)")
           : window.__MED.editorFelder(x, i, f, "abschnitte") || f(`abschnitte.${i}.text`, x.text, "text", "Text", 4)}<div class="reihe ed-dazu"><span class="mut klein-t">Darunter einfügen:</span>${Object.entries(ABSCHNITT_TYPEN).map(([v, n]) => `<button class="klein ghost" data-a="ed-neu" data-typ="${v}" data-nach="${i}">+ ${n}</button>`).join("")}</div></fieldset>`).join("");
   return `<div class="editor" style="margin-top:12px">
     ${f("titel", d.titel, "einzeilig", "Titel")}${f("untertitel", d.untertitel, "einzeilig", "Untertitel")}
@@ -566,13 +568,13 @@ function editor(m) {
     <div class="reihe ed-leiste"><button class="pri" data-a="ed-save" data-id="${esc(m.id)}" ${ui.busy.edbild ? "disabled" : ""}>Speichern</button><button class="ghost" data-a="ed-abbr">Abbrechen</button></div>
   </div>`;
 }
-function dokVorschau(d) {
+function dokVorschau(d, pkt) {
   let n = 0;
   return `<div class="vorschau"><h2>${esc(d.titel)}</h2>${d.untertitel ? `<p class="mut">${esc(d.untertitel)}</p>` : ""}
   ${(d.abschnitte || []).map(a => {
     if (["bild", "link", "video"].includes(a.typ)) return window.__MED.ansehen(a);
     if (a.typ === "merke") return `<div class="merke"><strong>Merke:</strong> ${esc(a.text)}</div>`;
-    if (a.typ === "aufgabe") { n++; return `<p><strong>Aufgabe ${n}${a.punkte ? ` (${esc(a.punkte)} P.)` : ""}:</strong> ${esc(a.text)}</p>${(a.optionen || []).length ? `<ul>${a.optionen.map(o => `<li>☐ ${esc(o)}</li>`).join("")}</ul>` : ""}${a.loesung ? `<p class="klein-t"><em>Lösung: ${esc(a.loesung)}</em></p>` : ""}${"<div class='linie'></div>".repeat(Math.min(+a.linien || 0, 6))}`; }
+    if (a.typ === "aufgabe") { n++; return `<p><strong>Aufgabe ${n}${pkt && a.punkte ? ` (${esc(a.punkte)} P.)` : ""}:</strong> ${esc(a.text)}</p>${(a.optionen || []).length ? `<ul>${a.optionen.map(o => `<li>☐ ${esc(o)}</li>`).join("")}</ul>` : ""}${a.loesung ? `<p class="klein-t"><em>Lösung: ${esc(a.loesung)}</em></p>` : ""}${"<div class='linie'></div>".repeat(Math.min(+a.linien || 0, 6))}`; }
     if (a.typ === "liste") return `${a.ueberschrift ? `<h3>${esc(a.ueberschrift)}</h3>` : ""}<ul>${(a.punkte || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul>`;
     if (a.typ === "tabelle") return `${a.ueberschrift ? `<h3>${esc(a.ueberschrift)}</h3>` : ""}<div class="scroll"><table><thead><tr>${(a.kopf || []).map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${(a.zeilen || []).map(z => `<tr>${z.map(c => { const t = esc(c).replace(/\s*⏎\s*/g, "<br>"), b = /^\*\*(.*)\*\*$/.exec(t); return `<td>${b ? `<strong>${b[1]}</strong>` : t}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
     return `${a.ueberschrift ? `<h3>${esc(a.ueberschrift)}</h3>` : ""}<p>${esc(a.text)}</p>`;
@@ -993,7 +995,7 @@ function dialog(html, ok, okText = "Speichern") {
 }
 
 // Weitere Aktionen (KI, Dateien, OneDrive) folgen in Teil 2.
-window.__P = { S, KOLL, ui, editor, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, klapp, istAuf, oeffne, zusatz, neuFertig, slug, kapId, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, planStand, phasenNummern, nachNamen, pruefungenOffen, pruefungZeile, klassenAktiv, lektionAktiv, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
+window.__P = { S, KOLL, mitPunkten, ui, editor, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, klapp, istAuf, oeffne, zusatz, neuFertig, slug, kapId, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, planStand, phasenNummern, nachNamen, pruefungenOffen, pruefungZeile, klassenAktiv, lektionAktiv, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
 
 // ---------- Start ----------
 async function start() {

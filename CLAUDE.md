@@ -49,3 +49,4 @@ Einstieg: Skill `workflow` (Übersicht), Phasen in `workflow-jahresplanung`, `wo
 - Zusatzfunktionen (`ZUSATZ` in `app.js`): Gruppen, Wiederholung, Probetest, Klassenziel. Zuerst ausgeblendet, sichtbar sobald eingeschaltet oder benutzt.
 - Neue Präparationen nur im PH-Format (`ph.js`). Die Art `praeparation` bleibt nur für alte Dokumente.
 - Hilfe: rund 1500 Wörter. Neues ersetzt Altes, statt dazuzukommen. Alte Abschnittsnamen leitet `JETZT` in `hilfe.js` um.
+- Punkte nur bei Prüfungen, Probeprüfungen, Lernkontrollen und Tests (seit 31.12.2026): `mitPunkten(titel)` in `app.js`, gleiche Regel in `blaetter.js` der Lern-App. Auf allen anderen Unterlagen nie Punkte anzeigen. Intern rechnet die App weiter damit (Auswertung, Folgeblätter).
