@@ -371,9 +371,9 @@ function bloecke(r) {
   for (const c of r?.content || []) if (c.type === "text") { try { out.push(JSON.parse(c.text)); } catch { /* Text ohne JSON */ } }
   return out;
 }
-async function m365(tool, input) {
+async function m365(tool, input, einzeln) {
   if (!P.mcp) throw new Error("Connectors sind in dieser Ansicht nicht verfügbar.");
-  try { return bloecke(await P.mcp.callTool(SERVER, tool, input)); }
+  try { const r = await P.mcp.callTool(SERVER, tool, input), bl = bloecke(r); return einzeln ? eintrag(bl, (r?.content || []).filter(c => c.type === "text").map(c => c.text)) : bl; }
   catch (e) { if (e.code === "tool_error") { const err = new Error(e.message || "OneDrive meldet einen Fehler."); err.code = "tool_error"; throw err; } throw e; }
 }
 let dateiRoute = null;
@@ -389,33 +389,38 @@ async function hauptordner() {
   let driveId = treffer[0]?.driveId || e.driveId;
   for (const n of ["Dokumente", "Documents", "Desktop", "Bilder", "Pictures", "Anlagen", "Attachments"]) { if (driveId) break; driveId = (await m365("sharepoint_folder_search", { name: n, limit: 1, offset: 0 })).find(x => x.driveId)?.driveId; }
   if (!driveId) throw new Error(`OneDrive nicht gefunden. Lege in OneDrive einen Ordner «${name}» an und versuche es nochmals.`);
-  const neu = (await m365("sharepoint_create_folder", { driveId, name, conflictBehavior: "fail" })).find(x => x.id);
-  if (!neu) throw new Error("Ordner konnte nicht angelegt werden.");
+  let neu = await m365("sharepoint_create_folder", { driveId, name, conflictBehavior: "fail" }, true);
+  for (const ms of [1000, 2500, 5000]) { if (neu?.id) break; await new Promise(f => setTimeout(f, ms)); neu = await sucheOrdner("", name); }
+  if (!neu?.id) throw new Error("Ordner konnte nicht angelegt werden.");
   await einstSetzen({ driveId, hauptordnerId: neu.id, hauptordnerUrl: neu.webUrl || "", hauptordnerName: name });
   return einst();
 }
-async function unterordner(driveId, parentId, name) {
-  try {
-    const neu = (await m365("sharepoint_create_folder", { driveId, parentItemId: parentId, name, conflictBehavior: "fail" })).find(x => x.id);
-    if (neu) return neu;
-  } catch (e) { if (e.code !== "tool_error") throw e; }
-  // existiert vermutlich schon: suchen
-  const treffer = (await m365("sharepoint_folder_search", { name, limit: 20, offset: 0 })).filter(x => x.name === name && x.id);
-  if (treffer.length === 1) return treffer[0];
-  const passend = treffer.find(x => (x.parentReference?.id || x.parentId) === parentId);
-  if (passend) return passend;
-  const neu = (await m365("sharepoint_create_folder", { driveId, parentItemId: parentId, name, conflictBehavior: "rename" })).find(x => x.id);
-  if (!neu) throw new Error("Ordner «" + name + "» konnte nicht angelegt werden.");
-  return neu;
+// Antworten auf Anlegen und Hochladen sind nicht immer reines JSON. Kennung und Link stehen sonst im Text
+function eintrag(bl, roh) {
+  const da = bl.find(x => x?.id); if (da) return da;
+  const t = (roh || []).join("\n"), id = /file:\/\/\/[^/\s"]+\/([^\s"'<>?\\)\]]+)/.exec(t)?.[1], url = /https:\/\/[^\s"'<>\\)\]]+/.exec(t)?.[0];
+  return id || url ? { ...(id ? { id: decodeURIComponent(id) } : {}), ...(url ? { webUrl: url } : {}) } : null;
+}
+const gleich = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+const ordnerName = (n) => String(n || "").replace(/[\\/:*?"<>|]+/g, "-").trim();
+// Gleichnamige Ordner gibt es in mehreren Klassen: ein Treffer gilt nur, wenn der ganze Pfad stimmt
+const sucheOrdner = async (pfad, name) => (await m365("sharepoint_folder_search", { name, limit: 50, offset: 0 })).find(x => x.id && gleich(x.name, name) && gleich(x.folderPath, pfad));
+async function unterordner(driveId, parentId, pfad, name) {
+  const da = await sucheOrdner(pfad, name); if (da) return da;
+  try { const neu = await m365("sharepoint_create_folder", { driveId, parentItemId: parentId, name, conflictBehavior: "fail" }, true); if (neu?.id) return neu; }
+  catch (e) { if (e.code !== "tool_error") throw e; }
+  // Angelegt, aber ohne Kennung, oder schon vorhanden: die Suche braucht manchmal einen Moment
+  for (const ms of [1000, 2500, 5000]) { await new Promise(f => setTimeout(f, ms)); const x = await sucheOrdner(pfad, name); if (x) return x; }
+  throw new Error(`OneDrive zeigt den Ordner «${pfad}/${name}» noch nicht. Warte eine Minute und lade nochmals hoch. Es wurde nichts hochgeladen.`);
 }
 async function themenordner(l) {
-  const e = await hauptordner(); const kid = l.klasseId, tid = l.themaId; const k = S.klassen[kid], t = tid && S.themen[tid];
+  const e = await hauptordner(); const kid = l.klasseId, tid = l.themaId; const k = S.klassen[kid], t = tid && S.themen[tid], haupt = e.hauptordnerName;
   let kk = k;
-  if (!kk.onedriveId || kk.onedriveHaupt !== e.hauptordnerId) { const o = await unterordner(e.driveId, e.hauptordnerId, klassenName(k).replace(/[\\/:*?"<>|]+/g, "-")); kk = { ...S.klassen[kid], onedriveId: o.id, onedriveUrl: o.webUrl || "", onedriveHaupt: e.hauptordnerId }; await speichern("klassen", kid, kk); }
-  if (!t) return { driveId: e.driveId, id: kk.onedriveId, webUrl: kk.onedriveUrl };
+  if (!kk.onedriveId || kk.onedriveHaupt !== e.hauptordnerId || !kk.onedrivePfad) { const n = ordnerName(klassenName(k)), o = await unterordner(e.driveId, e.hauptordnerId, haupt, n); kk = { ...S.klassen[kid], onedriveId: o.id, onedriveUrl: o.webUrl || "", onedriveHaupt: e.hauptordnerId, onedrivePfad: `${haupt}/${n}` }; await speichern("klassen", kid, kk); }
+  if (!t) return { driveId: e.driveId, id: kk.onedriveId, webUrl: kk.onedriveUrl, pfad: kk.onedrivePfad };
   let tt = t;
-  if (!tt.onedriveId || tt.onedriveKlasse !== kk.onedriveId) { const o = await unterordner(e.driveId, kk.onedriveId, t.titel.replace(/[\\/:*?"<>|]+/g, "-")); tt = { ...S.themen[tid], onedriveId: o.id, onedriveUrl: o.webUrl || "", onedriveKlasse: kk.onedriveId }; await speichern("themen", tid, tt); }
-  return { driveId: e.driveId, id: tt.onedriveId, webUrl: tt.onedriveUrl };
+  if (!tt.onedriveId || tt.onedriveKlasse !== kk.onedriveId || !tt.onedrivePfad) { const n = ordnerName(t.titel), o = await unterordner(e.driveId, kk.onedriveId, kk.onedrivePfad, n); tt = { ...S.themen[tid], onedriveId: o.id, onedriveUrl: o.webUrl || "", onedriveKlasse: kk.onedriveId, onedrivePfad: `${kk.onedrivePfad}/${n}` }; await speichern("themen", tid, tt); }
+  return { driveId: e.driveId, id: tt.onedriveId, webUrl: tt.onedriveUrl, pfad: tt.onedrivePfad };
 }
 const MIME = { pdf: "application/pdf", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", html: "text/html" };
 async function blobBase64(b) { const buf = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s); }
@@ -427,8 +432,8 @@ async function hochladen(ordner, name, blob, ersetzen) {
   else if (e === "html" && blob.size <= DIREKT_TEXT) feld.content = await blob.text();
   else if (blob.size <= DIREKT) feld.contentBase64 = await blobBase64(blob);
   else throw new Error(`Die Datei ist zu gross (${Math.round(blob.size / 1024)} KB, möglich sind etwa ${Math.round((e === "html" ? DIREKT_TEXT : DIREKT) / 1024)} KB). ${["pdf", "html"].includes(e) ? "Nimm Word oder PowerPoint, dort sind grössere Dateien möglich, oder lade sie" : "Lade sie"} von Hand in OneDrive.`);
-  const r = await m365("sharepoint_upload_file", { driveId: ordner.driveId, parentItemId: ordner.id, filename: name, ...feld, conflictBehavior: ersetzen ? "replace" : "fail" });
-  return r.find(x => x.webUrl) || r[0] || {};
+  const r = await m365("sharepoint_upload_file", { driveId: ordner.driveId, parentItemId: ordner.id, filename: name, ...feld, conflictBehavior: ersetzen ? "replace" : "fail" }, true);
+  return r || {};
 }
 aktionen["pub-od"] = () => {
   const id = location.hash.slice(3), l = S.lektionen[id];
@@ -451,7 +456,7 @@ aktionen["pub-od"] = () => {
   }
   ui.odStatus = "";
   if (fehler.length) P.dialog(`<h2>${ok} hochgeladen, ${fehler.length} nicht</h2><ul>${fehler.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`, null);
-  else toast(`${ok} Datei${ok === 1 ? "" : "en"} in OneDrive. Text für OneNote ist bereit.`);
+  else toast(`${ok} Datei${ok === 1 ? "" : "en"} in OneDrive: ${ordner.pfad}. Text für OneNote ist bereit.`);
 }); };
 aktionen["od-test"] = () => beschaeftigt("odtest", async () => {
   const e = await hauptordner();
