@@ -96,7 +96,7 @@ const qrFuer = (m) => m.ohneQr || !window.__UN ? "" : window.__UN.qrPng(m.lektio
 const logoUrl = (art) => logo() ? "data:image/png;base64," + logo()[art] : "";
 function angaben(m) {
   const l = S.lektionen[m.lektionId] || {}, k = S.klassen[m.klasseId] || {};
-  return { fach: k.fach || "", thema: themaVon(l)?.titel || "", klasse: klassenName(k), datum: l.datum ? fmt(l.datum, false) + l.datum.slice(0, 4) : "" };
+  return { fach: k.fach || "", thema: themaVon(l)?.titel || "", klasse: S.klassen[m.klasseId] ? klassenName(k) : "", datum: l.datum ? fmt(l.datum, false) + l.datum.slice(0, 4) : "" };
 }
 const kopfText = (m) => { const a = angaben(m); return [a.klasse, a.thema, a.datum].filter(Boolean).join(" · "); };
 const label = (m) => { const a = angaben(m); return [a.fach, a.thema].filter(Boolean).join(" · "); };

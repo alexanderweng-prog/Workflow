@@ -79,7 +79,7 @@ const KAPITEL = [
   ["nach", "Nachbesprechung und Erfahrungen", `
 <ul>
 <li>${K("Nachbesprechung beginnen")}: Claude geht die Phasen mit dir durch. ${K("Zusammenfassen und Planung anpassen")} schlägt Erfahrungen und Änderungen für die nächsten Lektionen vor. Du übernimmst nur, was du willst.</li>
-<li>Claude liest die <a href="#erfahrungen">Erfahrungen</a> bei jeder Planung. Lösche veraltete.</li>
+<li>Claude liest die <a href="#erfahrungen">Erfahrungen</a> bei jeder Planung. Lösche veraltete. Gesammelt exportieren geht dort als Word, PDF oder HTML, pro Klasse oder für alle.</li>
 <li>Unten: Ergänzungen für die Lern-App und der Text für OneNote zum Kopieren.</li>
 </ul>`],
   ["auswertung", "Lern-App", `

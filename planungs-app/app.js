@@ -666,13 +666,22 @@ function oneNoteText(id) {
 }
 
 // ---------- Ansicht: Erfahrungen, Einstellungen ----------
+const erfListe = () => liste("erfahrungen", e => !ui.erfFilter || e.klasseId === ui.erfFilter).sort((a, b) => (b.datum || "").localeCompare(a.datum || ""));
+// Export: was der Klassenfilter zeigt, eine Tabelle pro Bereich
+function erfDokument() {
+  const f = ui.erfFilter, es = erfListe().filter(e => String(e.text || "").trim()), bereiche = [...new Set([...BEREICHE, ...es.map(e => e.bereich || "Weitere")])];
+  const tag = (d) => d ? fmt(d, false) + d.slice(0, 4) : "";
+  return { art: "methoden", klasseId: f || "", titel: "Erfahrungen" + (f ? " " + klassenName(S.klassen[f]) : ""), inhalt: { titel: "Erfahrungen aus dem Unterricht", untertitel: `${f ? klassenName(S.klassen[f]) : "Alle Klassen"} · ${anz(es.length, "Eintrag", "Einträge")} · Stand ${tag(heute())}`,
+    abschnitte: bereiche.flatMap(b => { const x = es.filter(e => (e.bereich || "Weitere") === b); return x.length ? [{ typ: "tabelle", ueberschrift: b, kopf: ["Datum", ...(f ? [] : ["Klasse"]), "Lektion", "Erfahrung"], breiten: f ? [0.14, 0.24, 0.62] : [0.14, 0.14, 0.2, 0.52],
+      zeilen: x.map(e => [tag(e.datum), ...(f ? [] : [S.klassen[e.klasseId] ? klassenName(S.klassen[e.klasseId]) : "alle"]), S.lektionen[e.lektionId]?.titel || "–", String(e.text).trim().replace(/\s*\n\s*/g, " ⏎ ")]) }] : []; }) } };
+}
 function ansichtErfahrungen() {
-  const f = ui.erfFilter;
-  const es = liste("erfahrungen", e => !f || e.klasseId === f).sort((a, b) => (b.datum || "").localeCompare(a.datum || ""));
+  const f = ui.erfFilter, es = erfListe();
   return `<div class="reihe zwischen"><h1>Erfahrungen</h1>${hl("erfahrungen")}</div>
   <p class="mut">Was in deinem Unterricht funktioniert hat und was nicht. Claude liest diese Liste bei jeder Planung.</p>
   <div class="reihe" style="margin-bottom:14px"><select id="erf-filter" style="width:auto" aria-label="Klasse"><option value="">Alle Klassen</option>${liste("klassen", k => !k.archiviert || k.id === f || liste("erfahrungen", e => e.klasseId === k.id).length).map(k => `<option value="${esc(k.id)}" ${f === k.id ? "selected" : ""}>${esc(klassenName(k))}</option>`).join("")}</select>
   <button class="klein" data-a="erf-neu">+ Eintrag</button></div>
+  ${es.some(e => String(e.text || "").trim()) ? `<div class="reihe" style="margin-bottom:14px"><span class="klein-t">${f ? "Diese Klasse" : "Alle"} exportieren:</span>${[["docx", "Word"], ["pdf", "PDF"], ["html", "HTML"]].map(([v, n]) => `<button class="klein" data-a="erf-export" data-v="${v}">${n}</button>`).join("")}</div>` : ""}
   ${BEREICHE.map(b => { const x = es.filter(e => e.bereich === b); return x.length ? `<h2 style="margin-top:20px">${b}</h2>${x.map(e => `<div class="reihe" style="align-items:flex-start;border-bottom:1px solid var(--line);padding:8px 0">
     <span class="mut klein-t" style="width:110px">${esc(fmt(e.datum, false))}${e.datum ? e.datum.slice(0, 4) : ""}<br>${esc(klassenName(S.klassen[e.klasseId]))}</span>
     <textarea style="flex:1 1 300px" rows="2" data-b="erfahrungen|${esc(e.id)}|text" aria-label="Erfahrung">${esc(e.text)}</textarea>
@@ -970,6 +979,10 @@ aktionen.dl = async (el) => {
   finally { el.disabled = false; }
 };
 aktionen["erf-neu"] = async () => { await speichern("erfahrungen", neueId(), { klasseId: ui.erfFilter || "", datum: heute(), bereich: "Methoden", text: "" }); render(); };
+aktionen["erf-export"] = async (el) => {
+  const v = el.dataset.v, m = erfDokument();
+  try { const data = await window.__K.datei(m, v); await downloads.save({ filename: window.__K.dateiname(m, v), data }); } catch (e) { if (e?.code !== "declined") toast(fehlerText(e), 6000); }
+};
 aktionen["erf-weg"] = (el) => { const id = el.dataset.id, t = String(S.erfahrungen[id]?.text || "").trim(), weg = () => loeschen("erfahrungen", id).then(render); return t ? dialog(`<h2>Erfahrung löschen?</h2><p>«${esc(t.length > 200 ? t.slice(0, 200) + "…" : t)}»</p>`, weg, "Löschen") : weg(); };
 aktionen.kopieren = (el) => kopieren($("#" + el.dataset.v).value);
 async function kopieren(text) { try { await navigator.clipboard.writeText(text); toast("Kopiert."); } catch { dialog(`<h2>Text</h2><textarea rows="12" readonly>${esc(text)}</textarea><p class="mut klein-t">Markieren und kopieren.</p>`, null); } }
