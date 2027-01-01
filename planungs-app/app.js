@@ -327,6 +327,7 @@ function klassePlan(id) {
     <div class="reihe"><button class="klein" data-a="lektion-neu">+ Lektion</button><button class="klein" data-a="jp-export">Als Text kopieren</button></div>
   </div>
   ${window.__JAHR ? window.__JAHR.planKopf(id) : ""}
+  ${window.__GK ? window.__GK.box(id) : ""}
   ${[...nachKw.entries()].map(([key, arr]) => {
     const pr = prs.filter(p => arr.some(l => kw(l.datum) === kw(p.datum) && l.datum.slice(0, 4) === p.datum.slice(0, 4)));
     return `<div class="woche"><div><strong>KW ${esc(key.split("-")[1] || "")}</strong><br><span class="mut klein-t">${esc(fmt(arr[0].datum, false))}</span></div>

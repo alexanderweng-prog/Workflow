@@ -47,6 +47,7 @@ const KAPITEL = [
 <li>Tab «2 Material» → ${K("+ Neu")} → «PH-Präparation». Zuerst ${K("Angaben fürs Deckblatt")}: Namen gehen nicht an Claude.</li>
 <li>Danach steht sie unter «Nur für dich», mit einer Liste, was noch offen ist. ${K("Deckblatt auffrischen")} übernimmt neue Unterlagen und Kompetenzen.</li>
 </ol>
+<p><strong>Grobkonzept:</strong> Klasse → Jahresplanung → «Grobkonzept für die PH». Thema wählen, Kompetenzen ${K("Aus Lehrplan")} holen, ${K("Claude füllt Leeres aus")}, durchlesen, als Word, PDF oder HTML speichern.</p>
 <p>Vergleiche die Abkürzungen am Schluss mit dem Merkblatt der PH. Kläre, welche Regeln für KI bei Leistungsnachweisen gelten.</p>`],
   ["arbeitsblatt", "Arbeitsblätter am Gerät", `
 <ul>

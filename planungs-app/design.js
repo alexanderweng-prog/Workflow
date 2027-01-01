@@ -558,7 +558,7 @@ function fuerKlasse(m) {
   let weg = false;
   return { ...m, inhalt: { ...m.inhalt, abschnitte: m.inhalt.abschnitte.filter(a => { if (a.typ === "aufgabe") weg = false; else if (a.ueberschrift) weg = FUER_LP.test(a.ueberschrift); return !weg; }).map(({ loesung, ...a }) => a) } };
 }
-Object.assign(K, { exporte: Object.fromEntries(Object.entries({ docx: alsDocx, pptx: alsPptx, pdf: alsPdf, html: alsHtml }).map(([f, tu]) => [f, async (m) => { await festhalten(m); return tu(await window.__MED.mitBildern(fuerKlasse(m))); }])) });
+Object.assign(K, { maskiert, pdfNormal: (s) => { erlaubt = STANDARD; return pdfText(s); }, exporte: Object.fromEntries(Object.entries({ docx: alsDocx, pptx: alsPptx, pdf: alsPdf, html: alsHtml }).map(([f, tu]) => [f, async (m) => { await festhalten(m); return tu(await window.__MED.mitBildern(fuerKlasse(m))); }])) });
 
 // Fassung für den Unterrichtsbereich der Lern-App: Schriften und Hintergründe kommen von dort (Ordner stil/), Bilder nur einmal,
 // Lösungsfelder in Aufgaben fallen weg (ausser im Lösungsblatt). Kein QR-Code, die Klasse ist schon drin.

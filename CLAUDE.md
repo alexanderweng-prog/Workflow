@@ -5,7 +5,7 @@ Einstieg: Skill `workflow` (Übersicht), Phasen in `workflow-jahresplanung`, `wo
 
 - Schweizer Hochdeutsch (kein ß), keine Floskeln, Kritik offen, Unwissen zugeben.
 - Design: Alle Unterlagen folgen immer den aktuellen Designvorgaben von Alex: Skills `halingen-unterricht-design` und `halingen-design-variation` (bei Widerspruch gilt die Variation). Ausnahme: In der App gibt es ein Design pro Fach (NuT, MuI, TZ, Informatik, Sport, Sonstiges; Entscheid Alex 29.12.2026), nicht pro Thema. Vor jedem Erstellen die Skills neu lesen, nicht aus dem Gedächtnis arbeiten. In der Planungs-App stehen die Vorgaben in `planungs-app/design.js` und der Stil-Pool in `planungs-app/stile.js`; weicht sie von den Skills ab, Alex darauf hinweisen und nachführen.
-- Das Schullogo (`planungs-app/logo.js`) liegt nur im privaten Artifact, nie in diesem öffentlichen Repo.
+- Das Schullogo (`planungs-app/logo.js`) und das Logo der PH (`planungs-app/logo-ph.js`) liegen nur im privaten Artifact, nie in diesem öffentlichen Repo.
 - Lern-App-Kapitel = Themen, nie Termine.
 - Nichts für Schüler/innen Sichtbares ohne ausdrückliches Ja von Alex veröffentlichen.
 - Keine Schülernamen oder Personendaten speichern.
