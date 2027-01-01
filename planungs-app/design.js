@@ -74,7 +74,7 @@ function karte(lid) {
   const l = S.lektionen[lid]; if (!l) return "";
   const d = design({ lektionId: lid }), t = themaVon(l), x = ST && ST.STILE[d.stil];
   return `<div class="karte flach" style="margin-bottom:18px"><div class="reihe" style="align-items:end">
-    ${ST ? `<div style="flex:1;min-width:200px"><label for="ds-stil">Stil der Unterlagen${t ? ` zum Thema «${esc(t.titel)}»` : ""}</label><select id="ds-stil" data-ds="stil"><option value="">Automatisch${d.stilAuto && x ? ` (${esc(x.name)})` : ""}</option>${Object.entries(ST.STILE).map(([v, y]) => `<option value="${v}" ${!d.stilAuto && v === d.stil ? "selected" : ""}>${esc(y.name)}</option>`).join("")}<option value="klassisch" ${!d.stilAuto && !d.stil ? "selected" : ""}>Klassisch Halingen</option></select></div>` : ""}</div>
+    ${ST ? `<div style="flex:1;min-width:200px"><label for="ds-stil">Stil der Unterlagen${t ? ` zum Thema «${esc(t.titel)}»` : ""}</label><select id="ds-stil" data-ds="stil"><option value="">Automatisch${d.stilAuto && x ? ` (${esc(x.name)})` : ""}</option>${Object.entries(ST.STILE).map(([v, y]) => `<option value="${v}" ${!d.stilAuto && v === d.stil ? "selected" : ""}>${esc(y.name)}</option>`).join("")}<option value="klassisch" ${!d.stilAuto && !d.stil ? "selected" : ""}>${window.__SCH.grundstil}</option></select></div>` : ""}</div>
     ${x ? `<p class="klein-t" style="margin:8px 0">${esc(x.name)} passt zu: ${esc(x.passt)}.</p>` : ""}
     <div class="reihe" style="align-items:end"><span aria-hidden="true" style="width:44px;height:44px;border-radius:6px;background:linear-gradient(#${FARBEN[d.farbe].accent} 60%,#${FARBEN[d.farbe].dark} 60%)"></span>
     <div style="flex:1;min-width:200px"><label for="ds-farbe">Design für das Fach</label><select id="ds-farbe" data-ds="design">
@@ -91,7 +91,7 @@ document.addEventListener("change", async (e) => {
 });
 
 // ---------- Gemeinsames ----------
-const logo = () => window.__LOGO || null;
+const logo = () => window.__SCH.logo(), logoText = () => window.__SCH.logoText();
 const qrFuer = (m) => m.ohneQr || !window.__UN ? "" : window.__UN.qrPng(m.lektionId, 8);
 const logoUrl = (art) => logo() ? "data:image/png;base64," + logo()[art] : "";
 function angaben(m) {
@@ -161,7 +161,7 @@ async function alsDocx(m) {
       for (let j = 0; j < Math.min(+a.linien || 0, 12); j++) kinder.push(new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: breite, leader: "underscore" }], children: [T("\t", { color: D.line })], spacing: { before: 200 } }));
     } else if (a.text) kinder.push(new Paragraph({ children: [T(sauber(a.text))], spacing: { after: 120 } }));
   }
-  const L = m.art === "praepph" ? null : logo(), bild = L ? [new ImageRun({ type: "png", data: Uint8Array.from(atob(L.grau), c => c.charCodeAt(0)), transformation: { width: D.oben ? 150 : 100, height: Math.round((D.oben ? 150 : 100) * L.h / L.w) }, altText: { name: "Logo", title: "Logo", description: "Logo Sekundarschule Halingen" } })] : [];
+  const L = m.art === "praepph" ? null : logo(), bild = L ? [new ImageRun({ type: "png", data: Uint8Array.from(atob(L.grau), c => c.charCodeAt(0)), transformation: { width: D.oben ? 150 : 100, height: Math.round((D.oben ? 150 : 100) * L.h / L.w) }, altText: { name: "Logo", title: "Logo", description: logoText() } })] : [];
   const [bp, hp] = quer ? [297, 210] : [210, 297];
   const grund = st ? [new ImageRun({ type: "png", data: Uint8Array.from(atob(ST.deko(st, "dok", bp, hp).split(",")[1]), c => c.charCodeAt(0)), transformation: { width: Math.round(bp * 96 / 25.4), height: Math.round(hp * 96 / 25.4) }, floating: { horizontalPosition: { relative: d.HorizontalPositionRelativeFrom.PAGE, offset: 0 }, verticalPosition: { relative: d.VerticalPositionRelativeFrom.PAGE, offset: 0 }, behindDocument: true, allowOverlap: true }, altText: { name: "Hintergrund", title: "", description: "Dekorativer Hintergrund" } })] : [];
   const doc = new Document({
@@ -180,7 +180,7 @@ async function alsPptx(m) {
   const PG = await lade("lib/pptxgen.js", "PptxGenJS");
   const p = new PG(); p.layout = "LAYOUT_WIDE"; const i = m.inhalt || {}, D = design(m), F = D.F, L = logo();
   p.theme = { headFontFace: F.titel, bodyFontFace: F.text };
-  const bild = (s, art, titel) => { const w = !D.oben ? 1 : titel ? 2 : 1.35; if (L) s.addImage({ data: logoUrl(art), x: !D.oben ? 11.73 : titel ? 0.9 : 12.6 - w, y: !D.oben ? 6.85 : titel ? 0.75 : 0.42, w, h: w * L.h / L.w, altText: "Logo Sekundarschule Halingen" }); };
+  const bild = (s, art, titel) => { const w = !D.oben ? 1 : titel ? 2 : 1.35; if (L) s.addImage({ data: logoUrl(art), x: !D.oben ? 11.73 : titel ? 0.9 : 12.6 - w, y: !D.oben ? 6.85 : titel ? 0.75 : 0.42, w, h: w * L.h / L.w, altText: logoText() }); };
   const st = D.stil, breit = [338.67, 190.5], fett = !D.duenn, wf = D.wf || 1;
   const grund = (s, art, farbe) => { s.background = st ? { data: ST.deko(st, art, ...breit) } : { color: farbe }; };
   const t = p.addSlide(); grund(t, "titel", D.tBg);
@@ -364,7 +364,7 @@ function alsHtml(m) {
   if (m.art !== "praesentation") return dokHtml(m);
   const i = m.inhalt || {}, D = design(m), F = D.F, a = angaben(m), st = D.stil, web = st ? ST.STILE[st].web : null;
   const e = (v) => sauber(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const bild = (art) => logo() ? `<img class="logo" src="${logoUrl(art)}" alt="Logo Sekundarschule Halingen">` : "";
+  const bild = (art) => logo() ? `<img class="logo" src="${logoUrl(art)}" alt="${esc(logoText())}">` : "";
   const inhalt = (f) => {
     const pk = (f.punkte || []).map(e), lay = layoutVon(f);
     const vl = linkOk(f.url) ? `<p class="flink"><a href="${esc(linkOk(f.url))}" target="_blank" rel="noopener noreferrer">${esc(f.url)}</a></p>` : "";
@@ -541,7 +541,7 @@ footer{margin-top:36px;color:#${D.grau}}
 ${st ? ST.CSS_DOK[st] : ""}
 ${dig ? eingabeCss(D) : ""}${kreuze ? KREUZ_CSS : ""}
 </style></head><body><main>
-<header>${D.oben ? `<div><span class="fach">${e(label(m) || kopfText(m))}</span><h1>${e(i.titel || m.titel)}</h1></div>` : `<span>${e(label(m) || kopfText(m))}</span>`}${logo() && m.art !== "praepph" ? `<img src="${logoUrl("grau")}" alt="Logo Sekundarschule Halingen">` : ""}</header>
+<header>${D.oben ? `<div><span class="fach">${e(label(m) || kopfText(m))}</span><h1>${e(i.titel || m.titel)}</h1></div>` : `<span>${e(label(m) || kopfText(m))}</span>`}${logo() && m.art !== "praepph" ? `<img src="${logoUrl("grau")}" alt="${esc(logoText())}">` : ""}</header>
 ${D.oben ? "" : `<h1><span>${e(i.titel || m.titel)}</span></h1>`}${i.untertitel ? `<p class="unter">${e(i.untertitel)}</p>` : ""}
 ${dig ? `<p class="anonym">Deine Antworten sind anonym. Deine Lehrperson sieht schon während dem Ausfüllen, wie die Klasse bei jeder Aufgabe steht. Schreibe keine Namen hinein. Zum Schluss auf «Abgeben» tippen.</p>` : ""}${dig || NUR_LP.has(m.art) ? "" : `<div class="felder"><span>Name:</span><span>Klasse:</span><span>Datum:</span></div>`}
 ${schema ? tab([["Aufgabe", "Punkte", "Erreicht"], ...schema.map((p, j) => ["Aufgabe " + (j + 1), String(p), ""]), ["Total", String(schema.reduce((a, b) => a + b, 0)), ""]], true, "schema") : ""}

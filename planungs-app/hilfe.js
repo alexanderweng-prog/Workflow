@@ -89,7 +89,7 @@ const KAPITEL = [
 <li>${K("Laden")} zeigt, welche Kapitel und Aufgaben Mühe machen. Unter 5 Versuchen ist die Zahl Zufall. Die Ergebnisse sind freiwillig geübt und ersetzen keine Prüfung.</li>
 <li><strong>Punkte und Pokale:</strong> ein- und ausschalten, Bonus für Lernen einstellen. Alles liegt nur auf dem Gerät der Lernenden.</li>
 <li>Im Gratis-Plan pausiert Supabase nach rund einer Woche ohne Nutzung. Dann kommt nichts Neues an, bis du es dort wieder startest.</li>
-<li>Die MuI- und die Sporttheorie-App sind nicht verbunden.</li>
+<li>Welche Lern-App verbunden ist, steht unter Einstellungen → «Schule und Lern-App».</li>
 </ul>`],
   ["zusatz", "Zusatzfunktionen", `
 <p><a href="#einstellungen">Einstellungen</a> → «Zusatzfunktionen». Ausgeschaltet sind sie nur versteckt.</p>

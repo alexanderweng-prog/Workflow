@@ -107,6 +107,9 @@ Tab «2 Material»: Word und PowerPoint werden bearbeitbar übernommen, PDF, Bil
 ### Planungs-App teilen, exportieren und ohne Claude nutzen (Wunsch Alex 23.12.2026, noch nicht gebaut)
 Heute läuft die App nur in Claude: Datenbank, Dateispeicher, Anmeldung, KI, Diktat und die Verbindungen zu OneDrive und Supabase kommen von dort. Der Code liegt offen auf GitHub, startet allein aber nicht.
 - [x] **Exportieren** (gebaut 23.12.2026): vollständige Sicherung als ZIP (Daten, hochgeladene Dateien, alle Unterlagen als HTML) und Wiedereinlesen. Grundlage für die beiden anderen Punkte.
+- [x] **Neutrale Version zum Weitergeben** (1.1.2027): eigene private Kopie pro Person, Schule und Logo in den Einstellungen, Lern-App aus. Anleitung in `WEITERGEBEN.md`.
+- [ ] Mit einem fremden Claude-Konto ausprobieren.
+- [ ] Anleitung für eigene Lern-App mit eigener Datenbank (Tabellen und Funktionen in Supabase).
 - [ ] **Teilen:** andere Lehrpersonen mit eigenen, getrennten Daten. Klären: Kopie pro Person in Claude (braucht je ein Claude-Konto) oder eigene Web-Version mit Anmeldung. Vorher: Logo der Schule, eigene Lern-App und eigenes Supabase-Projekt pro Person, Datenschutz.
 - [ ] **Ohne Claude nutzen:** eigene Web-Version. Daten, Dateien und Anmeldung über Supabase oder den Mac zu Hause (Docker). OneDrive bräuchte eine eigene Anmeldung bei Microsoft, die das Schulkonto erlauben muss (ungeprüft).
 - Zu entscheiden: ganz ohne KI (Planung, Editor, Beamer, Freigaben von Hand) oder mit KI über einen eigenen API-Zugang (kostet nach Verbrauch, zusätzlich zum Claude-Abo).

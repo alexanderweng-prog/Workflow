@@ -22,6 +22,10 @@ https://claude.ai/artifact/Cuqo7FyJoG79q1PDTy5g4r – Quellcode in `planungs-app
 - Material: Upload in OneDrive (`Workflow Unterricht/<Fach Klasse>/<Thema>`), Text für OneNote; Lern-App-Inhalte und Arbeitsblätter mit Freigabe im Tab «3 Unterricht», direkt über Supabase.
 - Die Datenbank der App ist die Quelle der Wahrheit. Was die Lernenden sehen, liegt in Supabase und wird jede Nacht in ein privates Repo gesichert.
 
+## Weitergeben
+
+Der Code ist neutral. Eine eigene Version einrichten: [`WEITERGEBEN.md`](WEITERGEBEN.md).
+
 ## Verbundene Lern-App
 
 Verbunden ist nur das Lern-App-Gerüst `alexanderweng-prog/Lernapp-Geruest`, online unter https://alexanderweng-prog.github.io/Lernapp-Geruest/ (`config/apps.json` → `lernapp`).

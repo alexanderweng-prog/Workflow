@@ -214,7 +214,7 @@ const alleBereiche = (kid) => bereichSetzen(kid, liste("themen", t => t.klasseId
 // Die App erzeugt einen zufälligen Schlüssel und speichert in Supabase nur dessen SHA-256. Der Schlüssel selbst
 // wird einmal angezeigt und kommt als Secret LERNAPP_SICHERUNG ins private Sicherungs-Repo. Er erlaubt nur das Lesen der Sicherung.
 function sicherungKarte() {
-  const e = S.einstellungen?.allgemein || {};
+  const e = S.einstellungen?.allgemein || {}; if (!window.__SCH.lernapp()) return "";
   return `<h3 style="margin-top:18px">Lern-App-Daten (Supabase)</h3>
     <p class="klein-t">Jede Nacht sichert GitHub Klassen, Lern-App-Inhalte, Arbeitsblätter, Abgaben und Auswertung in ein privates Repo. Dafür braucht GitHub einen Schlüssel.</p>
     ${e.sicherungSeit ? `<p class="klein-t">Schlüssel erstellt am ${esc(P.fmt(e.sicherungSeit, false))}${e.sicherungSeit.slice(0, 4)}. Ein neuer Schlüssel macht den alten ungültig.</p>` : ""}

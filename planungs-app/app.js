@@ -109,9 +109,8 @@ const mitPunkten = (...titel) => /prüfung|probetest|\btest\b|lernkontrolle/i.te
 const ART_REIHE = ["praeparation", "praepph", "methoden"];
 const BEREICHE = ["Sozialformen", "Methoden", "Material", "Zeitplanung", "Klassen"];
 const STATUS = { geplant: "geplant", gehalten: "gehalten", besprochen: "besprochen", ausfall: "fällt aus" };
-// Einzige verbundene Lern-App: das Lern-App-Gerüst. MuI- und Sporttheorie-App sind bewusst nicht verbunden.
-const LERNAPP = "alexanderweng-prog/Lernapp-Geruest";
-const lernapp = (k) => (k && !k.lernappAus) ? LERNAPP : "";
+// Verbundene Lern-App: Einstellungen → Schule und Lern-App (schule.js)
+const lernapp = (k) => (k && !k.lernappAus && window.__SCH?.lernapp()) || "";
 
 // ---------- Daten ----------
 const KOLL = ["klassen", "themen", "pruefungen", "lektionen", "material", "erfahrungen", "pakete", "einstellungen", "blaetter", "lerninhalte", "unterricht", "beamer", "lehrplan"];
@@ -387,8 +386,8 @@ function klasseEinstellungen(id) {
     <div class="feld"><label for="k-ferien">Ferien und Ausfälle (eine Zeile pro Eintrag: TT.MM.JJJJ–TT.MM.JJJJ Bezeichnung)</label>
       <textarea id="k-ferien" rows="7" data-b="klassen|${esc(id)}|ferien" placeholder="04.10.2026-18.10.2026 Herbstferien&#10;24.12.2026-03.01.2027 Weihnachtsferien">${esc(k.ferien || "")}</textarea>
       <p class="mut klein-t">Der Ferienplan für alle Klassen gehört unter <a href="#einstellungen">Einstellungen → Schuljahr und Ferienplan</a>. Hier nur, was zusätzlich nur diese Klasse betrifft (z. B. Lager, Exkursion). Leere Felder «Erster/Letzter Schultag» übernehmen das Schuljahr.</p></div>
-    <div class="feld"><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" style="width:22px;height:22px;min-height:0;flex:none;margin:0" data-a="k-lernapp" ${lernapp(k) ? "checked" : ""}> Lern-App verwenden</label>
-      <p class="mut klein-t">Verbunden ist nur das Lern-App-Gerüst (<code>${esc(LERNAPP)}</code>). Die MuI- und die Sporttheorie-App sind nicht verbunden und bleiben unverändert.</p></div>
+    <div class="feld"><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" style="width:22px;height:22px;min-height:0;flex:none;margin:0" data-a="k-lernapp" ${lernapp(k) ? "checked" : ""} ${window.__SCH.lernapp() ? "" : "disabled"}> Lern-App verwenden</label>
+      <p class="mut klein-t">${window.__SCH.lernapp() ? `Verbunden: <code>${esc(window.__SCH.lernapp())}</code>. Andere Lern-Apps bleiben unverändert.` : "Noch keine Lern-App eingetragen: Einstellungen → «Schule und Lern-App»."}</p></div>
     ${lernapp(k) && window.__KO ? `<div class="feld"><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" style="width:22px;height:22px;min-height:0;flex:none;margin:0" data-a="k-autokorr" ${k.autoKorr ? "checked" : ""}> Freitexte automatisch von Claude korrigieren</label>
       <p class="mut klein-t">Solange diese App geöffnet ist. Die Antworten gehen ohne weiteren Klick an Claude. Unsichere bleiben bei «zu korrigieren». Nicht für Noten. <a href="#hilfe-arbeitsblatt">Mehr dazu</a></p></div>` : ""}
     <div class="feld"><label for="k-notiz">Notizen zur Klasse (ohne Namen von Schüler/innen)</label><textarea id="k-notiz" data-b="klassen|${esc(id)}|notiz">${esc(k.notiz || "")}</textarea></div>
@@ -693,6 +692,7 @@ function ansichtEinstellungen() {
   const e = einst(), sj = S.einstellungen.schuljahr || {}, wann = e.sicherungZuletzt;
   return `<div class="reihe zwischen"><h1>Einstellungen</h1>${hl("einstellungen")}</div>
   ${window.__JAHR ? klapp("e-sj", "Schuljahr und Ferienplan", sj.start ? `${fmt(sj.start, false)}${sj.start.slice(0, 4)} bis ${fmt(sj.ende, false)}${String(sj.ende || "").slice(0, 4)}` : "noch nicht eingetragen", window.__JAHR.karte(), !sj.start) : ""}
+  ${window.__SCH.karte()}
   ${klapp("e-zu", "Zusatzfunktionen", "ein- und ausblenden", `<p class="klein-t">Ausgeschaltet verschwinden sie nur aus der Ansicht. Es wird nichts gelöscht.</p>${Object.entries(ZUSATZ).map(([k, [n, t]]) => `<label class="si-wahl"><input type="checkbox" data-zusatz="${k}" ${zusatz(k) ? "checked" : ""}><span><strong>${n}</strong><br><span class="mut klein-t">${t}</span></span></label>`).join("")}`)}
   ${klapp("e-od", "OneDrive", e.hauptordnerId ? "verbunden" : "noch nicht verbunden", `<div class="feld"><label for="e-haupt">Hauptordner</label><input id="e-haupt" data-b="einstellungen|allgemein|hauptordner" value="${esc(e.hauptordner || "Workflow Unterricht")}"></div>
     <p class="klein-t">Aufbau: Hauptordner / Fach Klasse / Thema / Dateien mit Datum im Namen.</p>
@@ -1009,7 +1009,7 @@ function dialog(html, ok, okText = "Speichern") {
 }
 
 // Weitere Aktionen (KI, Dateien, OneDrive) folgen in Teil 2.
-window.__P = { S, KOLL, mitPunkten, ui, editor, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, klapp, istAuf, oeffne, zusatz, neuFertig, slug, kapId, LERNAPP, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, planStand, phasenNummern, nachNamen, pruefungenOffen, pruefungZeile, klassenAktiv, lektionAktiv, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
+window.__P = { S, KOLL, mitPunkten, ui, editor, ferienListe, aktionen, speichern, liste, render, esc, $, $$, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, kw, dialog, eigeneDateien, eigene, oneNoteText, klapp, istAuf, oeffne, zusatz, neuFertig, slug, kapId, lernapp, MATERIALARTEN, NUR_LP, BEREICHE, einst, methodenKatalog, fehlerText, kopieren, lektionAendern, planStand, phasenNummern, nachNamen, pruefungenOffen, pruefungZeile, klassenAktiv, lektionAktiv, get db() { return db; }, get sample() { return sample; }, get mcp() { return mcp; }, get downloads() { return downloads; }, get diktat() { return diktat; }, get tts() { return tts; }, get assets() { return assets; }, get bereit() { return geladen.size === KOLL.length; }, loeschen, STATUS, route };
 
 // ---------- Start ----------
 async function start() {

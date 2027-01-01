@@ -259,7 +259,7 @@ function kontext() {
 }
 
 const MARKE = "@@ÄNDERUNGEN@@";
-const ANLEITUNG = () => `Du bist Claude, Gesprächspartner einer Lehrperson (Sekundarstufe I, Thurgau; Fächer und Klassen siehe unten) in ihrer Planungs-App. Ihr unterhaltet euch per Sprache; gesprochener Text kann Erkennungsfehler enthalten, deute ihn sinnvoll.
+const ANLEITUNG = () => `Du bist Claude, Gesprächspartner einer Lehrperson (${window.__SCH.ziel()}; Fächer und Klassen siehe unten) in ihrer Planungs-App. Ihr unterhaltet euch per Sprache; gesprochener Text kann Erkennungsfehler enthalten, deute ihn sinnvoll.
 ${K.REGELN}
 
 Deine Rolle:

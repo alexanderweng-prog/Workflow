@@ -104,7 +104,7 @@ function pruefe(id, i) {
 function box(id) {
   const l = S.lektionen[id]; if (!(l.phasen || []).length) return ""; const m = dok(id), off = m ? pruefe(id, m.inhalt) : [];
   return `<section class="karte" style="margin-bottom:18px" id="ph-box"><div class="reihe zwischen"><h2 style="margin:0">Präparation für die PH</h2>${window.__HILFE_LINK ? window.__HILFE_LINK("ph") : ""}</div>
-  <p class="klein-t">Deckblatt und Verlauf nach dem Aufbau der PHSG-Beispiele. Namen setzt die App ein, sie gehen nicht an Claude.</p>
+  <p class="klein-t">Deckblatt und Verlauf nach Beispielen der PHSG. Namen setzt die App ein, sie gehen nicht an Claude.</p>
   ${m ? (off.length ? `<div class="hinweis"><strong>Noch offen:</strong><ul style="margin:6px 0 0">${off.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : `<div class="hinweis"><strong>Alle prüfbaren Punkte sind erfüllt.</strong> Ob der Inhalt stimmt, prüfst du selbst.</div>`) : ""}
   <div class="reihe" style="margin-top:10px"><button data-a="ph-angaben" data-id="${esc(id)}">Angaben fürs Deckblatt</button><button class="${m ? "" : "pri"}" data-a="ph-ki" data-id="${esc(id)}" ${ui.busy["ph" + id] ? "disabled" : ""}>${ui.busy["ph" + id] ? '<span class="lade"></span> Claude schreibt …' : m ? "Neu erstellen (ersetzt)" : "PH-Präparation erstellen"}</button>${m ? `<button data-a="ph-frisch" data-id="${esc(id)}">Deckblatt auffrischen</button>` : ""}</div></section>`;
 }

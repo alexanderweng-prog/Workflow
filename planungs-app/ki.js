@@ -5,7 +5,7 @@ const P = window.__P;
 const { S, ui, aktionen, speichern, liste, render, esc, $, toast, themaVon, klassenName, lektionenVon, fmt, fmtLang, heute, neueId, termine, einst, methodenKatalog, fehlerText, eigene, eigeneDateien, MATERIALARTEN, NUR_LP, BEREICHE } = P;
 
 // ---------- KI ----------
-const REGELN = `Regeln: Schreibe Schweizer Hochdeutsch (nie ß, immer ss; Anführungszeichen «»). In Unterlagen für die Klasse Du-Form, Aufträge als klare Imperative (Beschreibe, Erkläre, Ordne zu). Keine Emojis. Zielgruppe: Sekundarstufe I im Kanton Thurgau, Lehrplan 21. Keine Namen oder Personendaten von Schülerinnen und Schülern. Kurze, klare Sätze, keine Floskeln. Wenn du etwas nicht sicher weisst (z. B. einen LP21-Code), schreibe «prüfen» statt zu raten.`;
+const REGELN = `Regeln: Schreibe Schweizer Hochdeutsch (nie ß, immer ss; Anführungszeichen «»). In Unterlagen für die Klasse Du-Form, Aufträge als klare Imperative (Beschreibe, Erkläre, Ordne zu). Keine Emojis. Zielgruppe: {ZIELGRUPPE}, Lehrplan 21. Keine Namen oder Personendaten von Schülerinnen und Schülern. Kurze, klare Sätze, keine Floskeln. Wenn du etwas nicht sicher weisst (z. B. einen LP21-Code), schreibe «prüfen» statt zu raten.`;
 
 function jsonAus(text) {
   const t = String(text || "").replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
@@ -16,7 +16,7 @@ function jsonAus(text) {
 async function frage(prompt, { tier = "default", bilder = [] } = {}) {
   if (!P.sample) throw new Error("Claude ist in dieser Ansicht nicht verfügbar.");
   let r;
-  try { r = await P.sample(prompt, { modelTier: tier, ...(bilder.length ? { images: bilder } : {}) }); }
+  try { r = await P.sample(String(prompt).replaceAll("{ZIELGRUPPE}", window.__SCH.ziel()), { modelTier: tier, ...(bilder.length ? { images: bilder } : {}) }); }
   catch (e) { if (e.code === "not_granted") throw Object.assign(new Error("Claude-Zugriff wurde nicht erlaubt."), { code: "not_granted" }); if (e.code === "rate_limited") throw Object.assign(new Error("Claude ist gerade ausgelastet. Bitte in einer Minute nochmals."), { code: "rate_limited" }); throw e; }
   if (r.truncated) throw Object.assign(new Error("Die Antwort war zu lang und wurde abgeschnitten. Bitte mit weniger Inhalt nochmals versuchen."), { code: "zu_lang" });
   try { return jsonAus(r.text); } catch (e) { throw e instanceof SyntaxError ? new Error("Claude hat unvollständig geantwortet. Bitte nochmals versuchen.") : e; }
@@ -359,7 +359,7 @@ function dateiname(m, fmtX) {
   const l = S.lektionen[m.lektionId];
   return `${l?.datum || heute()} ${String(m.titel || "Material").replace(/[\\/:*?"<>|]+/g, "-").slice(0, 80)}.${fmtX}`;
 }
-// Word, PowerPoint, PDF und HTML entstehen in design.js (Halingen-Design)
+// Word, PowerPoint, PDF und HTML entstehen in design.js (Schuldesign)
 async function datei(m, f) { if (f === "original") return window.__MED.original(m); return (window.__K.exporte[f] || window.__K.exporte.pdf)(m); }
 window.__K = { erstelleLoesung, materialKontext, lade, sauber, datei, dateiname, erstelleMaterial, schemaDok, jsonAus, REGELN, erfahrungenText, klasseText, frage, beschaeftigt, phasenText, pruefeFrage };
 

@@ -148,7 +148,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 @media(pointer:fine){.fern #steuer button,.fern #steuer select,.fern #steuer input,.fern #steuer a.kn{min-height:32px}}
 @media(max-width:640px){.fern #steuer .z>b,.fern #s-mehr>.kurz>b,.fern #steuer>.unten>b{width:62px;min-width:62px;font-size:12px}.fern #steuer .z>b:empty{display:none}}
 #steuer:not(.auf) .nurmehr{display:none}#steuer .mehrzeile button{background:none;border-style:dashed}`;
-const FERTIG = `<div id="be"><div id="schirm"><header><h1 id="titel"></h1><ol id="ablauf"></ol><img id="logo" alt="Sekundarschule Halingen"></header><main id="mat" aria-live="polite"></main><section id="rail" aria-label="Werkzeuge"></section><div id="feld" aria-live="polite" hidden></div></div>
+const FERTIG = `<div id="be"><div id="schirm"><header><h1 id="titel"></h1><ol id="ablauf"></ol><img id="logo" alt="Logo der Schule"></header><main id="mat" aria-live="polite"></main><section id="rail" aria-label="Werkzeuge"></section><div id="feld" aria-live="polite" hidden></div></div>
 <section id="steuer" aria-label="Steuerung der Lehrperson"><div class="z" id="z-phase"><b>Phase</b><span class="z" id="s-phase"></span></div><div class="z"><b>Zeigen</b><span class="z" id="s-mat"></span></div><div class="z" id="s-mehr"></div><div class="z mehrzeile"><button id="mehr-auf" aria-expanded="false">Mehr: Textfeld, Werkzeuge, Vorlagen</button></div><div class="z nurmehr"><b>Textfeld</b><span class="z"><textarea id="feld-ein" placeholder="Text für die Klasse, erscheint unten auf dem Beamer" aria-label="Textfeld auf dem Beamer" style="height:66px"></textarea><span class="z breit" id="s-feld"></span></span></div><div class="z" id="z-blatt"><b></b><span class="z" id="s-blatt"></span></div><div class="z nurmehr"><b>Werkzeuge</b><span class="z" id="s-wz"></span></div>
 <div class="z unten nurmehr"><b>Vorlagen</b><span class="z" id="s-vor"></span></div>
 <div class="z unten"><b>Ansicht</b><span class="z"><button id="voll">Vollbild</button><button id="weg">Steuerung ausblenden (H)</button><a class="kn" id="heim">Zurück zur Planung</a><span id="sagt" role="status">Wird automatisch gespeichert.</span></span></div></section><button id="zeigen">Steuerung zeigen (H)</button></div>`;
@@ -252,7 +252,7 @@ function alles() {
   const l = S.lektionen[lid]; if (!l) return; const d = window.__D.design({ art: "praeparation", lektionId: lid }), st = wurzel.host.style, akt = wurzel.activeElement, spur = akt && akt.closest?.("#steuer") && [...akt.getAttributeNames()].find(n => n.startsWith("data-")), wert = spur && akt.getAttribute(spur);
   for (const [k, v] of [["--a", d.accent], ["--d", d.dark], ["--t", d.tint], ["--l", d.tintLine]]) st.setProperty(k, "#" + v);
   const ph = phasen(), m = auswahl(), s = sorte(); z.folie = klemm(z.folie | 0, 0, seitenZahl() - 1);
-  $("titel").textContent = l.titel || themaVon(l)?.titel || "Lektion"; const lg = $("logo"); if (window.__LOGO && ganz) { if (!lg.src) lg.src = "data:image/png;base64," + window.__LOGO.grau; } else lg.hidden = true;
+  $("titel").textContent = l.titel || themaVon(l)?.titel || "Lektion"; const lg = $("logo"); const lo = window.__SCH.logo(); if (lo && ganz) { const sr = "data:image/png;base64," + lo.grau; if (lg.src !== sr) lg.src = sr; } else lg.hidden = true;
   if (ganz) {
     $("ablauf").innerHTML = ph.map((p, i) => `<li class="${i === z.phase ? "an" : i < z.phase ? "war" : ""}"${i === z.phase ? ' aria-current="step"' : ""}>${esc(p.phase || "Phase")}</li>`).join("");
     feld(); material();

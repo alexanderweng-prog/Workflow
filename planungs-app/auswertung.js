@@ -6,8 +6,6 @@ const P = window.__P;
 const { S, ui, aktionen, speichern, liste, render, esc, toast, klassenName, heute, dialog, kopieren } = P;
 
 const SERVER = "Supabase";
-const PROJEKT = "pkyvwegohgljtvdarahb";
-const LERNAPP_URL = "https://alexanderweng-prog.github.io/Lernapp-Geruest/";
 const CODE_RE = /^[a-z0-9-]{4,32}$/;
 const DATUM_RE = /^\d{4}-\d{2}-\d{2}$/;
 const WENIG = 5; // weniger Versuche: Quote unsicher
@@ -28,7 +26,8 @@ function zeilenAus(r) {
 }
 async function sql(query) {
   if (!P.mcp) throw new Error("Connectors sind in dieser Ansicht nicht verfügbar.");
-  try { return zeilenAus(await P.mcp.callTool(SERVER, "execute_sql", { project_id: PROJEKT, query })); }
+  if (!window.__SCH.projekt()) throw new Error("Es ist keine eigene Lern-App eingetragen (Einstellungen → Schule und Lern-App).");
+  try { return zeilenAus(await P.mcp.callTool(SERVER, "execute_sql", { project_id: window.__SCH.projekt(), query })); }
   catch (e) {
     if (e.code === "server_not_connected" || e.code === "not_connected") throw new Error("Der Supabase-Connector ist nicht verbunden (claude.ai → Einstellungen → Connectors).");
     if (e.code === "tool_error") throw new Error("Supabase meldet einen Fehler: " + (e.message || "unbekannt"));
@@ -39,7 +38,7 @@ const lit = (s, re) => { if (!re.test(s)) throw new Error("Ungültiger Wert."); 
 
 // ---------- Ansicht ----------
 function vonDatum(k) { return k.auswVon && DATUM_RE.test(k.auswVon) ? k.auswVon : (k.start || S.einstellungen.schuljahr?.start || "2000-01-01"); }
-function link(code) { return LERNAPP_URL + "?klasse=" + encodeURIComponent(code); }
+function link(code) { return window.__SCH.url() + "?klasse=" + encodeURIComponent(code); }
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 
 function ansicht(kid) {

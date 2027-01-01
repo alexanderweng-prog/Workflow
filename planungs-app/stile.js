@@ -36,7 +36,7 @@ const STILE = {
     paper: "FBEFD9", ink: "1A2238", grau: "3C4560", line: "1A2238", accent: "0A57A8", dark: "0A57A8", tint: "0A57A8", tintLine: "D6272E", merkInk: "FFFFFF", thBg: "1A2238", thInk: "FFFFFF", titelInk: "FFFFFF", titelBg: "D6272E", tBg: "0A57A8", tInk: "FFFFFF", tSub: "DCE9F7", tLogo: "weiss", logo: "grau", gr: 11.5,
     F: { titel: "Impact", text: "Calibri", mono: "Consolas" }, web: { titel: "Anton", text: "Barlow" }, emb: { titel: ["anton", "anton"], text: ["barlow", "barlowB"] } },
   // Farben, Schriften und Aufbau der ersten Vorlage: Fach, Titel, dunkle Linie, Logo oben rechts (Folien ebenfalls oben)
-  gruen: { name: "Halingen Grün (erste Vorlage)", passt: "alle Fächer, ruhig und schlicht", klar: true, oben: true,
+  gruen: { name: window.__SCH.gruen + " (erste Vorlage)", passt: "alle Fächer, ruhig und schlicht", klar: true, oben: true,
     paper: "FFFFFF", ink: "1D2022", grau: "4A4E50", line: "BBBEC1", accent: "1A4E30", dark: "1D2022", tint: "E5F3E9", tintLine: "CDE5D4", merkInk: "09311B", thBg: "1A4E30", thInk: "FFFFFF", titelInk: "1D2022", tBg: "0F1214", tInk: "FFFFFF", tSub: "BBBEC1", tLogo: "weiss", logo: "grau", gr: 11,
     F: { titel: "Georgia", text: "Calibri", mono: "Consolas" }, web: { titel: "Fraunces", text: "Source Sans 3" }, emb: { titel: ["fraunces", "fraunces"], text: ["source", "sourceB"] } }
 };

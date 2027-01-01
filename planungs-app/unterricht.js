@@ -6,7 +6,6 @@
 "use strict";
 const P = window.__P;
 const { S, ui, aktionen, speichern, liste, render, esc, toast, neueId, dialog, kopieren } = P;
-const SEITE = "https://alexanderweng-prog.github.io/Lernapp-Geruest/unterricht.html?l=";
 const CODE_RE = /^u-[a-z0-9]{10,24}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const q = (s) => "'" + String(s ?? "").replace(/\u0000/g, "").replace(/'/g, "''") + "'";
@@ -16,7 +15,7 @@ const EIGENE = { auftrag: "Auftrag", info: "Information", zusatz: "Zusatzaufgabe
 const HA = "ha", ZUSATZ = "zu";
 
 const von = (lid) => S.unterricht[lid] || null;
-const link = (lid) => { const x = von(lid); return x?.code && CODE_RE.test(x.code) ? SEITE + x.code : ""; };
+const link = (lid) => { const x = von(lid); return x?.code && CODE_RE.test(x.code) && window.__SCH.url() ? window.__SCH.url() + "unterricht.html?l=" + x.code : ""; };
 const norm = (s) => String(s || "").toLowerCase();
 function kurz(s) { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length.toString(36); }
 const urlOk = (u) => /^https:\/\/\S+$/i.test(String(u || "").trim());
@@ -90,7 +89,7 @@ aktionen["un-appweg"] = (el) => { const lid = lidAkt(), ref = el.dataset.v; retu
 const HL = () => window.__HILFE_LINK ? window.__HILFE_LINK("unterricht") : "";
 function ansicht(lid) {
   const l = S.lektionen[lid], k = S.klassen[l.klasseId] || {}, x = von(lid);
-  if (!P.lernapp(k)) return window.__BE.karte(lid) + `<p class="mut">Der Unterrichtsbereich nutzt die Lern-App. Für ${esc(P.klassenName(k))} ist sie ausgeschaltet (Klasse → Einstellungen).</p>`;
+  if (!P.lernapp(k)) return window.__BE.karte(lid) + `<p class="mut">Der Unterrichtsbereich nutzt die Lern-App. ${window.__SCH.lernapp() ? `Für ${esc(P.klassenName(k))} ist sie ausgeschaltet (Klasse → Einstellungen).` : "Du hast noch keine eingetragen (Einstellungen → Schule und Lern-App)."}</p>`;
   const kopf = x?.code ? zugang(lid, x) : `<section class="karte" style="margin-bottom:18px;border-top:6px solid var(--acc)">
     <div class="reihe zwischen"><h2>Unterricht mit QR-Code</h2>${HL()}</div>
     <p>Die Klasse scannt den QR-Code und ist in dieser Lektion. Du gibst hier Schritt für Schritt frei, was sie sieht. Am Anfang ist alles gesperrt.</p>
